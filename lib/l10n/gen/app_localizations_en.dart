@@ -1702,8 +1702,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownCategoriesRule => 'Your own';
 
   @override
-  String get ownCategoriesFull =>
-      '4 of your own is the most. Hide one in Settings to make room.';
+  String ownCategoriesFull(int max) {
+    return '$max of your own is the most. Hide one in Settings to make room.';
+  }
+
+  @override
+  String get moreCategoriesTile => 'More';
+
+  @override
+  String moreCategoriesLabel(int count) {
+    return 'More categories, $count more';
+  }
+
+  @override
+  String get backToCategories => 'Back to categories';
 
   @override
   String get newCategoryQuestion => 'What\'s it called?';

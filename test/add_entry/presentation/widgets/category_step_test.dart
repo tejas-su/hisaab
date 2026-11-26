@@ -132,4 +132,86 @@ void main() {
       expect(tester.getTopRight(find.byKey(const ValueKey<String>('note-chip'))).dx, tilesRight(tester));
     });
   });
+
+  group('own categories past the grid (FR-AD-9, D225)', () {
+    late FakeServices services;
+    late AddEntryBloc bloc;
+    final List<Category> builtIn = seedCategories.where((Category c) => c.kind == EntryKind.spent).toList();
+    List<Category> ownCategories(int count) => <Category>[
+          for (int i = 0; i < count; i++)
+            Category(id: 20 + i, key: 'own_${20 + i}', iconKey: 'tag', kind: EntryKind.spent, sort: 8 + i, customName: 'C$i'),
+        ];
+
+    Future<void> pumpGrid(WidgetTester tester, int own) async {
+      services = FakeServices();
+      addTearDown(services.dispose);
+      bloc = await tester.buildBloc(
+        () => AddEntryBloc(
+          saveEntry: SaveEntry(ledger: services.ledger, recurring: services.recurring, clock: services.clock),
+          deleteEntry: DeleteEntry(ledger: services.ledger),
+          addOwnCategory: AddOwnCategory(categories: services.categories),
+          haptics: services.haptics,
+          clock: services.clock,
+          categories: <Category>[...seedCategories, ...ownCategories(own)],
+        ),
+      );
+      addTearDown(bloc.close);
+      final EntryForm form = EntryForm(
+        kind: EntryKind.spent,
+        rupees: 250,
+        date: WorkedExample.today,
+        today: WorkedExample.today,
+        earliestDate: WorkedExample.today,
+        tiles: <Category>[...builtIn, ...ownCategories(own)],
+        step: AddEntryStep.category,
+      );
+      await pumpApp(tester, BlocProvider<AddEntryBloc>.value(value: bloc, child: Scaffold(body: CategoryStep(state: AddEntryEditing(form)))));
+    }
+
+    const ValueKey<String> more = ValueKey<String>('more-categories');
+    const ValueKey<String> link = ValueKey<String>('new-category-link');
+
+    testWidgets('with 3 own, the dashed New tile follows them; no link, no More', (WidgetTester tester) async {
+      await pumpGrid(tester, 3);
+      expect(find.byKey(const ValueKey<String>('new-category')), findsOneWidget);
+      expect(find.byKey(link), findsNothing);
+      expect(find.byKey(more), findsNothing);
+    });
+
+    testWidgets('with 4 own, 12 tiles and a New category link, no More', (WidgetTester tester) async {
+      await pumpGrid(tester, 4);
+      expect(find.byType(CategoryTile), findsNWidgets(12));
+      expect(find.byKey(link), findsOneWidget);
+      expect(find.byKey(more), findsNothing);
+      expect(find.byKey(const ValueKey<String>('own-categories-full')), findsNothing);
+    });
+
+    testWidgets('tapping the link opens the name step', (WidgetTester tester) async {
+      await pumpGrid(tester, 4);
+      await tester.tap(find.byKey(link));
+      await tester.settle();
+      expect(bloc.state.form.step, AddEntryStep.newName);
+    });
+
+    testWidgets('with 5 own, slot 12 is More and own #4 is not on the grid', (WidgetTester tester) async {
+      await pumpGrid(tester, 5);
+      expect(find.byKey(more), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('tile-own_22')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('tile-own_23')), findsNothing);
+      expect(find.byKey(link), findsNothing);
+      expect(find.byKey(const ValueKey<String>('new-category')), findsNothing);
+    });
+
+    testWidgets('More reads "More categories, 2 more"', (WidgetTester tester) async {
+      await pumpGrid(tester, 5);
+      expect(tester.widget<CategoryTile>(find.byKey(more)).semanticLabel, 'More categories, 2 more');
+    });
+
+    testWidgets('tapping More opens the More step', (WidgetTester tester) async {
+      await pumpGrid(tester, 5);
+      await tester.tap(find.byKey(more));
+      await tester.settle();
+      expect(bloc.state.form.step, AddEntryStep.more);
+    });
+  });
 }

@@ -2455,11 +2455,29 @@ abstract class AppLocalizations {
   /// **'Your own'**
   String get ownCategoriesRule;
 
-  /// Replaces the New tile when 4 of the user's own are shown (D138)
+  /// Shown in place of New when the most of the user's own are shown (D138, D225)
   ///
   /// In en, this message translates to:
-  /// **'4 of your own is the most. Hide one in Settings to make room.'**
-  String get ownCategoriesFull;
+  /// **'{max} of your own is the most. Hide one in Settings to make room.'**
+  String ownCategoriesFull(int max);
+
+  /// The 12th tile in the Add tray once the user has more than 4 of their own (D225)
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreCategoriesTile;
+
+  /// TalkBack label of the More tile
+  ///
+  /// In en, this message translates to:
+  /// **'More categories, {count} more'**
+  String moreCategoriesLabel(int count);
+
+  /// TalkBack label of Back on the More step (D225)
+  ///
+  /// In en, this message translates to:
+  /// **'Back to categories'**
+  String get backToCategories;
 
   /// Under the amount on the new-category name step
   ///

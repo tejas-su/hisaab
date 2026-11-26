@@ -5,9 +5,10 @@ import '../../../core/design/app_icons.dart';
 import '../../../core/design/hisaab_dimensions.dart';
 import '../../../core/extensions/build_context_extensions.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../../ledger/ledger.dart';
 
-/// Takes the *New* tile's place when 4 of the user's own are shown, saying how to make room
-/// (FR-AD-9 AC-1); never a dead button.
+/// Takes the *New* tile's place on the *More* step when the most of the user's own are shown,
+/// saying how to make room (FR-AD-9, D225); never a dead button.
 class OwnCategoriesFullLine extends StatelessWidget {
   const OwnCategoriesFullLine({super.key});
 
@@ -20,7 +21,7 @@ class OwnCategoriesFullLine extends StatelessWidget {
           const SizedBox(width: HisaabSpacing.s),
           Expanded(
             child: Text(
-              AppLocalizations.of(context).ownCategoriesFull,
+              AppLocalizations.of(context).ownCategoriesFull(OwnCategories.max),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.colors.ink2),
             ),
           ),

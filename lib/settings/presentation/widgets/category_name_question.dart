@@ -142,7 +142,7 @@ class CategoryNameQuestion extends StatelessWidget {
 
   static String _problemText(AppLocalizations strings, CategoryProblem problem) => switch (problem) {
         CategoryProblem.nameTaken => strings.categoryNameTaken,
-        CategoryProblem.full => strings.ownCategoriesFull,
+        CategoryProblem.full => strings.ownCategoriesFull(OwnCategories.max),
         CategoryProblem.invalidName => strings.categoryNameInvalid,
         CategoryProblem.failed => strings.couldntSave,
       };
