@@ -1,4 +1,5 @@
 import 'package:hisaab/add_entry/add_entry.dart';
+import 'package:hisaab/add_entry/presentation/bloc/add_entry_event.dart';
 import 'package:hisaab/add_entry/presentation/widgets/more_categories_step.dart';
 import 'package:hisaab/core/errors/failure.dart';
 import 'package:hisaab/core/usecases/use_case.dart';
@@ -44,7 +45,7 @@ void main() {
       );
 
   group('MoreCategoriesStep (FR-AD-9, D225)', () {
-    Future<void> pumpStep(WidgetTester tester, AddEntryState Function(EntryForm form) stateOf, {required int own, Size size = TestWindows.phone, double textScale = 1}) async {
+    Future<AddEntryBloc> pumpStep(WidgetTester tester, AddEntryState Function(EntryForm form) stateOf, {required int own, Size size = TestWindows.phone, double textScale = 1}) async {
       final AddEntryBloc bloc = await tester.buildBloc(() => newBloc(withOwn(own)));
       addTearDown(bloc.close);
       final EntryForm form = EntryForm(
@@ -62,7 +63,19 @@ void main() {
         size: size,
         textScale: textScale,
       );
+      return bloc;
     }
+
+    testWidgets('tapping Back returns to the grid', (WidgetTester tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      final AddEntryBloc bloc = await pumpStep(tester, AddEntryEditing.new, own: 5);
+      bloc.add(const AddEntryMoreOpened());
+      await tester.settle();
+      await tester.tap(find.bySemanticsLabel('Back to categories'));
+      await tester.settle();
+      expect(bloc.state.form.step, AddEntryStep.category);
+      handle.dispose();
+    });
 
     testWidgets('shows own #4 onward, oldest first, then New', (WidgetTester tester) async {
       await pumpStep(tester, AddEntryEditing.new, own: 5);
