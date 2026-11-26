@@ -167,9 +167,13 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
       emit,
       saved.map(((Category, Entry) pair) => pair.$2),
       form,
-      made: saved.toOption().filter(((Category, Entry) pair) => !_wasShown(pair.$1)),
+      made: _offersUndo(form) ? saved.toOption().filter(((Category, Entry) pair) => !_wasShown(pair.$1)) : const Option<(Category, Entry)>.none(),
     );
   }
+
+  // why: Undo deletes the entry, so it is offered only for a new entry, and only on the More
+  // sheet (FR-AD-9 AC-8); undoing an edit would delete the entry instead of moving it back.
+  static bool _offersUndo(EntryForm form) => form.editing.isNone() && form.step == AddEntryStep.more;
 
   // why: a category hidden when the tray opened counts as made: Undo should hide it again.
   bool _wasShown(Category category) => _categories.any((Category c) => c.id == category.id && !c.hidden);

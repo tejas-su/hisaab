@@ -467,6 +467,39 @@ void main() {
         expect((bloc.state as AddEntryFinished).made.isSome(), isTrue);
       });
 
+      test('editing an entry, a word tap moves it but reports nothing made, so no Undo can delete it', () async {
+        final Entry entry = ledger.entries.firstWhere((Entry e) => e.kind == EntryKind.spent && e.recurringId == null);
+        final List<Category> all = <Category>[...seedCategories, ...ownCategories(4)];
+        categoryRepository = FakeCategoryRepository(all);
+        final AddEntryBloc bloc = AddEntryBloc(
+          saveEntry: SaveEntry(ledger: ledger, recurring: FakeRecurringRepository(WorkedExample.rules), clock: clock),
+          deleteEntry: DeleteEntry(ledger: ledger),
+          addOwnCategory: AddOwnCategory(categories: categoryRepository),
+          haptics: haptics,
+          clock: clock,
+          categories: all,
+          summary: Option<CycleSummary>.of(summary),
+          editing: Option<Entry>.of(entry),
+        );
+        addTearDown(bloc.close);
+        await bloc.dispatch(const AddEntryMoreOpened());
+        await bloc.dispatch(AddEntryReadyMadePicked(iconKey: 'chai', word: 'Chai', labels: labels));
+
+        final Category chai = categoryRepository.categories.singleWhere((Category c) => c.customName == 'Chai');
+        expect(ledger.entries.singleWhere((Entry e) => e.id == entry.id).categoryId, chai.id);
+        expect((bloc.state as AddEntryFinished).made, const Option<(Category, Entry)>.none());
+      });
+
+      test('a name saved from the grid\'s New step reports nothing made: Undo is for the More sheet only', () async {
+        final AddEntryBloc bloc = build();
+        await type(bloc, '250');
+        await bloc.dispatch(const AddEntryNextPressed());
+        await bloc.dispatch(const AddEntryNewCategoryOpened());
+        await bloc.dispatch(const AddEntryNewCategoryNameChanged('Petrol'));
+        await bloc.dispatch(AddEntryNewCategorySaved(labels));
+        expect((bloc.state as AddEntryFinished).made, const Option<(Category, Entry)>.none());
+      });
+
       test('a tap on a category the user already has reports nothing made', () async {
         final AddEntryBloc bloc = await onMore();
         await bloc.dispatch(const AddEntryCategoryPicked(23));

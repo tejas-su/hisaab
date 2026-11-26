@@ -26,8 +26,8 @@ class MadeUndoBloc extends Bloc<MadeUndoEvent, MadeUndoState> {
   final SetCategoryHidden _setHidden;
   final Haptics _haptics;
 
-  // why: hidden, not deleted: a hidden category keeps no entries now, and tapping the word again
-  // brings the same one back (D138), so a slip leaves no trace.
+  // why: hidden, not deleted: once its one entry is gone the category is empty, and tapping the
+  // word again brings the same one back (D138), so a slip leaves no trace.
   Future<void> _onUndoRequested(MadeUndoRequested event, Emitter<MadeUndoState> emit) async {
     final Either<Failure, Unit> undone = await _deleteEntry(event.entry.id)
         .flatMap((Entry _) => _setHidden(CategoryVisibility(id: event.category.id, hidden: true)))
