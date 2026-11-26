@@ -64,7 +64,7 @@ Tests should cite the ID they cover.
 | **Waiting** | A changing or card bill whose day has come but whose amount isn't entered yet (BR-9) |
 | **Saving** | Money put in on the same day every month, like an RD; today's share leaves room for it, and it is never spending (D120). A yearly cost (insurance, school fees, a festival) is one too: a twelfth a month, then *Used* when paid (D174) |
 | **Limit** | An optional cap on one category's spending in a cycle (BR-12) |
-| **Category** | What an entry was for: 8 built-in *Spent* categories in fixed places, up to 4 of the user's own after them, and 2 *Got* categories (BR-11, D138) |
+| **Category** | What an entry was for: 8 built-in *Spent* categories in fixed places, up to 12 of the user's own after them (from 4, slot 12 is *More*), and 2 *Got* categories (BR-11, D138, D225) |
 | **Starting guess** | The income an *It changes* user typed in onboarding, saved as one *Got* entry with that note (D117) |
 | **Backup** | One file with everything in hisaab, made by *Back up* and saved where the user picks (BR-16). The verb is *back up*; a backup is never called an export or "saved" (that word means money put in) |
 | **Restore** | Replacing everything in hisaab with a backup file's contents (BR-16) |
@@ -265,7 +265,7 @@ Replaces the Day Blocks (D114; [mockup 25](design/mockups/25-today-bar-and-rail.
   - Spent: Food, Travel, Shopping, Bills, Fun, Health, Home, Other.
   - Got: Money in, Other income. The stored key stays `salary`; "Money in" fits pay, pension, pocket money and family money alike (D116).
 - The user may **rename** any category or **change its icon** (FR-SE-2). The 8 built-in *Spent* and 2 *Got* categories keep their places, are never hidden, and their count is fixed, so muscle memory survives.
-- **Your own (D138):** the user may add up to **4** *Spent* categories. They come after the 8 in the order they were made and are never sorted by use. *Got* has no categories of the user's own.
+- **Your own (D138, D225):** the user may add up to **12** *Spent* categories. They come after the 8 in the order they were made and are never sorted by use. Up to 3 fit on the grid: with 4 or more, slot 12 is a *More* tile and own #4 onward sit behind it (FR-AD-9 AC-8). *Got* has no categories of the user's own.
   - **Name:** 1–16 characters after trimming. It must not match any category's name, shown or hidden, ignoring case: a name that matches saves into that category instead (a hidden one comes back). It must not be `savings`, `card bill` or `not logged`, the hidden categories' export names (D120, D123, D166).
   - **Icon:** `icon_key` stores an app-owned key from the curated set (UI_DESIGN §3.5), never glyph data or a Hugeicons name. `CategoryIcon.forName` suggests a key from the name's words (first match in the table wins; no match is `tag`). A key unknown to the app draws *Other*'s icon. A shipped key never changes meaning.
   - **Hiding:** only the user's own can be hidden (`archived = 1`), with Undo. A hidden category leaves the Add tray and Settings' count, keeps its entries, name and icon, and still shows in Spends, filters, past cycles and exports. It is never the same as the system-hidden `saved`, `card_paid` and `not_logged` rows.
@@ -770,13 +770,14 @@ Acceptance criteria are written as Given / When / Then. Copy in quotes is the En
 - **FR-AD-7** Back from step 2 returns to step 1 with the amount intact. Back from step 1 closes the tray without saving.
 - **FR-AD-8** Edit mode opens step 1 prefilled. Saving replaces the entry, and *Delete* is shown in step 2.
 - **FR-AD-9** New category (D138, mockup [33](design/mockups/33-own-categories.html)):
-  - **AC-1** On *Spent*, a dashed *New* tile sits in the first free slot after the 8 built-in tiles and the user's own, under a "Your own" rule. With 4 of the user's own it is gone, and one line reads "4 of your own is the most. Hide one in Settings to make room." No category tile ever moves.
+  - **AC-1** On *Spent*, a dashed *New* tile sits in the first free slot after the 8 built-in tiles and the user's own, under a "Your own" rule, while fewer than 4 are shown. From 4, slot 12 is *More* (AC-8) and *New* is inside it. The 8 built-in tiles and own #1–3 never move.
   - **AC-2** Tapping *New* replaces the grid with a name step inside the tray: the amount stays in the title, "What's it called?" under it, a focused name field with the keyboard up, and 6 name chips (Groceries, Kids, Family, Pets, Petrol, Salon) that narrow to what is typed and leave out names already shown. A chip tap fills the field.
   - **AC-3** A line under the field shows the icon the name picks ("Icon from the name: Fuel", or "The name picks an icon" while empty) and a *Change* link. *Change* opens the icon step: the curated icons in their groups, each with its word under it, the current one picked. A tap picks and returns to the name step without saving; picking the name's own icon goes back to following the name.
   - **AC-4** The tray's marigold key reads *Save in {name}* and is disabled while the name is empty. Saving finds or makes the category, then saves the entry in it, and FR-AD-5's close sequence runs. If the entry's save fails, the category stays and the name step shows "Couldn't save. Try again."; trying again saves into it, since the name now matches. A name that matches an existing category reads *Save in {that name}*, says "You have Food already. It saves there." (or "You hid Gym. Saving brings it back."), and saves there.
   - **AC-5** Back closes the keyboard first, then returns to the grid with the amount intact; back from the icon step returns to the name step. What was typed is kept until the tray closes.
   - **AC-6** Double-taps while saving are ignored. A failed save keeps the name step open with "Couldn't save. Try again." and nothing is lost.
   - **AC-7** TalkBack reads "New category, button", "Name for the new category, edit box", "Icon, Fuel, from the name. Double tap to change" and "Save 250 rupees in Petrol"; the "Your own" rule is not read.
+  - **AC-8** ***More*** (D225): from 4 of the user's own, slot 12 is a plain *More* tile (more glyph, "More"; TalkBack "More categories, 2 more"), never marigold. Tapping it replaces the grid with a *More* step in the tray: the amount in the title, "What was it for?", then own #4 onward as the same tiles, oldest first, then the dashed *New* tile while under 12. At 12 *New* is gone and one line reads "12 of your own is the most. Hide one in Settings to make room." A tile tap saves as on the grid (FR-AD-5); Back returns to the grid with the amount kept. Edit mode (FR-AD-8) shows *More* too. It scrolls at 2× text on a 320dp phone.
 
 - **FR-AD-10** *Your usual* (D153, BR-17, mockup [40](design/mockups/40-your-usual.html)):
   - **AC-1** Shown only for a new *Spent* entry at ₹0 before any input, dated today, when BR-17 has a suggestion **or the tray was opened from the missed-log line for that habit** (FR-HO-3; the pill then shows outside the habit's window). Never in edit mode (FR-AD-8) or on *Got*. It is read in the tray's first frame and never appears late. A tray opened by the app shortcut or the Quick Settings tile on a cold start waits for the habits to load, so it shows the pill too; after 1 s it opens without it (D156).
@@ -952,7 +953,7 @@ Acceptance criteria are written as Given / When / Then. Copy in quotes is the En
   - My month starts on: *Payday* / *1st*.
   - **Fix my number** (D169, FR-FX-1): the last row of *Money*, after *My month starts on*, with the detail "When the number on Home looks wrong.". It opens the sheet of FR-FX over Settings, and is hidden in *No income*. A tree test (T8) may move it to *Your hisaab*; a tie keeps *Money*.
 - **FR-SE-2** Categories (D138, mockup [33](design/mockups/33-own-categories.html)):
-  - **AC-1** Settings has a *Categories* group under *Look*, with one row that opens the Categories page. The page lists *Your own* ("2 of 4") with an *Add a category* row while under 4, then *Spending* (the 8 built-in) and *Money in* (2). Hidden categories are not listed.
+  - **AC-1** Settings has a *Categories* group under *Look*, with one row that opens the Categories page. The page lists *Your own* ("2 of 12") with an *Add a category* row while under 12, then *Spending* (the 8 built-in) and *Money in* (2). Hidden categories are not listed.
   - **AC-2** A row opens a sheet with the category's icon and name ("Your own" or "Built in" above it), and *Name* and *Icon* rows that open the name and icon steps (FR-AD-9) without an amount. A saved row flashes once.
   - **AC-3** The user's own also has *Hide {name}*. Hiding closes the sheet and shows "{name} hidden" with *Undo*; the note under the key reads "Its entries stay in Spends. It leaves the Add tray."
   - **AC-4** A renamed built-in category says "Built in as Fun. The new name shows on its past entries too.", and its row in the list has "Built in as Fun" as a second line. It has no *Hide*.
@@ -1138,7 +1139,7 @@ Maths in BR-18; strings in the [copy deck](design/mockups/41-fix-my-number-copy-
 | E42 | *Undo restore* after entries were added since | The row says how many will go ("The 3 entries added since will go."); Undo puts the snapshot back exactly |
 | E43 | A new category's name matches a built-in one, renamed or not ("food", "Movies" after Fun was renamed) | The entry saves into that category; nothing new is made (D138) |
 | E44 | A hidden category's name is typed again | That category comes back with its old entries and icon; no copy is made (D138) |
-| E45 | Hiding one of the user's own leaves a gap in row 3 | The later ones close up within row 3; the 8 never move (D138) |
+| E45 | Hiding one of the user's own leaves a gap in row 3 | The later ones close up, the first behind *More* moving onto the grid; the 8 never move. Back to 3 shown, slot 12 is the dashed *New* tile again (D138, D225) |
 | E46 | A restored backup holds an icon key this version doesn't know | The category shows *Other*'s icon; the key is kept, so a newer version can draw it (D138) |
 | E47 | Payday moved to today's date (BR-1a) | The new payday is first paid next month; the bridge runs to the day before it; no pay is posted twice |
 | E48 | Payday changed and changed back the same day | The old cycle comes back exactly; both switches stay recorded |
@@ -1261,6 +1262,7 @@ Maths in BR-18; strings in the [copy deck](design/mockups/41-fix-my-number-copy-
 | E165 | Back, a tap outside or a rotate or fold during the sheet | Back and a tap outside step back one step, and close from step 1; closing drops the draft with no prompt; rotating or folding keeps the typed values and step (D222) |
 | E166 | A card bill, a changing bill, or *Not logged* in the last cycle | Card bills are excluded from `room` (D123); *Not logged* and rule-posted bills are excluded from `usual` (BR-7) |
 | E167 | The shortcut with no income, or with the sheet already up | No income: Spends with no sheet. Already up: the sheet stays as it is |
+| E168 | An entry being edited is moved to a category behind *More* | *More* is on the edit grid; picking the category there moves the entry (FR-AD-8, D225) |
 
 ---
 
