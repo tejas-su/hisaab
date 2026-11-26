@@ -101,7 +101,7 @@ class AddEntryTray extends StatelessWidget {
     return switch (state.form.step) {
       AddEntryStep.newName => NewCategoryNameStep(state: state),
       AddEntryStep.newIcon => NewCategoryIconStep(form: state.form),
-      AddEntryStep.amount || AddEntryStep.category => CategoryStep(state: state),
+      AddEntryStep.amount || AddEntryStep.category || AddEntryStep.more => CategoryStep(state: state),
     };
   }
 }

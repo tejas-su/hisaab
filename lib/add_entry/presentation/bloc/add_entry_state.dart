@@ -16,6 +16,9 @@ enum AddEntryStep {
 
   /// Picking that new category's icon.
   newIcon,
+
+  /// The user's own categories past the grid, from the *More* tile (D225).
+  more,
 }
 
 /// Everything the tray has collected so far.
@@ -72,8 +75,30 @@ final class EntryForm extends Equatable {
   /// The new category's icon: the one picked, or the one its name suggests (D138).
   String get draftIconKey => draftIcon.getOrElse(() => CategoryIcon.forName(draftName));
 
-  /// Whether the *New* tile shows: *Spent*, with fewer than 4 of the user's own (D138).
-  bool get canAddOwn => kind == EntryKind.spent && tiles.where((Category c) => c.isOwn).length < OwnCategories.max;
+  List<Category> get _own => tiles.where((Category c) => c.isOwn).toList();
+
+  // why: Got has no categories of the user's own, so every own-count rule is Spent only (D138).
+  int get _ownCount => kind == EntryKind.spent ? _own.length : 0;
+
+  bool get _hasMore => _ownCount > OwnCategories.gridSlots;
+
+  /// The tiles on the grid: all of them, or with more than 4 own, the built-in ones and own
+  /// #1–3, so slot 12 can be *More* (D225).
+  List<Category> get gridTiles => _hasMore
+      ? <Category>[...tiles.where((Category c) => !c.isOwn), ..._own.take(OwnCategories.gridSlots - 1)]
+      : tiles;
+
+  /// The user's own categories behind *More*, oldest first; empty while they all fit (D225).
+  List<Category> get moreTiles => _hasMore ? _own.skip(OwnCategories.gridSlots - 1).toList() : const <Category>[];
+
+  /// Whether the dashed *New* tile is on the grid: *Spent*, with fewer than 4 of the user's own (D138).
+  bool get canAddOwn => kind == EntryKind.spent && _ownCount < OwnCategories.gridSlots;
+
+  /// Whether a *New category* link sits under a full grid: exactly 4 of the user's own (D225).
+  bool get showsNewLink => kind == EntryKind.spent && _ownCount == OwnCategories.gridSlots;
+
+  /// Whether the *More* step offers *New*: past the grid and under the cap (D225).
+  bool get canAddMore => _hasMore && _ownCount < OwnCategories.max;
 
   /// Returns a copy with the given fields replaced.
   EntryForm copyWith({

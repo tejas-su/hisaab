@@ -381,6 +381,33 @@ void main() {
       expect(build(categories: <Category>[...seedCategories, ...four]).state.form.canAddOwn, isFalse);
     });
 
+    List<Category> ownCategories(int count, {int hiddenIndex = -1}) => <Category>[
+          for (int i = 0; i < count; i++)
+            Category(id: 20 + i, key: 'own_${20 + i}', iconKey: 'tag', kind: EntryKind.spent, sort: 8 + i, customName: 'C$i', hidden: i == hiddenIndex),
+        ];
+
+    test('More opens the More step, and Back returns to the grid with the amount kept (D225)', () async {
+      final AddEntryBloc bloc = build(categories: <Category>[...seedCategories, ...ownCategories(5)]);
+      await type(bloc, '250');
+      await bloc.dispatch(const AddEntryNextPressed());
+
+      await bloc.dispatch(const AddEntryMoreOpened());
+      expect(bloc.state.form.step, AddEntryStep.more);
+
+      await bloc.dispatch(const AddEntryBackPressed());
+      expect((bloc.state.form.step, bloc.state.form.rupees), (AddEntryStep.category, 250));
+    });
+
+    test('hiding one of 5 own leaves 4: no More, all on the grid (D225)', () {
+      final EntryForm form = build(categories: <Category>[...seedCategories, ...ownCategories(5, hiddenIndex: 1)]).state.form;
+      expect(form.moreTiles, isEmpty);
+      expect(form.gridTiles.map((Category c) => c.id).skip(8), <int>[20, 22, 23, 24]);
+    });
+
+    test('AddEntryMoreOpened compares equal', () {
+      expect(const AddEntryMoreOpened(), const AddEntryMoreOpened());
+    });
+
     test('Got never offers a new category', () {
       expect(build(kind: EntryKind.got).state.form.canAddOwn, isFalse);
     });

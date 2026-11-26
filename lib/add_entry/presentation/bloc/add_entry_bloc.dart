@@ -66,6 +66,9 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
       (AddEntryNewCategoryOpened event, Emitter<AddEntryState> emit) =>
           _update(emit, (EntryForm form) => form.copyWith(step: AddEntryStep.newName)),
     );
+    on<AddEntryMoreOpened>(
+      (AddEntryMoreOpened event, Emitter<AddEntryState> emit) => _update(emit, (EntryForm form) => form.copyWith(step: AddEntryStep.more)),
+    );
     on<AddEntryNewCategoryNameChanged>(
       (AddEntryNewCategoryNameChanged event, Emitter<AddEntryState> emit) =>
           _update(emit, (EntryForm form) => form.copyWith(draftName: event.name)),
@@ -108,7 +111,7 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
     }
   }
 
-  /// Goes back one step: icon → name → grid → amount; on the amount step the page closes the
+  /// Goes back one step: icon → name → grid → amount, and More → grid; on the amount step the page closes the
   /// tray instead. What was typed is kept (FR-AD-7, FR-AD-9 AC-5).
   void _onBackPressed(AddEntryBackPressed event, Emitter<AddEntryState> emit) {
     final AddEntryStep? previous = switch (state.form.step) {
@@ -116,6 +119,7 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
       AddEntryStep.category => AddEntryStep.amount,
       AddEntryStep.newName => AddEntryStep.category,
       AddEntryStep.newIcon => AddEntryStep.newName,
+      AddEntryStep.more => AddEntryStep.category,
     };
     if (previous != null) {
       _update(emit, (EntryForm form) => form.copyWith(step: previous));

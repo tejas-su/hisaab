@@ -60,4 +60,55 @@ void main() {
       expect(const AddEntryUsualPicked().props, isEmpty);
     });
   });
+
+  group('grid and More (FR-AD-9, D225)', () {
+    List<Category> ownCategories(int count) => <Category>[
+          for (int i = 0; i < count; i++)
+            Category(id: 20 + i, key: 'own_${20 + i}', iconKey: 'tag', kind: EntryKind.spent, sort: 8 + i, customName: 'C$i'),
+        ];
+    final List<Category> builtIn = seedCategories.where((Category c) => c.kind == EntryKind.spent).toList();
+    EntryForm formWith(int own, {EntryKind kind = EntryKind.spent}) => EntryForm(
+          kind: kind,
+          rupees: 250,
+          date: WorkedExample.today,
+          today: WorkedExample.today,
+          earliestDate: WorkedExample.today,
+          tiles: <Category>[...builtIn, ...ownCategories(own)],
+        );
+    List<int> ids(List<Category> categories) => categories.map((Category c) => c.id).toList();
+
+    test('with 3 own, the dashed New tile follows them and there is no More', () {
+      final EntryForm form = formWith(3);
+      expect((form.canAddOwn, form.showsNewLink, form.canAddMore), (true, false, false));
+      expect(form.gridTiles, form.tiles);
+      expect(form.moreTiles, isEmpty);
+    });
+
+    test('with 4 own, all 12 are on the grid and New is a link', () {
+      final EntryForm form = formWith(4);
+      expect((form.canAddOwn, form.showsNewLink, form.canAddMore), (false, true, false));
+      expect(form.gridTiles, hasLength(12));
+      expect(form.moreTiles, isEmpty);
+    });
+
+    test('with 5 own, the grid keeps own #1-3 and More holds #4 onward, oldest first', () {
+      final EntryForm form = formWith(5);
+      expect(ids(form.gridTiles), <int>[...ids(builtIn), 20, 21, 22]);
+      expect(ids(form.moreTiles), <int>[23, 24]);
+      expect((form.canAddOwn, form.showsNewLink, form.canAddMore), (false, false, true));
+    });
+
+    test('with 12 own, More holds 9 and nothing more can be made', () {
+      final EntryForm form = formWith(12);
+      expect(form.moreTiles, hasLength(9));
+      expect(form.canAddMore, isFalse);
+    });
+
+    test('Got never shows More, the link or New', () {
+      final EntryForm form = formWith(6, kind: EntryKind.got);
+      expect(form.moreTiles, isEmpty);
+      expect(form.gridTiles, form.tiles);
+      expect((form.canAddOwn, form.showsNewLink, form.canAddMore), (false, false, false));
+    });
+  });
 }

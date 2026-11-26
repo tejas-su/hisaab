@@ -107,6 +107,11 @@ final class AddEntryNewCategoryOpened extends AddEntryEvent {
   const AddEntryNewCategoryOpened();
 }
 
+/// The user tapped the *More* tile to see their own categories past the grid (D225).
+final class AddEntryMoreOpened extends AddEntryEvent {
+  const AddEntryMoreOpened();
+}
+
 /// The user typed [name] for the new category, or tapped a name chip.
 final class AddEntryNewCategoryNameChanged extends AddEntryEvent {
   const AddEntryNewCategoryNameChanged(this.name);
