@@ -39,3 +39,14 @@ The owner has all 12 *Spent* slots full (8 built-in + 4 own), so every new kind 
 - Exact copy goes through `design-content`; the More step's layout follows the name step's.
 - Docs in the same change: SPEC (BR-11, FR-AD-9, FR-SE-2, E45), UI_DESIGN tray section, a DECISIONS row superseding D138's cap, mockup 33 note.
 - Tests: the cap at 3/4/12, the slot-12 swap and swap-back after hiding, edit mode, `TestWindows` sizes, 2× text.
+
+## Revision 2 (2026-11-27): More is the whole catalogue with a name box (A + C)
+
+The owner found More → New → name → icon → Save too many steps and picked "A + C" from mockup [55](../../design/mockups/55-more-categories-options.html). This replaces design item 3's contents of the More step; the grid (slot 12 is More from 4 own) and the cap of 12 stay.
+
+- **More sheet, top to bottom:** title and ₹ amount with Back; a **name box** ("Type a name", keyboard down until tapped); **Your own** (own #4 onward, as wells); then the **ready-made words** in the icon sheet's groups and order, as the same 64dp wells. One tap on any well saves the entry; a ready-made word not yet a category becomes one in that tap (name = the word, icon = its key).
+- **Ready-made words** = the curated icon keys minus `tag` and minus words that overlap a built-in: eating_out, snacks, vegetables, fruit, milk → Food; fuel, auto, cab, bike, car, metro, train, parking, trip → Travel; medicine → Health; cleaning, laundry, repair, plants → Home; gaming, movies → Fun; recharge → Bills. *Groceries* stays a word: D138 named it a gap Food doesn't cover (planner's ruling). A word already a shown category (on the grid or in Your own) is left out of the words.
+- **Typing filters** every well by name (case-insensitive, contains): Your own, the grid's own, the built-ins and the words. A typed overlap word shows its built-in well with "Cab is in Travel". When nothing matches the typed name exactly, a last well **Save in "Chai stall"** makes it (icon from the name, with *Change* to the icon step, which returns to the More sheet).
+- **Undo:** when a tap made a category (or brought a hidden one back), the tray closes and Home shows "Saved in Chai" with *Undo*, which deletes the entry and hides that category again. Other saves stay as today (no Undo, BR-22.10).
+- **At 12 own:** the name box and the words give way to the full line; Your own still saves.
+- Decisions: cap stays 12; overlapping words hidden (both as drawn in mockup 55, which the owner approved).

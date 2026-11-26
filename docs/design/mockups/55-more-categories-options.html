@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hisaab• More sheet: A + C</title>
+<style>
+  /* Proposals for the More tile on step 3 of the Add tray (D225). Nothing here is approved or built.
+     Tokens, type and shell copied from mockups 33 and 51. Worked example: Spent ₹250, safe today ₹1,430.
+     Own categories in row 3: Kids, Pet, School. Extras behind More: Gym, Salon. Icons are simple Hugeicons-style approximations. */
+  @font-face { font-family: 'Anek Latin'; src: url(../../../assets/fonts/AnekLatin-Variable.ttf); font-weight: 100 900; font-stretch: 75% 125%; }
+  @font-face { font-family: 'Mukta'; font-weight: 400; src: url(../../../assets/fonts/Mukta-Regular.ttf); }
+  @font-face { font-family: 'Mukta'; font-weight: 600; src: url(../../../assets/fonts/Mukta-SemiBold.ttf); }
+  :root, .light {
+    --bg: #F1EDE8; --surface: #FFFEFC; --sunk: #E7E0D8; --hairline: #D7CFC5;
+    --ink: #161615; --ink2: #5B5650; --signal: #FFB020; --onSignal: #161615;
+    --displayEdge: #161615; --scrim: #16161552; --inverse: #312E29; --onInverse: #F2F1EC;
+  }
+  :root { --canvas: #DDD5CB; --canvasInk: #161615; --canvasInk2: #5B5650; }
+  .dark {
+    --bg: #131210; --surface: #211F1C; --sunk: #2F2B27; --hairline: #3A3632;
+    --ink: #F2F1EC; --ink2: #A7A199; --signal: #FFB020; --onSignal: #161615;
+    --displayEdge: #00000000; --scrim: #0000008C; --inverse: #F2F1EC; --onInverse: #161615;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 0 16px 96px; background: var(--canvas); color: var(--canvasInk); font-family: 'Mukta', sans-serif; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-align: inherit; }
+  h1 { font: 600 28px/32px 'Anek Latin', sans-serif; margin: 32px 0 4px; }
+  h2 { font: 600 22px/28px 'Anek Latin', sans-serif; margin: 56px 0 4px; }
+  p, li { max-width: 82ch; font-size: 15px; line-height: 22px; }
+  .lede { color: var(--canvasInk2); }
+  b { font-weight: 600; }
+  .toggles button { min-height: 40px; padding: 0 14px; border-radius: 12px; background: #FFFEFC; font: 600 14px/20px 'Mukta', sans-serif; }
+  .toggles button[aria-pressed="true"] { background: #161615; color: #F1EBE4; }
+  .row { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 16px; align-items: flex-start; }
+  figure { margin: 0; width: 360px; }
+  figcaption { margin-top: 10px; font-size: 14px; line-height: 20px; color: var(--canvasInk2); }
+  figcaption b { display: block; font: 600 16px/22px 'Anek Latin', sans-serif; color: var(--canvasInk); }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; max-width: 1180px; }
+  .facts div { font-size: 14px; line-height: 20px; }
+  .facts h3 { margin: 0 0 4px; font: 600 15px/20px 'Anek Latin', sans-serif; }
+  .facts ul { margin: 0; padding-left: 18px; } .facts li { font-size: 14px; line-height: 20px; }
+  table.taps { border-collapse: collapse; font-size: 14px; }
+  .taps td, .taps th { text-align: left; padding: 4px 16px 4px 0; border-bottom: 1px solid #C9C0B5; }
+  .taps td:first-child { font-weight: 600; }
+  .ph { border: 1.5px dashed #5B5650; border-radius: 16px; padding: 16px; max-width: 82ch; color: var(--canvasInk2); }
+
+  .phone { position: relative; width: 360px; height: 690px; border-radius: 28px; overflow: hidden; background: var(--bg); color: var(--ink); }
+  @media (max-width: 420px) { .phone { zoom: 0.85; } figure { width: 306px; } }
+  .ghostHome { position: absolute; inset: 40px 20px 0; display: flex; flex-direction: column; gap: 14px; }
+  .ghostHome i { display: block; border-radius: 24px; background: var(--surface); }
+  .scrim { position: absolute; inset: 0; background: var(--scrim); }
+  svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .tray { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 36px 36px 0 0; padding: 16px 20px 24px; }
+  .dark .tray { box-shadow: inset 0 1px 0 var(--hairline); }
+  .hdr { display: flex; align-items: center; justify-content: space-between; }
+  .hdr .amt { font: 600 36px/40px 'Anek Latin', sans-serif; font-variant-numeric: tabular-nums; }
+  .rs { font-size: .5em; vertical-align: top; position: relative; top: .35em; margin-inline-end: .04em; }
+  .hdr .pv { font-size: 14px; color: var(--ink2); }
+  .q { margin: 14px 0 0; font: 600 17px/22px 'Mukta', sans-serif; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .tile { position: relative; min-height: 96px; border-radius: 22px; background: var(--sunk); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px 2px; font: 600 14px/18px 'Mukta', sans-serif; text-align: center; }
+  .tile.more { background: var(--sunk); }
+  .tile.tap, .w.tap { box-shadow: 0 0 0 2px var(--ink); }
+  .tap::after { content: attr(data-tap); position: absolute; top: -10px; right: -4px; background: var(--ink); color: var(--surface); font: 600 11px/14px 'Mukta', sans-serif; border-radius: 8px; padding: 1px 7px; z-index: 3; }
+
+  /* The icon sheet: matches the on-device icon step (tall sheet, back + title, group headings, 64dp wells). */
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 40px; background: var(--bg); border-radius: 36px 36px 0 0; overflow: hidden; padding: 10px 20px 0; }
+  .sheet::before { content: ''; display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--ink2); margin: 0 auto 12px; opacity: .7; }
+  .sheet::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+  .sheet.noFade::after { display: none; }
+  .sh { display: flex; align-items: center; gap: 12px; }
+  .back { width: 44px; height: 44px; border-radius: 14px; background: var(--surface); display: grid; place-items: center; flex: none; }
+  .sh .t { font: 600 19px/24px 'Anek Latin', sans-serif; }
+  .gh { margin: 16px 0 6px; font: 600 13px/18px 'Mukta', sans-serif; color: var(--ink2); display: flex; justify-content: space-between; }
+  .gh .see { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .wells { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .w { position: relative; height: 64px; border-radius: 20px; background: var(--sunk); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 600 11.5px/14px 'Mukta', sans-serif; min-width: 0; }
+  .w svg.i { width: 22px; height: 22px; }
+  .w.mine::before { content: ''; position: absolute; top: 7px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+  .w.else { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink2); } /* dashed outline in the app; solid here to keep the SVG simple */
+  .legend { font: 400 12px/16px 'Mukta', sans-serif; color: var(--ink2); display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); display: inline-block; }
+  .coll { display: flex; gap: 8px; align-items: stretch; }
+  .coll .w { flex: 1; }
+  .coll .seeAll { flex: 1; height: 64px; border-radius: 20px; box-shadow: inset 0 0 0 1.5px var(--ink2); display: flex; align-items: center; justify-content: center; font: 600 13px/16px 'Mukta', sans-serif; }
+
+  /* Option C bits. */
+  .field { display: flex; align-items: center; gap: 8px; height: 48px; border-radius: 16px; background: var(--sunk); padding: 0 14px; margin-top: 14px; font: 400 16px/20px 'Mukta', sans-serif; color: var(--ink2); }
+  .field.on { box-shadow: inset 0 0 0 2px var(--ink); color: var(--ink); }
+  .field .caret { width: 1.5px; height: 20px; background: var(--ink); margin-left: -6px; }
+  .field .grow { flex: 1; }
+  .savePill { height: 36px; padding: 0 14px; border-radius: 12px; background: var(--signal); color: var(--onSignal); display: grid; place-items: center; font: 600 14px/1 'Mukta', sans-serif; box-shadow: inset 0 0 0 1.5px var(--displayEdge); }
+  .kbd { position: absolute; left: 0; right: 0; bottom: 0; height: 250px; background: var(--surface); padding: 10px 6px; display: grid; gap: 8px; align-content: start; z-index: 2; }
+  .dark .kbd { box-shadow: inset 0 1px 0 var(--hairline); }
+  .kbd div { display: flex; gap: 5px; justify-content: center; }
+  .kbd span { width: 30px; height: 44px; border-radius: 8px; background: var(--sunk); display: grid; place-items: center; font: 600 15px/1 'Mukta', sans-serif; }
+  .newRow { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: 16px; background: var(--sunk); font: 600 14px/18px 'Mukta', sans-serif; }
+
+  .snack { position: absolute; left: 16px; right: 16px; bottom: 16px; min-height: 52px; border-radius: 16px; background: var(--inverse); color: var(--onInverse); display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 16px; font-size: 15px; }
+  .snack b { padding: 0 12px; }
+  .note { position: absolute; left: 20px; right: 20px; top: 280px; text-align: center; font-size: 14px; color: var(--ink2); }
+  .w.else { border: 1.5px dashed var(--ink2); box-shadow: none; }
+  .wide { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; gap: 12px; height: 56px; padding: 0 16px; font-size: 14px; line-height: 18px; text-align: left; }
+  .wide small { display: block; font: 400 12px/16px 'Mukta', sans-serif; color: var(--ink2); }
+  .hint { margin: 10px 0 0; font: 400 13px/18px 'Mukta', sans-serif; color: var(--ink2); }
+  .hdr2 { display: flex; align-items: center; gap: 12px; }
+  .hdr2 .t { flex: 1; font: 600 19px/24px 'Anek Latin', sans-serif; }
+  .hdr2 .a { font: 600 22px/26px 'Anek Latin', sans-serif; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body class="light">
+<h1>More: the whole catalogue, with a quiet name box (A + C)</h1>
+<p class="lede">Owner's decision: one combined option. <b>A's full catalogue sheet</b> opens from More, with <b>C's name box</b> quietly on top. Tapping a word saves the entry straight into that category, made on first use. Example: <b>₹250</b>; own categories Kids, Pet and School in row 3; extras behind More: Gym and Salon. Nothing here is built.</p>
+<p class="lede">The sheet copies the on-device icon step (tall sheet, back and title, <code>labelMedium ink2</code> headings, 4-column 64dp <code>sunk</code> wells, icon over word). Words that overlap a built-in are left out: Travel covers Cab, Auto, Metro, Train, Fuel, Parking, Trip, Bike and Car; Food covers Snacks, Eating out, Groceries, Vegetables, Fruit and Milk; Health covers Medicine; Home covers Cleaning, Laundry, Repair and Plants; Fun covers Movies and Gaming; Bills covers Recharge. A filled dot with the legend "yours" marks words you have. Marigold stays on the Save key only. The ring and "1 tap" badge mark the tap in each frame.</p>
+<div class="toggles"><button id="th" aria-pressed="false">Dark</button></div>
+<div class="row" id="app"><figure><div class="phone"><div class="ghostHome"><i style="height:48px;background:none"></i><i style="height:220px"></i><i style="height:64px"></i></div><div class="scrim"></div>
+    <div class="tray"><div class="hdr"><div class="amt"><span class="rs">₹</span>250</div><div class="pv">Leaves ₹1,180 for today</div></div>
+    <p class="q">Spent on</p><div class="tiles"><div class="tile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8a2 2 0 0 0 4 0V3M9 3v18M17 3c-2 2-2 6 0 8v10"/></svg>Food</div><div class="tile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 18l-1.5 3M16 18l1.5 3"/></svg>Travel</div><div class="tile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Shopping</div><div class="tile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Bills</div><div class="tile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-10a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 10c0 5-8 10-8 10z"/></svg>Health</div><div class="tile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="3"/><path d="M9 10v4M7 12h4M15 11h.01M17 13h.01"/></svg>Fun</div><div class="tile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg>Home</div><div class="tile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/></svg>Other</div><div class="tile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 10v1M15 10v1M9 14.5c1.5 1.5 4.5 1.5 6 0"/></svg>Kids</div><div class="tile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="10" r="1.6"/><circle cx="17" cy="10" r="1.6"/><circle cx="10" cy="6" r="1.6"/><circle cx="14" cy="6" r="1.6"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5c0 2-2 2-4 1-2 1-4 1-4-1z"/></svg>Pet</div><div class="tile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/></svg>School</div><div class="tile more tap" data-tap="1 tap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>More</div></div></div></div><figcaption><b>1 · Grid</b>Slot 12 is More (grid-view glyph). One tap.</figcaption></figure><figure><div class="phone"><div class="ghostHome"><i style="height:48px;background:none"></i><i style="height:220px"></i></div><div class="scrim"></div><div class="sheet "><div class="hdr2"><span class="back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span><span class="t">What was it for?</span><span class="a"><span class="rs">₹</span>250</span></div><div class="field"><span style="display:inline-flex"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><span class="grow">Type a name</span></div><div class="gh"><span>Yours</span><span class="legend"><i></i>yours</span></div><div class="wells"><div class="w mine"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M6 8v8M18 8v8M3.5 10v4M20.5 10v4"/></svg>Gym</div><div class="w mine"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M8.5 15L17 4M15.5 15L7 4"/></svg>Salon</div></div><div class="gh"><span>Food and drink</span></div><div class="wells"><div class="w tap" data-tap="1 tap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9h10l-1 11H8z"/><path d="M7.5 13h9M10 3.5c-.5 1 .5 1.5 0 2.5M14 3.5c-.5 1 .5 1.5 0 2.5"/></svg>Chai</div><div class="w"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/></svg>Coffee</div></div><div class="gh"><span>Treats and habits</span></div><div class="wells"><div class="w"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/></svg>Cigarettes</div><div class="w"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/></svg>Beer</div><div class="w"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/></svg>Cold drink</div><div class="w"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/></svg>Drinks</div><div class="w"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/></svg>Sweets</div><div class="w"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/></svg>Cards</div><div class="w"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/></svg>Lottery</div><div class="w"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/></svg>Paan</div><div class="w"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/></svg>Hookah</div></div><div class="gh"><span>Home and family</span></div><div class="wells"><div class="w mine"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 10v1M15 10v1M9 14.5c1.5 1.5 4.5 1.5 6 0"/></svg>Kids</div><div class="w mine"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/></svg>School</div><div class="w"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/></svg>Family</div><div class="w mine"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="10" r="1.6"/><circle cx="17" cy="10" r="1.6"/><circle cx="10" cy="6" r="1.6"/><circle cx="14" cy="6" r="1.6"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5c0 2-2 2-4 1-2 1-4 1-4-1z"/></svg>Pet</div></div></div></div><figcaption><b>2 · The whole sheet</b>Title and ₹250, a quiet name box (not focused, keyboard down), Yours, then the groups minus built-in overlaps. Tap Chai: one tap saves. Care and Things follow below.</figcaption></figure><figure><div class="phone"><div class="ghostHome"><i style="height:48px;background:none"></i><i style="height:220px"></i><i style="height:64px"></i><i style="height:180px"></i></div><div class="snack"><span>Saved in Chai</span><b>Undo</b></div></div><figcaption><b>3 · After</b>Tray and sheet close together; back on Home with "Saved in Chai · Undo".</figcaption></figure><figure><div class="phone"><div class="ghostHome"><i style="height:48px;background:none"></i><i style="height:220px"></i></div><div class="scrim"></div><div class="sheet noFade"><div class="hdr2"><span class="back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span><span class="t">What was it for?</span><span class="a"><span class="rs">₹</span>250</span></div><div class="field on"><span style="display:inline-flex"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><span class="grow">ch<span class="caret" style="display:inline-block;vertical-align:-4px"></span></span><span class="savePill">Save</span></div><div class="gh"><span>Matches</span></div><div class="wells"><div class="w tap" data-tap="1 tap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9h10l-1 11H8z"/><path d="M7.5 13h9M10 3.5c-.5 1 .5 1.5 0 2.5M14 3.5c-.5 1 .5 1.5 0 2.5"/></svg>Chai</div></div><div class="wells" style="margin-top:12px"><div class="w else wide"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Save in "ch"</span></div></div></div><div class="kbd"><div><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></div><div><span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span></div><div><span>z</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span>m</span></div></div></div><figcaption><b>4a · Typing "ch"</b>Keyboard up, list filters live to Chai. The dashed "Save in" well shows because "ch" is not an exact name. Save (marigold) uses the typed text.</figcaption></figure><figure><div class="phone"><div class="ghostHome"><i style="height:48px;background:none"></i><i style="height:220px"></i></div><div class="scrim"></div><div class="sheet noFade"><div class="hdr2"><span class="back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span><span class="t">What was it for?</span><span class="a"><span class="rs">₹</span>250</span></div><div class="field on"><span style="display:inline-flex"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><span class="grow">chai stall<span class="caret" style="display:inline-block;vertical-align:-4px"></span></span><span class="savePill">Save</span></div><div class="wells" style="margin-top:12px"><div class="w else wide"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Save in "Chai stall"<small>Icon from the name: Chai · <u>Change</u></small></span></div></div></div><div class="kbd"><div><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></div><div><span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span></div><div><span>z</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span>m</span></div></div></div><figcaption><b>4b · "chai stall"</b>Nothing matches, so only the dashed well shows. The icon is guessed from the name; Change opens the icon step. Box, type, Save in.</figcaption></figure><figure><div class="phone"><div class="ghostHome"><i style="height:48px;background:none"></i><i style="height:220px"></i></div><div class="scrim"></div><div class="sheet noFade"><div class="hdr2"><span class="back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span><span class="t">What was it for?</span><span class="a"><span class="rs">₹</span>250</span></div><div class="field on"><span style="display:inline-flex"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><span class="grow">food<span class="caret" style="display:inline-block;vertical-align:-4px"></span></span><span class="savePill">Save</span></div><div class="gh"><span>Matches</span></div><div class="wells"><div class="w tap" data-tap="1 tap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8a2 2 0 0 0 4 0V3M9 3v18M17 3c-2 2-2 6 0 8v10"/></svg>Food</div></div><p class="hint">Saves in Food. Nothing new is made.</p></div><div class="kbd"><div><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></div><div><span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span></div><div><span>z</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span>m</span></div></div></div><figcaption><b>5a · A built-in, "food"</b>The built-in Food well comes first and saves into the existing category. No dashed well: the name matches exactly.</figcaption></figure><figure><div class="phone"><div class="ghostHome"><i style="height:48px;background:none"></i><i style="height:220px"></i></div><div class="scrim"></div><div class="sheet noFade"><div class="hdr2"><span class="back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span><span class="t">What was it for?</span><span class="a"><span class="rs">₹</span>250</span></div><div class="field on"><span style="display:inline-flex"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><span class="grow">cab<span class="caret" style="display:inline-block;vertical-align:-4px"></span></span><span class="savePill">Save</span></div><div class="gh"><span>Matches</span></div><div class="wells"><div class="w tap" data-tap="1 tap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 18l-1.5 3M16 18l1.5 3"/></svg>Travel</div></div><p class="hint">Cab is in Travel</p></div><div class="kbd"><div><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></div><div><span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span></div><div><span>z</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span>m</span></div></div></div><figcaption><b>5b · An overlap, "cab"</b>Travel shows with a small "Cab is in Travel" line, so typed text still finds its place.</figcaption></figure><figure><div class="phone"><div class="ghostHome"><i style="height:48px;background:none"></i><i style="height:220px"></i></div><div class="scrim"></div><div class="sheet noFade"><div class="hdr2"><span class="back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span><span class="t">What was it for?</span><span class="a"><span class="rs">₹</span>250</span></div><p class="hint" style="margin:16px 0 0;font-size:14px;line-height:20px">12 of your own is the most. Hide one in Settings to make room.</p><div class="gh"><span>Yours</span><span class="legend"><i></i>yours</span></div><div class="wells"><div class="w mine tap" data-tap="1 tap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M6 8v8M18 8v8M3.5 10v4M20.5 10v4"/></svg>Gym</div><div class="w mine"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M8.5 15L17 4M15.5 15L7 4"/></svg>Salon</div><div class="w mine"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/></svg>Yoga</div><div class="w mine"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/></svg>Gift</div></div></div></div><figcaption><b>6 · Full (12 own)</b>The name box and ready-made groups give way to one quiet ink2 line. Yours stays tappable: one tap saves.</figcaption></figure></div>
+
+<h2>Taps after More</h2>
+<table class="taps">
+  <tr><td>A category you have (Gym)</td><td>1</td></tr>
+  <tr><td>A ready-made word (Chai)</td><td>1, or box, type, tap</td></tr>
+  <tr><td>Your own name (Chai stall)</td><td>2 plus typing: box, type, Save in "Chai stall"</td></tr>
+</table>
+
+<h2>Undo</h2>
+<p class="lede">"Saved in Chai · Undo" removes the entry and, if that tap created Chai, the category too. A category you already had stays.</p>
+
+<h2>Decisions still open</h2>
+<ol>
+  <li><b>Cap: 12 or 24 own categories.</b> 12 keeps Yours short and the full frame (6) rare; 24 suits people with many habits but lengthens Yours and Settings.</li>
+  <li><b>Overlapping words: hidden, or shown as "in Travel".</b> Hidden (drawn here) keeps the sheet short. Shown would explain why Cab is not a well, but adds wells that save into a built-in. Typed text shows "in Travel" either way (frame 5b).</li>
+</ol>
+
+<h2>Recommended</h2>
+<p><b>Build A + C.</b> One tap from More saves, whether the category exists or not, so the old five-step route is gone for nearly every spend. The name box stays down until tapped, so someone who just browses never meets a keyboard; someone who knows the word types two letters and taps. Typing also answers "is it already there?" (Food, Travel) before anything new is made, and Save in "name" is the single path for a name no word covers. Marigold stays on Save.</p>
+
+<script>
+const P = {
+  grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  chai: '<path d="M7 9h10l-1 11H8z"/><path d="M7.5 13h9M10 3.5c-.5 1 .5 1.5 0 2.5M14 3.5c-.5 1 .5 1.5 0 2.5"/>',
+  gym: '<path d="M3 12h18M6 8v8M18 8v8M3.5 10v4M20.5 10v4"/>',
+  salon: '<circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="17" r="2.5"/><path d="M8.5 15L17 4M15.5 15L7 4"/>',
+  kids: '<circle cx="12" cy="12" r="8.5"/><path d="M9 10v1M15 10v1M9 14.5c1.5 1.5 4.5 1.5 6 0"/>',
+  pet: '<circle cx="7" cy="10" r="1.6"/><circle cx="17" cy="10" r="1.6"/><circle cx="10" cy="6" r="1.6"/><circle cx="14" cy="6" r="1.6"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5c0 2-2 2-4 1-2 1-4 1-4-1z"/>',
+  food: '<path d="M7 3v8a2 2 0 0 0 4 0V3M9 3v18M17 3c-2 2-2 6 0 8v10"/>',
+  bus: '<rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 18l-1.5 3M16 18l1.5 3"/>',
+  bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  bill: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  heart: '<path d="M12 20s-8-5-8-10a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 10c0 5-8 10-8 10z"/>',
+  fun: '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M9 10v4M7 12h4M15 11h.01M17 13h.01"/>',
+  home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>',
+  other: '<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  gen: '<rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/>',
+};
+const ic = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k] || P.gen}</svg>`;
+const mark = (t) => t ? ` tap" data-tap="${t}` : '';
+const OWN = ['Kids', 'Pet', 'School', 'Gym', 'Salon', 'Yoga', 'Gift'];
+
+const BUILT = [['Food', 'food'], ['Travel', 'bus'], ['Shopping', 'bag'], ['Bills', 'bill'], ['Health', 'heart'], ['Fun', 'fun'], ['Home', 'home'], ['Other', 'other'], ['Kids', 'kids'], ['Pet', 'pet'], ['School', 'gen']];
+function gridFrame() {
+  const t = BUILT.map(([n, k]) => `<div class="tile">${ic(k)}${n}</div>`).join('') + `<div class="tile more${mark('1 tap')}">${ic('grid')}More</div>`;
+  return `<div class="ghostHome"><i style="height:48px;background:none"></i><i style="height:220px"></i><i style="height:64px"></i></div><div class="scrim"></div>
+    <div class="tray"><div class="hdr"><div class="amt"><span class="rs">₹</span>250</div><div class="pv">Leaves ₹1,180 for today</div></div>
+    <p class="q">Spent on</p><div class="tiles">${t}</div></div>`;
+}
+const well = (n, k, o = {}) => `<div class="w${o.mine ? ' mine' : ''}${o.cls ? ' ' + o.cls : ''}${o.tap ? mark(o.tap) : ''}">${ic(k)}${n}</div>`;
+const wells = (a, tapName = '') => `<div class="wells">${a.map(([n, k]) => well(n, k, { mine: OWN.includes(n), tap: n === tapName ? '1 tap' : '' })).join('')}</div>`;
+const gh = (t, extra = '') => `<div class="gh"><span>${t}</span>${extra}</div>`;
+const legend = '<span class="legend"><i></i>yours</span>';
+const top = '<div class="hdr2"><span class="back">' + ic('back') + '</span><span class="t">What was it for?</span><span class="a"><span class="rs">₹</span>250</span></div>';
+const box = (text = '', on = false, save = false) => `<div class="field${on ? ' on' : ''}"><span style="display:inline-flex">${ic('search')}</span><span class="grow">${text ? text + (on ? '<span class="caret" style="display:inline-block;vertical-align:-4px"></span>' : '') : 'Type a name'}</span>${save ? '<span class="savePill">Save</span>' : ''}</div>`;
+const sheet = (inner, cls = '') => `<div class="ghostHome"><i style="height:48px;background:none"></i><i style="height:220px"></i></div><div class="scrim"></div><div class="sheet ${cls}">${inner}</div>`;
+const kbd = () => `<div class="kbd">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((r) => `<div>${r.split('').map((c) => `<span>${c}</span>`).join('')}</div>`).join('')}</div>`;
+const after = (msg) => `<div class="ghostHome"><i style="height:48px;background:none"></i><i style="height:220px"></i><i style="height:64px"></i><i style="height:180px"></i></div><div class="snack"><span>${msg}</span><b>Undo</b></div>`;
+const fig = (body, b, s) => `<figure><div class="phone">${body}</div><figcaption><b>${b}</b>${s}</figcaption></figure>`;
+const saveIn = (name, sub = '') => `<div class="wells" style="margin-top:12px"><div class="w else wide">${ic('plus')}<span>Save in "${name}"${sub ? `<small>${sub}</small>` : ''}</span></div></div>`;
+const typed = (inner, text) => sheet(top + box(text, true, true) + inner, 'noFade') + kbd();
+
+document.getElementById('app').innerHTML = [
+  fig(gridFrame(), '1 · Grid', 'Slot 12 is More (grid-view glyph). One tap.'),
+  fig(sheet(top + box() + gh('Yours', legend) + wells([['Gym', 'gym'], ['Salon', 'salon']])
+    + gh('Food and drink') + wells([['Chai', 'chai'], ['Coffee', 'gen']], 'Chai')
+    + gh('Treats and habits') + wells([['Cigarettes', 'gen'], ['Beer', 'gen'], ['Cold drink', 'gen'], ['Drinks', 'gen'], ['Sweets', 'gen'], ['Cards', 'gen'], ['Lottery', 'gen'], ['Paan', 'gen'], ['Hookah', 'gen']])
+    + gh('Home and family') + wells([['Kids', 'kids'], ['School', 'gen'], ['Family', 'gen'], ['Pet', 'pet']])),
+    '2 · The whole sheet', 'Title and ₹250, a quiet name box (not focused, keyboard down), Yours, then the groups minus built-in overlaps. Tap Chai: one tap saves. Care and Things follow below.'),
+  fig(after('Saved in Chai'), '3 · After', 'Tray and sheet close together; back on Home with "Saved in Chai · Undo".'),
+  fig(typed(gh('Matches') + wells([['Chai', 'chai']], 'Chai') + saveIn('ch'), 'ch'), '4a · Typing "ch"', 'Keyboard up, list filters live to Chai. The dashed "Save in" well shows because "ch" is not an exact name. Save (marigold) uses the typed text.'),
+  fig(typed(saveIn('Chai stall', 'Icon from the name: Chai · <u>Change</u>'), 'chai stall'), '4b · "chai stall"', 'Nothing matches, so only the dashed well shows. The icon is guessed from the name; Change opens the icon step. Box, type, Save in.'),
+  fig(typed(gh('Matches') + wells([['Food', 'food']], 'Food') + '<p class="hint">Saves in Food. Nothing new is made.</p>', 'food'), '5a · A built-in, "food"', 'The built-in Food well comes first and saves into the existing category. No dashed well: the name matches exactly.'),
+  fig(typed(gh('Matches') + wells([['Travel', 'bus']], 'Travel') + '<p class="hint">Cab is in Travel</p>', 'cab'), '5b · An overlap, "cab"', 'Travel shows with a small "Cab is in Travel" line, so typed text still finds its place.'),
+  fig(sheet(top + '<p class="hint" style="margin:16px 0 0;font-size:14px;line-height:20px">12 of your own is the most. Hide one in Settings to make room.</p>'
+    + gh('Yours', legend) + wells([['Gym', 'gym'], ['Salon', 'salon'], ['Yoga', 'gen'], ['Gift', 'gen']], 'Gym'), 'noFade'),
+    '6 · Full (12 own)', 'The name box and ready-made groups give way to one quiet ink2 line. Yours stays tappable: one tap saves.'),
+].join('');
+document.getElementById('th').addEventListener('click', (e) => {
+  const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.setAttribute('aria-pressed', String(on));
+  document.body.classList.toggle('dark', on); document.body.classList.toggle('light', !on);
+});
+</script>
+</body>
+</html>
