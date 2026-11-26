@@ -89,14 +89,15 @@ void main() {
       expect(tester.getTopLeft(find.byKey(const ValueKey<String>('new-category'))).dy, petrol);
     });
 
-    testWidgets('with 4 of the user\'s own, New gives way to one line', (WidgetTester tester) async {
+    testWidgets('with 4 of the user\'s own, New gives way to a New category link (D225)', (WidgetTester tester) async {
       await openOnGrid(tester, categories: <Category>[
         ...seedCategories,
         for (int i = 0; i < 4; i++)
           Category(id: 20 + i, key: 'own_${20 + i}', iconKey: 'tag', kind: EntryKind.spent, sort: 8 + i, customName: 'Own $i'),
       ]);
       expect(find.byKey(const ValueKey<String>('new-category')), findsNothing);
-      expect(find.text('4 of your own is the most. Hide one in Settings to make room.'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('new-category-link')), findsOneWidget);
+      expect(find.textContaining('of your own is the most'), findsNothing);
     });
   });
 
