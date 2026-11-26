@@ -26,7 +26,7 @@ The owner has all 12 *Spent* slots full (8 built-in + 4 own), so every new kind 
 
 1. **Cap:** 12 own categories in total (3 on the grid + up to 9 in *More*). *My call:* keeps Spends' category chips and the More list to one short screen; easy to change later.
 2. **0–3 own:** as today: own tiles then the dashed *New* tile.
-3. **4 or more own:** slots 9–11 hold own #1–3 (oldest first, as today). Slot 12 is a *More* tile (Hugeicons "more" glyph via `AppIcon`, label "More", plain like the other tiles, never marigold). Tapping it replaces the grid with a **More step** inside the tray, like the name step: the amount stays in the title, then the own categories #4 onward as the same 4-column tiles, oldest first, then the dashed *New* tile while under 12. *My call (planning):* tiles rather than list rows, so the step reuses `CategoryTile`, its flash and its TalkBack label, and looks like the grid it came from. Tapping a tile saves into it exactly as a grid tile does (FR-AD-5 close sequence). Back returns to the grid with the amount intact; back from a name step opened here also returns to the grid (FR-AD-9 AC-5 as today).
+3. **4 or more own:** slots 9–11 hold own #1–3 (oldest first, as today). Slot 12 is a *More* tile (Hugeicons grid-view glyph via `AppIcon`, owner's pick, label "More", plain like the other tiles, never marigold). Tapping it replaces the grid with a **More step** inside the tray, like the name step: the amount stays in the title, then the own categories #4 onward as the same 4-column tiles, oldest first, then the dashed *New* tile while under 12. *My call (planning):* tiles rather than list rows, so the step reuses `CategoryTile`, its flash and its TalkBack label, and looks like the grid it came from. Tapping a tile saves into it exactly as a grid tile does (FR-AD-5 close sequence). Back returns to the grid with the amount intact; back from a name step opened here also returns to the grid (FR-AD-9 AC-5 as today).
 4. **At 12:** the *New* row is gone; one line says "12 of your own is the most. Hide one in Settings to make room."
 5. **Hiding** (Settings, unchanged mechanics): the order closes up as E45 says. If own falls back to 3, slot 12 is the dashed *New* tile again.
 6. **Edit mode** (FR-AD-8) shows *More* the same way, so an entry can be moved into an extra category.
@@ -38,4 +38,4 @@ The owner has all 12 *Spent* slots full (8 built-in + 4 own), so every new kind 
 
 - Exact copy goes through `design-content`; the More step's layout follows the name step's.
 - Docs in the same change: SPEC (BR-11, FR-AD-9, FR-SE-2, E45), UI_DESIGN tray section, a DECISIONS row superseding D138's cap, mockup 33 note.
-- Tests: the cap at 4/5/12, the 4-exactly link, the slot-12 swap and swap-back after hiding, edit mode, `TestWindows` sizes, 2× text.
+- Tests: the cap at 3/4/12, the slot-12 swap and swap-back after hiding, edit mode, `TestWindows` sizes, 2× text.

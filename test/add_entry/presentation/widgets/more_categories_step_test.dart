@@ -92,6 +92,12 @@ void main() {
       expect((tile.flashed, tile.onPressed), (true, null));
     });
 
+    testWidgets('a failed save says so and the tiles take taps again (FR-AD-6)', (WidgetTester tester) async {
+      await pumpStep(tester, (EntryForm form) => AddEntryEditing(form, failed: true), own: 5);
+      expect(find.text("Couldn't save. Try again."), findsOneWidget);
+      expect(tester.widget<CategoryTile>(find.byKey(const ValueKey<String>('tile-own_23'))).onPressed, isNotNull);
+    });
+
     testWidgets('at 12 own there is no New, and one line says 12 is the most', (WidgetTester tester) async {
       await pumpStep(tester, AddEntryEditing.new, own: 12);
       expect(find.byKey(const ValueKey<String>('new-category')), findsNothing);

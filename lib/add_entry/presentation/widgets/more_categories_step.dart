@@ -67,6 +67,10 @@ class MoreCategoriesStep extends StatelessWidget {
             const SizedBox(height: HisaabSpacing.m),
             const OwnCategoriesFullLine(),
           ],
+          if (current is AddEntryEditing && current.failed) ...<Widget>[
+            const SizedBox(height: HisaabSpacing.m),
+            Text(strings.couldntSave, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
+          ],
         ],
       ),
     );

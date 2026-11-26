@@ -14,7 +14,7 @@ abstract final class AppIcons {
   static const AppIconData add = HugeIcons.strokeRoundedAdd01;
 
   /// The Add tray's *More* tile: the user's own categories past the grid (D225).
-  static const AppIconData moreCategories = HugeIcons.strokeRoundedMoreHorizontal;
+  static const AppIconData moreCategories = HugeIcons.strokeRoundedGridView;
   static const AppIconData calendar = HugeIcons.strokeRoundedCalendar03;
   static const AppIconData payday = HugeIcons.strokeRoundedFlag02;
   static const AppIconData onTrack = HugeIcons.strokeRoundedCheckmarkCircle02;
