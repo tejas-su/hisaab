@@ -1718,6 +1718,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backToCategories => 'Back to categories';
 
   @override
+  String get moreNameHint => 'Type a name';
+
+  @override
+  String get moreNameLabel => 'Type a name to find or make a category';
+
+  @override
+  String wordIsInCategory(String word, String category) {
+    return '$word is in $category';
+  }
+
+  @override
+  String savedInCategory(String name) {
+    return 'Saved in $name';
+  }
+
+  @override
   String get newCategoryQuestion => 'What\'s it called?';
 
   @override

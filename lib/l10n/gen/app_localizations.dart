@@ -2479,6 +2479,30 @@ abstract class AppLocalizations {
   /// **'Back to categories'**
   String get backToCategories;
 
+  /// Hint in the name box at the top of the More sheet (D226)
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name'**
+  String get moreNameHint;
+
+  /// TalkBack label of the More sheet's name box (D226)
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name to find or make a category'**
+  String get moreNameLabel;
+
+  /// Under the More sheet's results when a typed word belongs to a built-in, e.g. Cab is in Travel (D226)
+  ///
+  /// In en, this message translates to:
+  /// **'{word} is in {category}'**
+  String wordIsInCategory(String word, String category);
+
+  /// Snackbar after a tap on the More sheet made a category; carries Undo (D226)
+  ///
+  /// In en, this message translates to:
+  /// **'Saved in {name}'**
+  String savedInCategory(String name);
+
   /// Under the amount on the new-category name step
   ///
   /// In en, this message translates to:

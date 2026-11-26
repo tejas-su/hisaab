@@ -46,7 +46,7 @@ void main() {
       );
 
   group('MoreCategoriesStep (FR-AD-9, D225)', () {
-    Future<AddEntryBloc> pumpStep(WidgetTester tester, AddEntryState Function(EntryForm form) stateOf, {required int own, Size size = TestWindows.phone, double textScale = 1}) async {
+    Future<AddEntryBloc> pumpStep(WidgetTester tester, AddEntryState Function(EntryForm form) stateOf, {required int own, String typed = '', Size size = TestWindows.phone, double textScale = 1}) async {
       final AddEntryBloc bloc = await tester.buildBloc(() => newBloc(withOwn(own)));
       addTearDown(bloc.close);
       final EntryForm form = EntryForm(
@@ -57,6 +57,7 @@ void main() {
         earliestDate: WorkedExample.today,
         tiles: <Category>[...seedCategories.where((Category c) => c.kind == EntryKind.spent), ...ownCategories(own)],
         step: AddEntryStep.more,
+        draftName: typed,
       );
       await pumpApp(
         tester,
@@ -78,24 +79,55 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('shows own #4 onward, oldest first, then New', (WidgetTester tester) async {
+    testWidgets('with no name: the name box, Your own (#4 onward), then the ready-made groups (D226)', (WidgetTester tester) async {
       await pumpStep(tester, AddEntryEditing.new, own: 5);
+      expect(find.byKey(const ValueKey<String>('more-name')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('tile-own_22')), findsNothing);
       final double fourth = tester.getTopLeft(find.byKey(const ValueKey<String>('tile-own_23'))).dx;
       final double fifth = tester.getTopLeft(find.byKey(const ValueKey<String>('tile-own_24'))).dx;
       expect(fifth, greaterThan(fourth));
-      expect(find.byKey(const ValueKey<String>('new-category')), findsOneWidget);
+      expect(find.text('Food and drink'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('word-chai')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('word-cab')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('new-category')), findsNothing);
+    });
+
+    testWidgets('the name box is not focused when the sheet opens', (WidgetTester tester) async {
+      await pumpStep(tester, AddEntryEditing.new, own: 5);
+      expect(tester.widget<TextField>(find.byKey(const ValueKey<String>('more-name'))).autofocus, isFalse);
+    });
+
+    testWidgets('typing sends the name to the bloc', (WidgetTester tester) async {
+      final AddEntryBloc bloc = await pumpStep(tester, AddEntryEditing.new, own: 5);
+      await tester.enterText(find.byKey(const ValueKey<String>('more-name')), 'ch');
+      await tester.settle();
+      expect(bloc.state.form.draftName, 'ch');
+    });
+
+    testWidgets('"ch" shows Chai and Save in "ch", with the icon line', (WidgetTester tester) async {
+      await pumpStep(tester, AddEntryEditing.new, own: 5, typed: 'ch');
+      expect(find.byKey(const ValueKey<String>('word-chai')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('word-gym')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('save-typed')), findsOneWidget);
+      expect(find.text('Save in ch'), findsOneWidget);
+    });
+
+    testWidgets('"cab" shows Travel and says why', (WidgetTester tester) async {
+      await pumpStep(tester, AddEntryEditing.new, own: 5, typed: 'cab');
+      expect(find.byKey(const ValueKey<String>('tile-travel')), findsOneWidget);
+      expect(find.text('Cab is in Travel'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('save-typed')), findsNothing);
     });
 
     testWidgets('looks like the icon picker: a Your own heading over compact wells (D225)', (WidgetTester tester) async {
       final SemanticsHandle handle = tester.ensureSemantics();
       await pumpStep(tester, AddEntryEditing.new, own: 5);
       expect(find.byType(CategoryTile), findsNothing);
-      expect(find.byType(MoreCategoryWell), findsNWidgets(3));
+      expect(find.byType(MoreCategoryWell), findsWidgets);
       expect(tester.getSemantics(find.text('Your own')).flagsCollection.isHeader, isTrue);
       expect(tester.getSize(find.byKey(const ValueKey<String>('tile-own_23'))).height, 64);
       expect(find.bySemanticsLabel('C3. Save'), findsOneWidget);
-      expect(find.bySemanticsLabel('New category'), findsOneWidget);
+      expect(find.bySemanticsLabel('Chai. Save'), findsOneWidget);
       handle.dispose();
     });
 
@@ -111,9 +143,11 @@ void main() {
       expect(tester.widget<MoreCategoryWell>(find.byKey(const ValueKey<String>('tile-own_23'))).onPressed, isNotNull);
     });
 
-    testWidgets('at 12 own there is no New, and one line says 12 is the most', (WidgetTester tester) async {
+    testWidgets('at 12 own: no name box, no words, and one line says 12 is the most', (WidgetTester tester) async {
       await pumpStep(tester, AddEntryEditing.new, own: 12);
-      expect(find.byKey(const ValueKey<String>('new-category')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('more-name')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('word-chai')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('tile-own_31')), findsOneWidget);
       expect(find.text('12 of your own is the most. Hide one in Settings to make room.'), findsOneWidget);
     });
 
@@ -122,9 +156,9 @@ void main() {
       ('a 320dp phone at 2× text', TestWindows.smallPhone, 2),
       ('a phone on its side', TestWindows.phoneLandscape, 1),
     ]) {
-      testWidgets('9 extras fit on $name, the last reachable by scrolling', (WidgetTester tester) async {
-        await pumpStep(tester, AddEntryEditing.new, own: 12, size: size, textScale: scale);
-        await tester.ensureVisible(find.byKey(const ValueKey<String>('tile-own_31')));
+      testWidgets('the whole sheet fits on $name, the last word reachable by scrolling', (WidgetTester tester) async {
+        await pumpStep(tester, AddEntryEditing.new, own: 5, size: size, textScale: scale);
+        await tester.ensureVisible(find.byKey(const ValueKey<String>('word-books')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       });
@@ -180,17 +214,38 @@ void main() {
       expect(find.byKey(const ValueKey<String>('tile-own_24')), findsNothing);
     });
 
-    testWidgets('More, then New, then "food" saves in Food and makes no category (E43)', (WidgetTester tester) async {
+    testWidgets('More, then typing "food", then Food saves in Food and makes no category (E43)', (WidgetTester tester) async {
       await openOnGrid(tester, withOwn(5));
       await tapMore(tester);
-      await tester.tap(find.byKey(const ValueKey<String>('new-category')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const ValueKey<String>('new-category-name')), 'food');
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey<String>('save-new-category')));
+      await tester.enterText(find.byKey(const ValueKey<String>('more-name')), 'food');
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('tile-food')));
       await settle(tester);
       expect(services.ledger.saved.last.categoryId, SeedCategoryIds.food);
       expect(services.categories.categories.where((Category c) => c.isOwn), isEmpty);
+    });
+
+    testWidgets('More, then Chai, makes Chai and saves in it; the tray closes (D226)', (WidgetTester tester) async {
+      await openOnGrid(tester, withOwn(5));
+      await tapMore(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('word-chai')));
+      await settle(tester);
+      final Category chai = services.categories.categories.singleWhere((Category c) => c.customName == 'Chai');
+      expect(services.ledger.saved.last.categoryId, chai.id);
+      expect(find.byKey(const ValueKey<String>('word-chai')), findsNothing);
+    });
+
+    testWidgets('More, then typing "Chai stall", then Save in it, makes it and saves (D226)', (WidgetTester tester) async {
+      await openOnGrid(tester, withOwn(5));
+      await tapMore(tester);
+      await tester.enterText(find.byKey(const ValueKey<String>('more-name')), 'Chai stall');
+      await settle(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey<String>('save-typed')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('save-typed')));
+      await settle(tester);
+      final Category stall = services.categories.categories.singleWhere((Category c) => c.customName == 'Chai stall');
+      expect(services.ledger.saved.last.categoryId, stall.id);
     });
 
     testWidgets('system back on More returns to the grid with the amount kept', (WidgetTester tester) async {
