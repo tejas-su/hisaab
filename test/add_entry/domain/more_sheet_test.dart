@@ -90,5 +90,10 @@ void main() {
       expect(content.results, isEmpty);
       expect(content.yours, hasLength(9));
     });
+
+    test('the same name gives an equal sheet; a different one does not', () {
+      expect(build('ch'), build('ch'));
+      expect(build('ch'), isNot(build('chai')));
+    });
   });
 }

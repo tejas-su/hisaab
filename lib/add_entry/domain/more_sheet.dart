@@ -50,8 +50,9 @@ final class MoreSheetContent extends Equatable {
   final List<(String, List<MoreWordChoice>)> words;
   final List<MoreWell> results;
 
+  // why: a record compares its list by identity; spreading the groups compares them by value.
   @override
-  List<Object?> get props => <Object?>[full, yours, words, results];
+  List<Object?> get props => <Object?>[full, yours, for (final (String group, List<MoreWordChoice> list) in words) ...<Object?>[group, list], results];
 }
 
 /// Works out the *More* sheet for a typed name (FR-AD-9 AC-8, D226).

@@ -62,4 +62,13 @@ void main() {
     expect(bloc.state, MadeUndoShown(category: chai, entry: entry));
     expect(haptics.events, isEmpty);
   });
+
+  test('events and states compare by their fields', () {
+    final Entry other = Entry(id: 901, amount: entry.amount, kind: EntryKind.spent, categoryId: chai.id, date: WorkedExample.today, createdAt: WorkedExample.now);
+    expect(MadeUndoOffered(category: chai, entry: entry), MadeUndoOffered(category: chai, entry: entry));
+    expect(MadeUndoOffered(category: chai, entry: entry), isNot(MadeUndoOffered(category: chai, entry: other)));
+    expect(MadeUndoRequested(category: chai, entry: entry), isNot(MadeUndoRequested(category: chai, entry: other)));
+    expect(MadeUndoShown(category: chai, entry: entry), isNot(MadeUndoShown(category: chai, entry: other)));
+    expect(const MadeUndoIdle(), isNot(const MadeUndoDone()));
+  });
 }
