@@ -75,8 +75,9 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
     );
     on<AddEntryIconStepOpened>(
       (AddEntryIconStepOpened event, Emitter<AddEntryState> emit) =>
-          _update(emit, (EntryForm form) => form.copyWith(step: AddEntryStep.newIcon)),
+          _update(emit, (EntryForm form) => form.copyWith(step: AddEntryStep.newIcon, iconFrom: form.step)),
     );
+    on<AddEntryReadyMadePicked>(_onReadyMadePicked, transformer: droppable());
     on<AddEntryIconPicked>(_onIconPicked);
     on<AddEntryNewCategorySaved>(_onNewCategorySaved, transformer: droppable());
   }
@@ -118,7 +119,7 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
       AddEntryStep.amount => null,
       AddEntryStep.category => AddEntryStep.amount,
       AddEntryStep.newName => AddEntryStep.category,
-      AddEntryStep.newIcon => AddEntryStep.newName,
+      AddEntryStep.newIcon => state.form.iconFrom,
       AddEntryStep.more => AddEntryStep.category,
     };
     if (previous != null) {
@@ -131,7 +132,7 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
   void _onIconPicked(AddEntryIconPicked event, Emitter<AddEntryState> emit) => _update(
         emit,
         (EntryForm form) => form.copyWith(
-          step: AddEntryStep.newName,
+          step: form.iconFrom,
           draftIcon: event.iconKey == CategoryIcon.forName(form.draftName) ? const Option<String>.none() : Option<String>.of(event.iconKey),
         ),
       );
@@ -142,13 +143,36 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
     if (current is! AddEntryEditing || current.form.draftName.trim().isEmpty) {
       return;
     }
-    final EntryForm form = current.form;
-    emit(AddEntrySaving(form));
-    final Either<Failure, Entry> saved = await _addOwnCategory(
-      NewCategory(name: form.draftName, iconKey: form.draftIconKey, labels: event.labels),
-    ).flatMap((Category category) => _saveEntry(SaveEntryParams(_draftIn(form, category.id), replacing: form.editing.map((Entry e) => e.id)))).run();
-    _finishOrFail(emit, saved, form);
+    await _saveInNamed(emit, current.form, NewCategory(name: current.form.draftName, iconKey: current.form.draftIconKey, labels: event.labels));
   }
+
+  /// Saves the entry in the ready-made word's category, made on first use (FR-AD-9 AC-8, D226).
+  Future<void> _onReadyMadePicked(AddEntryReadyMadePicked event, Emitter<AddEntryState> emit) async {
+    final AddEntryState current = state;
+    if (current is! AddEntryEditing) {
+      return;
+    }
+    await _saveInNamed(emit, current.form, NewCategory(name: event.word, iconKey: event.iconKey, labels: event.labels));
+  }
+
+  Future<void> _saveInNamed(Emitter<AddEntryState> emit, EntryForm form, NewCategory named) async {
+    emit(AddEntrySaving(form));
+    final Either<Failure, (Category, Entry)> saved = await _addOwnCategory(named)
+        .flatMap(
+          (Category category) => _saveEntry(SaveEntryParams(_draftIn(form, category.id), replacing: form.editing.map((Entry e) => e.id)))
+              .map((Entry entry) => (category, entry)),
+        )
+        .run();
+    _finishOrFail(
+      emit,
+      saved.map(((Category, Entry) pair) => pair.$2),
+      form,
+      made: saved.toOption().filter(((Category, Entry) pair) => !_wasShown(pair.$1)),
+    );
+  }
+
+  // why: a category hidden when the tray opened counts as made: Undo should hide it again.
+  bool _wasShown(Category category) => _categories.any((Category c) => c.id == category.id && !c.hidden);
 
   static EntryDraft _draftIn(EntryForm form, int categoryId) =>
       EntryDraft(amount: form.amount, kind: form.kind, categoryId: categoryId, date: form.date, note: form.note);
@@ -207,6 +231,7 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
     EntryForm form, {
     int? categoryId,
     Option<Entry> added = const Option<Entry>.none(),
+    Option<(Category, Entry)> made = const Option<(Category, Entry)>.none(),
   }) =>
       result.match(
         (Failure failure) {
@@ -216,7 +241,7 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
         },
         (Entry _) {
           unawaited(_haptics.success());
-          emit(AddEntryFinished(form, categoryId: categoryId, added: added));
+          emit(AddEntryFinished(form, categoryId: categoryId, added: added, made: made));
         },
       );
 

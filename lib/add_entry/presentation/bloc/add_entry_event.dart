@@ -107,6 +107,20 @@ final class AddEntryNewCategoryOpened extends AddEntryEvent {
   const AddEntryNewCategoryOpened();
 }
 
+/// The user tapped a ready-made word on the *More* sheet: save the entry in the category
+/// [word] (icon [iconKey]), made on first use (FR-AD-9 AC-8, D226). [labels] are every
+/// category's shown names, so a word that is already a category saves there.
+final class AddEntryReadyMadePicked extends AddEntryEvent {
+  const AddEntryReadyMadePicked({required this.iconKey, required this.word, required this.labels});
+
+  final String iconKey;
+  final String word;
+  final Map<int, String> labels;
+
+  @override
+  List<Object?> get props => <Object?>[iconKey, word, labels];
+}
+
 /// The user tapped the *More* tile to see their own categories past the grid (D225).
 final class AddEntryMoreOpened extends AddEntryEvent {
   const AddEntryMoreOpened();

@@ -37,6 +37,7 @@ final class EntryForm extends Equatable {
     this.draftName = '',
     this.draftIcon = const Option<String>.none(),
     this.usual = const Option<UsualSpend>.none(),
+    this.iconFrom = AddEntryStep.newName,
   });
 
   final EntryKind kind;
@@ -69,6 +70,9 @@ final class EntryForm extends Equatable {
   /// The *your usual* pill to offer (FR-AD-10): [Some] only from the tray's first frame until
   /// the first input, [None] in every other case.
   final Option<UsualSpend> usual;
+
+  /// The step the icon step returns to: the name step, or the *More* sheet (D226).
+  final AddEntryStep iconFrom;
 
   Money get amount => Money.fromMajor(rupees);
 
@@ -109,6 +113,7 @@ final class EntryForm extends Equatable {
     String? draftName,
     Option<String>? draftIcon,
     Option<UsualSpend>? usual,
+    AddEntryStep? iconFrom,
   }) =>
       EntryForm(
         kind: kind ?? this.kind,
@@ -124,11 +129,12 @@ final class EntryForm extends Equatable {
         draftName: draftName ?? this.draftName,
         draftIcon: draftIcon ?? this.draftIcon,
         usual: usual ?? this.usual,
+        iconFrom: iconFrom ?? this.iconFrom,
       );
 
   @override
   List<Object?> get props =>
-      <Object?>[kind, rupees, date, today, earliestDate, tiles, note, step, editing, preview, draftName, draftIcon, usual];
+      <Object?>[kind, rupees, date, today, earliestDate, tiles, note, step, editing, preview, draftName, draftIcon, usual, iconFrom];
 }
 
 /// The Add tray's situation.
@@ -166,7 +172,12 @@ final class AddEntrySaving extends AddEntryState {
 
 /// Saved or deleted; the tray closes.
 final class AddEntryFinished extends AddEntryState {
-  const AddEntryFinished(super.form, {this.categoryId, this.added = const Option<Entry>.none()});
+  const AddEntryFinished(
+    super.form, {
+    this.categoryId,
+    this.added = const Option<Entry>.none(),
+    this.made = const Option<(Category, Entry)>.none(),
+  });
 
   /// The tile that saved, so it stays flashed while the tray drops; null after a delete.
   final int? categoryId;
@@ -175,8 +186,17 @@ final class AddEntryFinished extends AddEntryState {
   /// [None] after every other save and after a delete.
   final Option<Entry> added;
 
+  /// The category this save made, or brought back from hidden, with the entry saved in it, so
+  /// Home can offer Undo (D226); [None] when it saved in a category already shown.
+  final Option<(Category, Entry)> made;
+
   // why: the entry is listed only when there is one, so a save without a pill compares exactly
   // as it did before the pill existed.
   @override
-  List<Object?> get props => <Object?>[form, categoryId, ...added.match(() => const <Entry>[], (Entry entry) => <Entry>[entry])];
+  List<Object?> get props => <Object?>[
+        form,
+        categoryId,
+        ...added.match(() => const <Entry>[], (Entry entry) => <Entry>[entry]),
+        ...made.match(() => const <Object?>[], ((Category, Entry) m) => <Object?>[m.$1, m.$2]),
+      ];
 }

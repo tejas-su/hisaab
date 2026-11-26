@@ -416,6 +416,100 @@ void main() {
       expect(ledger.saved.last.categoryId, 24);
     });
 
+    group('ready-made words on the More sheet (FR-AD-9 AC-8, D226)', () {
+      final Map<int, String> labels = <int, String>{SeedCategoryIds.food: 'Food'};
+
+      Future<AddEntryBloc> onMore({List<Category>? categories}) async {
+        final List<Category> all = categories ?? <Category>[...seedCategories, ...ownCategories(4)];
+        categoryRepository = FakeCategoryRepository(all);
+        final AddEntryBloc bloc = AddEntryBloc(
+          saveEntry: SaveEntry(ledger: ledger, recurring: FakeRecurringRepository(WorkedExample.rules), clock: clock),
+          deleteEntry: DeleteEntry(ledger: ledger),
+          addOwnCategory: AddOwnCategory(categories: categoryRepository),
+          haptics: haptics,
+          clock: clock,
+          categories: all,
+          summary: Option<CycleSummary>.of(summary),
+        );
+        addTearDown(bloc.close);
+        await type(bloc, '250');
+        await bloc.dispatch(const AddEntryNextPressed());
+        await bloc.dispatch(const AddEntryMoreOpened());
+        return bloc;
+      }
+
+      test('a word tap makes the category and saves the entry in it, reporting what it made', () async {
+        final AddEntryBloc bloc = await onMore();
+        await bloc.dispatch(AddEntryReadyMadePicked(iconKey: 'chai', word: 'Chai', labels: labels));
+
+        final Category chai = categoryRepository.categories.singleWhere((Category c) => c.customName == 'Chai');
+        expect(chai.iconKey, 'chai');
+        expect(ledger.saved.last.categoryId, chai.id);
+        final AddEntryState state = bloc.state;
+        expect(state, isA<AddEntryFinished>());
+        expect((state as AddEntryFinished).made.map(((Category, Entry) m) => m.$1.id), Option<int>.of(chai.id));
+      });
+
+      test('a word that is a hidden category of the user\'s own brings it back, no copy, and reports it', () async {
+        const Category hiddenChai = Category(id: 40, key: 'own_40', iconKey: 'chai', kind: EntryKind.spent, sort: 30, customName: 'Chai', hidden: true);
+        final AddEntryBloc bloc = await onMore(categories: <Category>[...seedCategories, ...ownCategories(4), hiddenChai]);
+        await bloc.dispatch(AddEntryReadyMadePicked(iconKey: 'chai', word: 'Chai', labels: labels));
+
+        expect(categoryRepository.categories.where((Category c) => c.customName == 'Chai'), hasLength(1));
+        expect(categoryRepository.categories.singleWhere((Category c) => c.id == 40).hidden, isFalse);
+        expect((bloc.state as AddEntryFinished).made.map(((Category, Entry) m) => m.$1.id), const Option<int>.of(40));
+      });
+
+      test('a typed name saved from More also reports the category it made', () async {
+        final AddEntryBloc bloc = await onMore();
+        await bloc.dispatch(const AddEntryNewCategoryNameChanged('Chai stall'));
+        await bloc.dispatch(AddEntryNewCategorySaved(labels));
+        expect((bloc.state as AddEntryFinished).made.isSome(), isTrue);
+      });
+
+      test('a tap on a category the user already has reports nothing made', () async {
+        final AddEntryBloc bloc = await onMore();
+        await bloc.dispatch(const AddEntryCategoryPicked(23));
+        expect((bloc.state as AddEntryFinished).made, const Option<(Category, Entry)>.none());
+      });
+
+      test('a typed name that is already shown reports nothing made', () async {
+        final AddEntryBloc bloc = await onMore();
+        await bloc.dispatch(const AddEntryNewCategoryNameChanged('food'));
+        await bloc.dispatch(AddEntryNewCategorySaved(labels));
+        expect((bloc.state as AddEntryFinished).made, const Option<(Category, Entry)>.none());
+      });
+
+      test('the icon step opened from More returns to More on a pick and on Back', () async {
+        final AddEntryBloc bloc = await onMore();
+        await bloc.dispatch(const AddEntryNewCategoryNameChanged('Chai stall'));
+        await bloc.dispatch(const AddEntryIconStepOpened());
+        await bloc.dispatch(const AddEntryIconPicked('coffee'));
+        expect((bloc.state.form.step, bloc.state.form.draftIconKey), (AddEntryStep.more, 'coffee'));
+
+        await bloc.dispatch(const AddEntryIconStepOpened());
+        await bloc.dispatch(const AddEntryBackPressed());
+        expect(bloc.state.form.step, AddEntryStep.more);
+      });
+
+      test('a second word tap while the first save is gated writes once', () async {
+        final AddEntryBloc bloc = await onMore();
+        final Completer<void> slowSave = Completer<void>();
+        ledger.nextAddGate = slowSave;
+        bloc.add(AddEntryReadyMadePicked(iconKey: 'chai', word: 'Chai', labels: labels));
+        await pumpEventQueue();
+        bloc.add(AddEntryReadyMadePicked(iconKey: 'chai', word: 'Chai', labels: labels));
+        await pumpEventQueue();
+        slowSave.complete();
+        await pumpEventQueue();
+        expect(ledger.saved, hasLength(1));
+      });
+
+      test('AddEntryReadyMadePicked compares by its fields', () {
+        expect(AddEntryReadyMadePicked(iconKey: 'chai', word: 'Chai', labels: labels), AddEntryReadyMadePicked(iconKey: 'chai', word: 'Chai', labels: labels));
+      });
+    });
+
     test('AddEntryMoreOpened compares equal', () {
       expect(const AddEntryMoreOpened(), const AddEntryMoreOpened());
     });
