@@ -37,7 +37,7 @@ final class AddOwnCategory implements UseCase<Category, NewCategory> {
   /// name; a hidden one of the user's own, brought back with its old icon; or a new one.
   ///
   /// Returns [Right] with it, or [Left] with [InvalidCategoryNameFailure] for a bad name,
-  /// [OwnCategoryLimitFailure] when 4 of the user's own are already shown, or `DatabaseFailure`.
+  /// [OwnCategoryLimitFailure] when `OwnCategories.max` of the user's own are already shown, or `DatabaseFailure`.
   @override
   TaskEither<Failure, Category> call(NewCategory params) => TaskEither<Failure, String>.fromEither(
         CategoryName.validate(params.name),

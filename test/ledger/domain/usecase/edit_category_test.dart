@@ -87,11 +87,11 @@ void main() {
       expect(byId(petrol.id).hidden, isFalse);
     });
 
-    test('bringing one back is refused when 4 are already shown', () async {
+    test('bringing one back is refused when 12 are already shown', () async {
       final Category petrol = await addOwn('Petrol');
       await setHidden(petrol.id, hidden: true);
-      for (final String name in <String>['Kids', 'Pets', 'Gym', 'Salon']) {
-        await addOwn(name);
+      for (int n = 1; n <= 12; n++) {
+        await addOwn('Own $n');
       }
       expect((await setHidden(petrol.id, hidden: false)).getLeft().toNullable(), isA<OwnCategoryLimitFailure>());
     });

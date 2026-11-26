@@ -25,7 +25,7 @@ final class SetCategoryHidden implements UseCase<Unit, CategoryVisibility> {
   final CategoryRepository _categories;
 
   /// Returns [Right] with [unit], or [Left] with [OwnCategoryLimitFailure] when bringing one
-  /// back while 4 are shown, `InvalidDataFailure` for an unknown or built-in id, or `DatabaseFailure`.
+  /// back while `OwnCategories.max` are shown, `InvalidDataFailure` for an unknown or built-in id, or `DatabaseFailure`.
   @override
   TaskEither<Failure, Unit> call(CategoryVisibility params) => params.hidden
       ? _categories.setHidden(params.id, hidden: true)

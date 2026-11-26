@@ -85,8 +85,11 @@ abstract final class CategoryKeys {
 
 /// Limits on the categories a user can add (SPEC BR-11, D138).
 abstract final class OwnCategories {
-  /// The most shown at once; hidden ones don't count.
-  static const int max = 4;
+  /// The most shown at once; hidden ones don't count (D225).
+  static const int max = 12;
+
+  /// Own categories that fit on the tray grid; from one more, slot 12 is *More* (D225).
+  static const int gridSlots = 4;
 
   /// The longest name, after trimming, that fits a tile at 1.5× text.
   static const int maxNameLength = 16;

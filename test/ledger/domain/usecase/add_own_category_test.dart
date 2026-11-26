@@ -65,33 +65,39 @@ void main() {
       expect(own().single.hidden, isFalse);
     });
 
-    test('a fifth shown category is refused', () async {
-      for (final String name in <String>['Petrol', 'Kids', 'Pets', 'Gym']) {
-        await add(name);
+    Future<void> addMany(int count) async {
+      for (int n = 1; n <= count; n++) {
+        await add('Own $n');
       }
+    }
 
-      expect((await add('Salon')).getLeft().toNullable(), isA<OwnCategoryLimitFailure>());
-      expect(own(), hasLength(4));
+    test('a fifth shown category is allowed (D225)', () async {
+      await addMany(4);
+
+      expect((await add('Salon')).isRight(), isTrue);
+      expect(own(), hasLength(5));
     });
 
-    test('a hidden category does not count toward the 4', () async {
-      for (final String name in <String>['Petrol', 'Kids', 'Pets', 'Gym']) {
-        await add(name);
-      }
+    test('a thirteenth shown category is refused', () async {
+      await addMany(12);
+
+      expect((await add('Salon')).getLeft().toNullable(), isA<OwnCategoryLimitFailure>());
+      expect(own(), hasLength(12));
+    });
+
+    test('a hidden category does not count toward the 12', () async {
+      await addMany(12);
       await categories.setHidden(own().first.id, hidden: true).run();
 
       expect((await add('Salon')).isRight(), isTrue);
     });
 
-    test('bringing back a hidden category is refused when 4 are already shown', () async {
-      for (final String name in <String>['Petrol', 'Kids', 'Pets', 'Gym']) {
-        await add(name);
-      }
-      final int petrol = own().first.id;
-      await categories.setHidden(petrol, hidden: true).run();
+    test('bringing back a hidden category is refused when 12 are already shown', () async {
+      await addMany(12);
+      await categories.setHidden(own().first.id, hidden: true).run();
       await add('Salon');
 
-      expect((await add('Petrol')).getLeft().toNullable(), isA<OwnCategoryLimitFailure>());
+      expect((await add('Own 1')).getLeft().toNullable(), isA<OwnCategoryLimitFailure>());
     });
 
     test('an invalid name is refused before anything is read', () async {

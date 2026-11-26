@@ -1,4 +1,5 @@
 import '../../../core/errors/failure.dart';
+import '../entities/category.dart';
 
 /// An amount of ₹0, a negative amount or more than 9 digits (SPEC BR-10).
 final class InvalidAmountFailure extends Failure {
@@ -46,9 +47,9 @@ final class CategoryNameTakenFailure extends Failure {
   const CategoryNameTakenFailure(super.message);
 }
 
-/// Adding or bringing back a category of the user's own when `OwnCategories.max` are shown (D138).
+/// Adding or bringing back a category of the user's own when `OwnCategories.max` are shown (D138, D225).
 final class OwnCategoryLimitFailure extends Failure {
-  const OwnCategoryLimitFailure() : super('4 of your own is the most');
+  const OwnCategoryLimitFailure() : super('${OwnCategories.max} of your own is the most');
 }
 
 /// *Fix it* found that the gap is no longer the one the user saw (midnight passed, a bill posted, an
