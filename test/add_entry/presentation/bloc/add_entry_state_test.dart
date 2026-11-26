@@ -79,23 +79,23 @@ void main() {
 
     test('with 3 own, the dashed New tile follows them and there is no More', () {
       final EntryForm form = formWith(3);
-      expect((form.canAddOwn, form.showsNewLink, form.canAddMore), (true, false, false));
+      expect((form.canAddOwn, form.canAddMore), (true, false));
       expect(form.gridTiles, form.tiles);
       expect(form.moreTiles, isEmpty);
     });
 
-    test('with 4 own, all 12 are on the grid and New is a link', () {
+    test('with 4 own, slot 12 is More: the grid keeps own #1-3 and More holds #4', () {
       final EntryForm form = formWith(4);
-      expect((form.canAddOwn, form.showsNewLink, form.canAddMore), (false, true, false));
-      expect(form.gridTiles, hasLength(12));
-      expect(form.moreTiles, isEmpty);
+      expect(ids(form.gridTiles), <int>[...ids(builtIn), 20, 21, 22]);
+      expect(ids(form.moreTiles), <int>[23]);
+      expect((form.canAddOwn, form.canAddMore), (false, true));
     });
 
     test('with 5 own, the grid keeps own #1-3 and More holds #4 onward, oldest first', () {
       final EntryForm form = formWith(5);
       expect(ids(form.gridTiles), <int>[...ids(builtIn), 20, 21, 22]);
       expect(ids(form.moreTiles), <int>[23, 24]);
-      expect((form.canAddOwn, form.showsNewLink, form.canAddMore), (false, false, true));
+      expect((form.canAddOwn, form.canAddMore), (false, true));
     });
 
     test('with 12 own, More holds 9 and nothing more can be made', () {
@@ -108,7 +108,7 @@ void main() {
       final EntryForm form = formWith(6, kind: EntryKind.got);
       expect(form.moreTiles, isEmpty);
       expect(form.gridTiles, form.tiles);
-      expect((form.canAddOwn, form.showsNewLink, form.canAddMore), (false, false, false));
+      expect((form.canAddOwn, form.canAddMore), (false, false));
     });
   });
 }

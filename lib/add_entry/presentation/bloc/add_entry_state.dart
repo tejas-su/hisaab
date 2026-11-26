@@ -80,10 +80,10 @@ final class EntryForm extends Equatable {
   // why: Got has no categories of the user's own, so every own-count rule is Spent only (D138).
   int get _ownCount => kind == EntryKind.spent ? _own.length : 0;
 
-  bool get _hasMore => _ownCount > OwnCategories.gridSlots;
+  bool get _hasMore => _ownCount >= OwnCategories.gridSlots;
 
-  /// The tiles on the grid: all of them, or with more than 4 own, the built-in ones and own
-  /// #1–3, so slot 12 can be *More* (D225).
+  /// The tiles on the grid: all of them, or from 4 own, the built-in ones and own #1–3, so
+  /// slot 12 can be *More* (D225).
   List<Category> get gridTiles => _hasMore
       ? <Category>[...tiles.where((Category c) => !c.isOwn), ..._own.take(OwnCategories.gridSlots - 1)]
       : tiles;
@@ -93,9 +93,6 @@ final class EntryForm extends Equatable {
 
   /// Whether the dashed *New* tile is on the grid: *Spent*, with fewer than 4 of the user's own (D138).
   bool get canAddOwn => kind == EntryKind.spent && _ownCount < OwnCategories.gridSlots;
-
-  /// Whether a *New category* link sits under a full grid: exactly 4 of the user's own (D225).
-  bool get showsNewLink => kind == EntryKind.spent && _ownCount == OwnCategories.gridSlots;
 
   /// Whether the *More* step offers *New*: past the grid and under the cap (D225).
   bool get canAddMore => _hasMore && _ownCount < OwnCategories.max;

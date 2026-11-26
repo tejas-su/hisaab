@@ -11,6 +11,7 @@ import '../../../core/widgets/adaptive_split.dart';
 import '../bloc/add_entry_bloc.dart';
 import '../bloc/add_entry_event.dart';
 import '../bloc/add_entry_state.dart';
+import '../widgets/more_categories_step.dart';
 import '../widgets/amount_step.dart';
 import '../widgets/category_step.dart';
 import '../widgets/new_category_icon_step.dart';
@@ -101,7 +102,8 @@ class AddEntryTray extends StatelessWidget {
     return switch (state.form.step) {
       AddEntryStep.newName => NewCategoryNameStep(state: state),
       AddEntryStep.newIcon => NewCategoryIconStep(form: state.form),
-      AddEntryStep.amount || AddEntryStep.category || AddEntryStep.more => CategoryStep(state: state),
+      AddEntryStep.more => MoreCategoriesStep(state: state),
+      AddEntryStep.amount || AddEntryStep.category => CategoryStep(state: state),
     };
   }
 }

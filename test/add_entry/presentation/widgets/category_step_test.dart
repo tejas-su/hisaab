@@ -169,37 +169,27 @@ void main() {
     }
 
     const ValueKey<String> more = ValueKey<String>('more-categories');
-    const ValueKey<String> link = ValueKey<String>('new-category-link');
-
-    testWidgets('with 3 own, the dashed New tile follows them; no link, no More', (WidgetTester tester) async {
+    testWidgets('with 3 own, the dashed New tile follows them and there is no More', (WidgetTester tester) async {
       await pumpGrid(tester, 3);
       expect(find.byKey(const ValueKey<String>('new-category')), findsOneWidget);
-      expect(find.byKey(link), findsNothing);
       expect(find.byKey(more), findsNothing);
     });
 
-    testWidgets('with 4 own, 12 tiles and a New category link, no More', (WidgetTester tester) async {
-      await pumpGrid(tester, 4);
-      expect(find.byType(CategoryTile), findsNWidgets(12));
-      expect(find.byKey(link), findsOneWidget);
-      expect(find.byKey(more), findsNothing);
-      expect(find.byKey(const ValueKey<String>('own-categories-full')), findsNothing);
-    });
-
-    testWidgets('tapping the link opens the name step', (WidgetTester tester) async {
-      await pumpGrid(tester, 4);
-      await tester.tap(find.byKey(link));
+    testWidgets('tapping New with 3 own opens the name step', (WidgetTester tester) async {
+      await pumpGrid(tester, 3);
+      await tester.tap(find.byKey(const ValueKey<String>('new-category')));
       await tester.settle();
       expect(bloc.state.form.step, AddEntryStep.newName);
     });
 
-    testWidgets('with 5 own, slot 12 is More and own #4 is not on the grid', (WidgetTester tester) async {
-      await pumpGrid(tester, 5);
+    testWidgets('with 4 own, slot 12 is More and own #4 is not on the grid', (WidgetTester tester) async {
+      await pumpGrid(tester, 4);
+      expect(find.byType(CategoryTile), findsNWidgets(12));
       expect(find.byKey(more), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('tile-own_22')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('tile-own_23')), findsNothing);
-      expect(find.byKey(link), findsNothing);
       expect(find.byKey(const ValueKey<String>('new-category')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('own-categories-full')), findsNothing);
     });
 
     testWidgets('More reads "More categories, 2 more"', (WidgetTester tester) async {

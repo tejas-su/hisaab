@@ -20,8 +20,8 @@ import 'tray_step_title.dart';
 /// Step 2 of the tray: "What was it for?" as a fixed grid of tiles; tapping one saves (FR-AD-5).
 ///
 /// On *Spent*, the user's own categories follow the 8 on row 3, then a *New* tile while fewer
-/// than 4 are shown, a *New category* chip under the grid at exactly 4, and from 5 a *More*
-/// tile in slot 12 (FR-AD-9, D138, D225).
+/// than 4 are shown; from 4, slot 12 is a *More* tile holding own #4 onward (FR-AD-9, D138,
+/// D225).
 ///
 /// Date and note are optional chips. In edit mode a Delete chip appears (FR-AD-8).
 class CategoryStep extends StatelessWidget {
@@ -66,19 +66,6 @@ class CategoryStep extends StatelessWidget {
             saving ? null : (int categoryId) => bloc.add(AddEntryCategoryPicked(categoryId)),
             saving ? null : () => bloc.add(form.moreTiles.isEmpty ? const AddEntryNewCategoryOpened() : const AddEntryMoreOpened()),
           ),
-          if (form.showsNewLink) ...<Widget>[
-            const SizedBox(height: HisaabSpacing.m),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: HisaabChip(
-                key: const ValueKey<String>('new-category-link'),
-                label: strings.newCategory,
-                icon: AppIcons.add,
-                onSurface: true,
-                onPressed: saving ? null : () => bloc.add(const AddEntryNewCategoryOpened()),
-              ),
-            ),
-          ],
           const SizedBox(height: 18),
           // why: the chips span exactly the tile grid's width; the note takes what the date
           // leaves, so the row's right edge meets the tiles'. Delete gets its own line, so

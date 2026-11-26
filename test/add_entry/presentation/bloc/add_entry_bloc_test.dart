@@ -398,10 +398,22 @@ void main() {
       expect((bloc.state.form.step, bloc.state.form.rupees), (AddEntryStep.category, 250));
     });
 
-    test('hiding one of 5 own leaves 4: no More, all on the grid (D225)', () {
-      final EntryForm form = build(categories: <Category>[...seedCategories, ...ownCategories(5, hiddenIndex: 1)]).state.form;
+    test('hiding one of 4 own leaves 3: no More, the dashed New tile is back (D225)', () {
+      final EntryForm form = build(categories: <Category>[...seedCategories, ...ownCategories(4, hiddenIndex: 1)]).state.form;
       expect(form.moreTiles, isEmpty);
-      expect(form.gridTiles.map((Category c) => c.id).skip(8), <int>[20, 22, 23, 24]);
+      expect(form.gridTiles.map((Category c) => c.id).skip(8), <int>[20, 22, 23]);
+      expect(form.canAddOwn, isTrue);
+    });
+
+    test('editing an entry, More is offered and an extra takes the entry (FR-AD-8, D225)', () async {
+      final Entry entry = ledger.entries.firstWhere((Entry e) => e.kind == EntryKind.spent && e.recurringId == null);
+      final AddEntryBloc bloc = build(categories: <Category>[...seedCategories, ...ownCategories(5)], editing: Option<Entry>.of(entry));
+      expect(bloc.state.form.moreTiles.map((Category c) => c.id), <int>[23, 24]);
+
+      await bloc.dispatch(const AddEntryMoreOpened());
+      await bloc.dispatch(const AddEntryCategoryPicked(24));
+
+      expect(ledger.saved.last.categoryId, 24);
     });
 
     test('AddEntryMoreOpened compares equal', () {
