@@ -120,6 +120,15 @@ abstract final class AppRoutes {
           BlocProvider<AffordUndoBloc>(
             create: (BuildContext _) => AffordUndoBloc(undo: getIt<UndoStartSaving>(), haptics: getIt<Haptics>()),
           ),
+          // why: the tray's bloc closes with the tray; the Undo of a category the More sheet made
+          // outlives it on Home (FR-AD-9 AC-8, D226).
+          BlocProvider<MadeUndoBloc>(
+            create: (BuildContext _) => MadeUndoBloc(
+              deleteEntry: getIt<DeleteEntry>(),
+              setHidden: getIt<SetCategoryHidden>(),
+              haptics: getIt<Haptics>(),
+            ),
+          ),
           BlocProvider<HomeLinesBloc>(
             // why: a cold start is an evaluation point (D170); the bloc latches it until Home is ready.
             create: (BuildContext _) =>
@@ -174,7 +183,7 @@ abstract final class AppRoutes {
                 reachedLineSlot: (BuildContext context) =>
                     ReachedLineSlot(onOpenBill: (RecurringRule rule) => _openBillFromHome(context, getIt, rule)),
                 assemble: assemble,
-                wrapPrimary: (Widget page) => UsualAddedNotice(child: page),
+                wrapPrimary: (Widget page) => UsualAddedNotice(child: MadeUndoListener(child: page)),
                 wrapSpends: (Widget page) => AffordUndoListener(child: page),
                 onAfford: () => openAfford(context, getIt),
                 onAdd: (EntryKind kind) => openAddTray(context, getIt, kind: kind),
@@ -816,6 +825,9 @@ abstract final class AppRoutes {
       usual: usual,
     );
     await holdingHome(context.read<HomeBloc>(), () => AddEntryTray.show(context, bloc));
+    if (bloc.state case AddEntryFinished(made: Some<(Category, Entry)>(value: final (Category, Entry) made)) when context.mounted) {
+      context.read<MadeUndoBloc>().add(MadeUndoOffered(category: made.$1, entry: made.$2));
+    }
     if (bloc.state case AddEntryFinished(added: Some<Entry>(value: final Entry entry))) {
       usual.map((UsualSpend spend) => habitsBloc.add(HabitsUsualAdded(UsualAdd(entry: entry, category: spend.category))));
       return usual.isSome();
