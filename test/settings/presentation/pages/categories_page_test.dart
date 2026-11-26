@@ -53,7 +53,7 @@ void main() {
     testWidgets('lists Your own with Add, the 8 built-in ones, then Money in', (WidgetTester tester) async {
       await open(tester);
       expect(find.text('Your own'), findsOneWidget);
-      expect(find.text('0 of 4'), findsOneWidget);
+      expect(find.text('0 of 12'), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('add-category')), findsOneWidget);
       for (final String key in <String>['food', 'travel', 'shopping', 'bills', 'fun', 'health', 'home', 'other', 'salary', 'other_income']) {
         expect(find.byKey(ValueKey<String>('category-$key')), findsOneWidget, reason: key);
@@ -115,7 +115,7 @@ void main() {
 
       expect(find.byKey(const ValueKey<String>('category-name-field')), findsNothing);
       expect(find.text('Petrol'), findsOneWidget);
-      expect(find.text('1 of 4', skipOffstage: false), findsOneWidget);
+      expect(find.text('1 of 12', skipOffstage: false), findsOneWidget);
       expect(repository.categories.last.iconKey, 'fuel');
     });
 
@@ -150,9 +150,9 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey<String>('hide-category')));
 
       expect(find.text('Petrol hidden'), findsOneWidget);
-      expect(find.text('0 of 4', skipOffstage: false), findsOneWidget);
+      expect(find.text('0 of 12', skipOffstage: false), findsOneWidget);
       await tapAndSettle(tester, find.text('Undo'));
-      expect(find.text('1 of 4', skipOffstage: false), findsOneWidget);
+      expect(find.text('1 of 12', skipOffstage: false), findsOneWidget);
     });
 
     testWidgets('typing a hidden category\'s name offers to bring it back, from the keyboard too', (WidgetTester tester) async {
@@ -206,13 +206,22 @@ void main() {
       expect(repository.categories.first.iconKey, 'food');
     });
 
-    testWidgets('with 4 of the user\'s own, Add a category is gone', (WidgetTester tester) async {
-      for (final String name in <String>['Petrol', 'Kids', 'Pets', 'Gym']) {
-        await repository.addOwn(name: name, iconKey: 'tag').run();
+    testWidgets('with 5 of the user\'s own, Add a category is still there (D225)', (WidgetTester tester) async {
+      for (int n = 1; n <= 5; n++) {
+        await repository.addOwn(name: 'Own $n', iconKey: 'tag').run();
       }
       await open(tester);
-      expect(find.text('4 of 4'), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('add-category')), findsNothing);
+      expect(find.text('5 of 12'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('add-category'), skipOffstage: false), findsOneWidget);
+    });
+
+    testWidgets('with 12 of the user\'s own, Add a category is gone', (WidgetTester tester) async {
+      for (int n = 1; n <= 12; n++) {
+        await repository.addOwn(name: 'Own $n', iconKey: 'tag').run();
+      }
+      await open(tester);
+      expect(find.text('12 of 12'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('add-category'), skipOffstage: false), findsNothing);
     });
 
     testWidgets('a failed load offers Try again', (WidgetTester tester) async {
@@ -221,7 +230,7 @@ void main() {
       expect(find.text('Try again'), findsOneWidget);
       repository.failure = null;
       await tapAndSettle(tester, find.text('Try again'));
-      expect(find.text('0 of 4'), findsOneWidget);
+      expect(find.text('0 of 12'), findsOneWidget);
     });
 
     for (final (String name, Size size) in <(String, Size)>[

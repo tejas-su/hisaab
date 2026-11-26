@@ -57,14 +57,14 @@ void main() {
       expect(ready(bloc).problem, const Option<CategoryProblem>.none());
     });
 
-    test('adding a fifth is refused as full', () async {
+    test('adding a thirteenth is refused as full (D225)', () async {
       final CategoriesBloc bloc = build();
       await bloc.dispatch(const CategoriesLoadRequested());
-      for (final String name in <String>['Petrol', 'Kids', 'Pets', 'Gym', 'Salon']) {
-        await bloc.dispatch(CategoryAddRequested(name: name, iconKey: 'tag', labels: labels));
+      for (int n = 1; n <= 13; n++) {
+        await bloc.dispatch(CategoryAddRequested(name: 'Own $n', iconKey: 'tag', labels: labels));
       }
       expect(ready(bloc).problem, Option<CategoryProblem>.of(CategoryProblem.full));
-      expect(ready(bloc).categories.where((Category c) => c.isOwn), hasLength(4));
+      expect(ready(bloc).categories.where((Category c) => c.isOwn), hasLength(12));
     });
 
     test('renaming shows the new name', () async {
