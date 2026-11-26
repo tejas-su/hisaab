@@ -3,6 +3,7 @@ import 'package:hisaab/add_entry/presentation/bloc/add_entry_event.dart';
 import 'package:hisaab/add_entry/presentation/widgets/more_categories_step.dart';
 import 'package:hisaab/core/errors/failure.dart';
 import 'package:hisaab/core/usecases/use_case.dart';
+import 'package:hisaab/add_entry/presentation/widgets/more_category_well.dart';
 import 'package:hisaab/core/widgets/category_tile.dart';
 import 'package:hisaab/ledger/ledger.dart';
 import 'package:material_ui/material_ui.dart';
@@ -86,16 +87,28 @@ void main() {
       expect(find.byKey(const ValueKey<String>('new-category')), findsOneWidget);
     });
 
+    testWidgets('looks like the icon picker: a Your own heading over compact wells (D225)', (WidgetTester tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await pumpStep(tester, AddEntryEditing.new, own: 5);
+      expect(find.byType(CategoryTile), findsNothing);
+      expect(find.byType(MoreCategoryWell), findsNWidgets(3));
+      expect(tester.getSemantics(find.text('Your own')).flagsCollection.isHeader, isTrue);
+      expect(tester.getSize(find.byKey(const ValueKey<String>('tile-own_23'))).height, 64);
+      expect(find.bySemanticsLabel('C3. Save'), findsOneWidget);
+      expect(find.bySemanticsLabel('New category'), findsOneWidget);
+      handle.dispose();
+    });
+
     testWidgets('while saving, the tapped tile is flashed and no tile takes taps (FR-AD-5)', (WidgetTester tester) async {
       await pumpStep(tester, (EntryForm form) => AddEntrySaving(form, categoryId: 23), own: 5);
-      final CategoryTile tile = tester.widget<CategoryTile>(find.byKey(const ValueKey<String>('tile-own_23')));
+      final MoreCategoryWell tile = tester.widget<MoreCategoryWell>(find.byKey(const ValueKey<String>('tile-own_23')));
       expect((tile.flashed, tile.onPressed), (true, null));
     });
 
     testWidgets('a failed save says so and the tiles take taps again (FR-AD-6)', (WidgetTester tester) async {
       await pumpStep(tester, (EntryForm form) => AddEntryEditing(form, failed: true), own: 5);
       expect(find.text("Couldn't save. Try again."), findsOneWidget);
-      expect(tester.widget<CategoryTile>(find.byKey(const ValueKey<String>('tile-own_23'))).onPressed, isNotNull);
+      expect(tester.widget<MoreCategoryWell>(find.byKey(const ValueKey<String>('tile-own_23'))).onPressed, isNotNull);
     });
 
     testWidgets('at 12 own there is no New, and one line says 12 is the most', (WidgetTester tester) async {

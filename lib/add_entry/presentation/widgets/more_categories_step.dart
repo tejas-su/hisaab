@@ -3,25 +3,26 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/hisaab_dimensions.dart';
-import '../../../core/widgets/category_tile.dart';
+import '../../../core/extensions/build_context_extensions.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../../ledger/ledger.dart';
 import '../bloc/add_entry_bloc.dart';
 import '../bloc/add_entry_event.dart';
 import '../bloc/add_entry_state.dart';
-import 'new_category_tile.dart';
+import 'more_category_well.dart';
 import 'own_categories_full_line.dart';
 import 'tray_step_title.dart';
 
-/// The *More* step: the user's own categories past the grid, as the same tiles, oldest first,
-/// then *New* while under the cap (FR-AD-9, D225). Tapping a tile saves, as on the grid.
+/// The *More* step: the user's own categories past the grid, oldest first, then *New* while
+/// under the cap, as compact wells under a "Your own" heading in the icon picker's look
+/// (FR-AD-9, D225). Tapping a well saves, as a grid tile does.
 class MoreCategoriesStep extends StatelessWidget {
   const MoreCategoriesStep({super.key, required this.state});
 
   final AddEntryState state;
 
   static const int _columns = 4;
-  static const double _gap = 10;
+  static const double _gap = HisaabSpacing.s;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +38,14 @@ class MoreCategoriesStep extends StatelessWidget {
     final List<Widget> cells = <Widget>[
       for (final Category category in current.form.moreTiles)
         _tile(strings, category, flashed, saving ? null : () => bloc.add(AddEntryCategoryPicked(category.id))),
-      if (current.form.canAddMore) NewCategoryTile(onPressed: saving ? null : () => bloc.add(const AddEntryNewCategoryOpened())),
+      if (current.form.canAddMore)
+        MoreCategoryWell(
+          key: const ValueKey<String>('new-category'),
+          icon: AppIcons.add,
+          label: strings.newCategoryTile,
+          semanticLabel: strings.newCategory,
+          onPressed: saving ? null : () => bloc.add(const AddEntryNewCategoryOpened()),
+        ),
     ];
     return SingleChildScrollView(
       padding: const EdgeInsetsDirectional.fromSTEB(HisaabSpacing.gutter, HisaabSpacing.m, HisaabSpacing.gutter, 28),
@@ -50,7 +58,13 @@ class MoreCategoriesStep extends StatelessWidget {
             backLabel: strings.backToCategories,
             onBack: () => bloc.add(const AddEntryBackPressed()),
           ),
-          const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(HisaabSpacing.xs, HisaabSpacing.m, HisaabSpacing.xs, HisaabSpacing.s),
+            child: Semantics(
+              header: true,
+              child: Text(strings.ownCategoriesRule, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: context.colors.ink2)),
+            ),
+          ),
           for (int row = 0; row * _columns < cells.length; row++) ...<Widget>[
             if (row > 0) const SizedBox(height: _gap),
             Row(
@@ -78,7 +92,7 @@ class MoreCategoriesStep extends StatelessWidget {
 
   Widget _tile(AppLocalizations strings, Category category, int? flashed, VoidCallback? onPressed) {
     final String label = category.labelIn(strings);
-    return CategoryTile(
+    return MoreCategoryWell(
       key: ValueKey<String>('tile-${category.key}'),
       icon: AppIcons.forKey(category.iconKey),
       label: label,
