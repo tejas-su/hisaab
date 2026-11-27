@@ -872,7 +872,7 @@ abstract final class AppRoutes {
       case AddEntryFinished(made: Some<(Category, Entry)>(value: final (Category, Entry) made)) when context.mounted:
         context.read<MadeUndoBloc>().add(MadeUndoOffered(category: made.$1, entry: made.$2));
       case AddEntryFinished(saved: Some<Entry>(value: final Entry entry)):
-        return _categoryOf(categories, entry)
+        return (await _categoryFor(getIt, categories, entry))
             .map((Category category) => notices.add(SavedNoticeOffered(entry: entry, category: category)))
             .isSome();
       case AddEntryFinished(split: Some<Entry>(value: final Entry entry)) when context.mounted:
@@ -888,7 +888,7 @@ abstract final class AppRoutes {
   /// the hero rolls in view. Completes once the sheet has closed.
   static Future<void> openSplit(BuildContext context, GetIt getIt, Entry entry) async {
     final HomeBloc home = context.read<HomeBloc>();
-    final Option<Category> category = _categoryOf(await _categories(context, getIt), entry);
+    final Option<Category> category = await _categoryFor(getIt, await _categories(context, getIt), entry);
     if (!context.mounted) {
       return;
     }
@@ -930,6 +930,18 @@ abstract final class AppRoutes {
     return home is HomeReady
         ? home.categories.values.toList()
         : (await getIt<CategoryRepository>().all().run()).getOrElse((Failure _) => const <Category>[]);
+  }
+
+  /// [entry]'s category from [known], else from the stored ones: one made in the tray (*Save in
+  /// {name}*, D138) is in neither Home's list nor one read before the tray opened. None when it
+  /// can't be found or read.
+  static Future<Option<Category>> _categoryFor(GetIt getIt, List<Category> known, Entry entry) async {
+    final Option<Category> found = _categoryOf(known, entry);
+    if (found.isSome()) {
+      return found;
+    }
+    final List<Category> stored = (await getIt<CategoryRepository>().all().run()).getOrElse((Failure _) => const <Category>[]);
+    return _categoryOf(stored, entry);
   }
 
   static Option<Category> _categoryOf(List<Category> categories, Entry entry) =>

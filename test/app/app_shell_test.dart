@@ -223,6 +223,31 @@ void main() {
       expect(find.text('₹1,800 to come back from 3 people'), findsOneWidget);
     });
 
+    testWidgets('Save in a new category shows Saved ₹50 to Gym, and Split titles the sheet Gym (FR-PO-1)', (WidgetTester tester) async {
+      await boot(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('add-key')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('keypad-5')));
+      await tester.tap(find.byKey(const ValueKey<String>('keypad-0')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey<String>('add-next')));
+      await settle(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey<String>('new-category')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('new-category')));
+      await settle(tester);
+      await tester.enterText(find.byKey(const ValueKey<String>('new-category-name')), 'Gym');
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('save-new-category')));
+      await settle(tester);
+
+      expect(find.text('Saved ₹50 to Gym'), findsOneWidget);
+      await tester.tap(find.text('Split'));
+      await settle(tester);
+      expect(find.byType(SplitSheet), findsOneWidget);
+      expect(find.descendant(of: find.byType(SplitSheet), matching: find.text('GYM · 26 OCT')), findsOneWidget);
+    });
+
     testWidgets('Undo on the snackbar deletes the new entry', (WidgetTester tester) async {
       await boot(tester);
       final int before = _services.ledger.entries.length;
