@@ -235,3 +235,7 @@ One row per decision that shaped the product, newest last. To change a decision,
 | D230 | 2026-11-27 | Paybacks settle per person, applied oldest first for display only | Real paybacks are round sums covering several entries; the balance is always shares − paybacks | — |
 | D231 | 2026-11-27 | People are typed names, unique ignoring case, no contacts | No permission, no personal data beyond a first name | — |
 | D232 | 2026-11-27 | The Coming back line is the nudge slot's lowest item, with a Settings row as the always-there door | It must not starve the bill, reached, install or missed-log lines | — |
+| D233 | 2026-11-27 | E169 counts "you" among the heads, and a share typed to ₹0 drops that person | Every head needs at least ₹1, so ₹5 allows 4 others; a ₹0 share is not a debt | — |
+| D234 | 2026-11-27 | An edit leaving too little for every head to get ₹1 clears the split | Re-splitting evenly would create ₹0 shares; the entry is wholly the user's again | — |
+| D235 | 2026-11-27 | An entry is named by its note, else its category; "since" is the oldest entry still owed | A note says what it was; the date answers "how long has this been waiting" | — |
+| D236 | 2026-11-27 | Back from Got it back / Won't pay returns to Coming back; the Saved notice holds back the daily-nudge ask | The user stays in the list they were working; two prompts must not stack | — |

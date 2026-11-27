@@ -37,6 +37,8 @@ Out (mockup 55 "maybe" or "rejected"): Remind (needs `share_plus`), a UPI link, 
 - **Even split** with `n` people besides you: each share is `floor(paid ÷ (n + 1))` whole rupees, and your part is what is left, so any remainder is yours. ₹2,400 with 3 people gives 600 / 600 / 600 / 600, and ₹1,000 with 2 people gives 333 / 333 and ₹334 for you.
 - **Uneven:** typing a person's share keeps the other people's shares and sets your part to the difference. A share is refused (keypad shake) when it would make your part negative. Picking or removing a person afterwards re-splits evenly.
 - **Clearing the split:** picking nobody and tapping *Done* removes every share. The entry is wholly yours again.
+- **Heads (R5):** E169 counts *you* among the people, so with ₹5 you can add up to 4 others (each share at least ₹1).
+- **Typed to ₹0 (R9):** a share typed down to ₹0 drops that person from the split on *Done*.
 
 ### 4.2 The maths (cautious, D226)
 The ₹1,800 left the user's bank today but isn't their spending. It comes out of the **pool** and stays out of **today's spending**, as a *Not logged* fix does (BR-18). New symbols, with the rest as in BR-3:
@@ -71,6 +73,7 @@ The next day the dinner's full ₹2,400 is in `S_prev`, and `G` keeps Rahul's �
 ### 4.4 Editing a split entry
 - Changing the amount in the edit tray keeps the shares if their sum is still at most the new amount. Otherwise it re-splits evenly among the same people (E172).
 - Changing the kind to *Got* deletes the shares (E173).
+- An edit that leaves too little for every head to get ₹1 clears the split (SaveEntry re-split rule).
 
 ### 4.5 People
 - A person is a typed name: trimmed, 1 to 20 characters, and unique ignoring case ("rahul" picks the existing Rahul). No contacts permission, no phone numbers.
@@ -150,6 +153,8 @@ CREATE TABLE paybacks (
 | E183 | 2× text at 320dp on the split sheet with 9 people | The body scrolls, and the Done key stays pinned and in the window |
 | E184 | Restore a v7 backup | Migrates; no shares, people or paybacks |
 | E185 | A name of 21+ characters | The field stops at 20 |
+
+**Names, dates and flow (R6, R10, R11).** "Since" is the date of the oldest entry still owed. On a split entry's row and in Coming back, an entry is named by its note when it has one, else by its category. Back from Got it back / Won't pay returns to the Coming back list. The Saved notice holds back the daily-nudge ask while it shows.
 
 ## 8. Decisions
 

@@ -682,6 +682,8 @@ Design `docs/superpowers/specs/2026-11-27-paid-for-others-design.md`, mockup [55
 - **Even split** with `n` people besides you: each share is `floor(paid ÷ (n + 1))` whole rupees, and your part is what is left, so any remainder is yours. ₹2,400 with 3 people gives 600 / 600 / 600 / 600, and ₹1,000 with 2 people gives 333 / 333 and ₹334 for you.
 - **Uneven:** typing a person's share keeps the other people's shares and sets your part to the difference. A share is refused (keypad shake) when it would make your part negative. Picking or removing a person afterwards re-splits evenly.
 - **Clearing the split:** picking nobody and tapping *Done* removes every share. The entry is wholly yours again.
+- **Heads (R5):** E169 counts *you* among the people, so with ₹5 you can add up to 4 others (each share at least ₹1).
+- **Typed to ₹0 (R9):** a share typed down to ₹0 drops that person from the split on *Done*.
 
 #### The maths (cautious, D226)
 The ₹1,800 left the user's bank today but isn't their spending. It comes out of the **pool** and stays out of **today's spending**, as a *Not logged* fix does (BR-18). New symbols, with the rest as in BR-3:
@@ -716,6 +718,7 @@ The next day the dinner's full ₹2,400 is in `S_prev`, and `G` keeps Rahul's �
 #### Editing a split entry
 - Changing the amount in the edit tray keeps the shares if their sum is still at most the new amount. Otherwise it re-splits evenly among the same people (E172).
 - Changing the kind to *Got* deletes the shares (E173).
+- An edit that leaves too little for every head to get ₹1 clears the split (SaveEntry re-split rule).
 
 #### People
 - A person is a typed name: trimmed, 1 to 20 characters, and unique ignoring case ("rahul" picks the existing Rahul). No contacts permission, no phone numbers.
@@ -1176,6 +1179,10 @@ Maths in BR-25; design `docs/superpowers/specs/2026-11-27-paid-for-others-design
 - **Won't pay:** "Rahul won't pay?" with "The ₹1,500 becomes your own spending." and two keys: `sunk` **Count it as mine** and plain **Keep waiting**. Then "₹1,500 counted as yours" with Undo.
 
 **Entry rows** (Today, Every entry) for a split entry show **your part** as the amount, and "Food · ₹2,400 paid · split with 3" as the second line.
+
+**Names and dates (R6, R10).** On a split entry's row and in *Coming back*, an entry is named by its note when it has one, else by its category. A person's "since" is the date of the oldest entry still owed.
+
+**Navigation and nudges (R11, D233 to D236).** Back from *Got it back* or *Won't pay* returns to the *Coming back* list. While the Saved notice shows, the daily-nudge ask is held back.
 
 ---
 
