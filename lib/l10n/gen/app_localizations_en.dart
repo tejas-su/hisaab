@@ -3145,6 +3145,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get theirName => 'Their name';
 
   @override
+  String get addNameSpoken => 'Add a name';
+
+  @override
+  String splitSlipEyebrow(String category, String date) {
+    return '$category · $date';
+  }
+
+  @override
+  String splitSlipSpoken(String category, String date, String amount) {
+    return '$category, $date, $amount paid';
+  }
+
+  @override
+  String get splitShareHint => 'Type their share';
+
+  @override
   String get allOfIt => 'All of it';
 
   @override

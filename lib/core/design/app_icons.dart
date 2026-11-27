@@ -36,6 +36,9 @@ abstract final class AppIcons {
   /// The people an entry was split with (FR-PO-2).
   static const AppIconData people = HugeIcons.strokeRoundedUserGroup;
 
+  /// The user's own row on the split sheet (FR-PO-3).
+  static const AppIconData you = HugeIcons.strokeRoundedUser;
+
   /// Hides one of the user's own categories (FR-SE-2, D138); hiding is not deleting.
   static const AppIconData hide = HugeIcons.strokeRoundedViewOffSlash;
   static const AppIconData limit = HugeIcons.strokeRoundedTarget01;

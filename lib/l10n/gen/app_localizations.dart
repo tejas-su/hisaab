@@ -4249,6 +4249,30 @@ abstract class AppLocalizations {
   /// **'Their name'**
   String get theirName;
 
+  /// Screen-reader label of the dashed + Name chip on the split sheet (FR-PO-3)
+  ///
+  /// In en, this message translates to:
+  /// **'Add a name'**
+  String get addNameSpoken;
+
+  /// Split sheet slip eyebrow: the entry's category and its date, e.g. Food · 26 Oct (FR-PO-3)
+  ///
+  /// In en, this message translates to:
+  /// **'{category} · {date}'**
+  String splitSlipEyebrow(String category, String date);
+
+  /// Screen-reader label of the split sheet slip head; amount is spoken, e.g. 2,400 rupees (FR-PO-3)
+  ///
+  /// In en, this message translates to:
+  /// **'{category}, {date}, {amount} paid'**
+  String splitSlipSpoken(String category, String date, String amount);
+
+  /// Screen-reader hint on a person's row on the split sheet: a tap opens the keypad for their share (FR-PO-3)
+  ///
+  /// In en, this message translates to:
+  /// **'Type their share'**
+  String get splitShareHint;
+
   /// Chip on the Got it back keypad that fills the whole amount owed (FR-PO-6)
   ///
   /// In en, this message translates to:

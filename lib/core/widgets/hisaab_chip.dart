@@ -27,6 +27,7 @@ class HisaabChip extends StatelessWidget {
     this.expand = false,
     this.onSurface = false,
     this.checksWhenSelected = true,
+    this.toggles = false,
   });
 
   final String label;
@@ -44,6 +45,10 @@ class HisaabChip extends StatelessWidget {
   /// [detail] line already say the chip is picked and the width is tight (the bills grid).
   final bool checksWhenSelected;
 
+  /// Set for an on/off chip (a name on the split sheet), so a screen reader also says when it is
+  /// not selected; other chips only announce a pick.
+  final bool toggles;
+
   /// Set when the chip sits on a [HisaabColors.surface] layer (the Add tray, a sheet, a card).
   ///
   /// The page's [HisaabColors.control] fill equals the surface in light, so there the chip would
@@ -59,7 +64,7 @@ class HisaabChip extends StatelessWidget {
     final String? second = detail;
     return Pressable(
       semanticLabel: semanticLabel ?? <String?>[label, second].whereType<String>().join(', '),
-      selected: selected ? true : null,
+      selected: toggles || selected ? selected : null,
       onPressed: onPressed,
       builder: (BuildContext context, bool pressed) => Container(
         constraints: const BoxConstraints(minHeight: HisaabSizes.minTouchTarget, minWidth: HisaabSizes.minTouchTarget),

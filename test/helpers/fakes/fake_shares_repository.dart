@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fpdart/fpdart.dart';
 import 'package:hisaab/core/errors/failure.dart';
 import 'package:hisaab/core/money/money.dart';
@@ -19,7 +21,9 @@ import 'fake_ledger_repository.dart';
 /// shared tables do: shares land on its entries and paybacks in its [FakeLedgerRepository.paidBack].
 final class FakeSharesRepository implements SharesRepository {
   FakeSharesRepository({List<Person> people = const <Person>[], this.now, this.ledger})
-    : stored = <Person>[...people];
+    : stored = <Person>[...people],
+      // why: as AUTOINCREMENT, a new person never takes a seeded person's id.
+      _nextPersonId = people.fold(0, (int top, Person p) => p.id > top ? p.id : top) + 1;
 
   /// The ledger whose entries and paybacks mirror this repository's writes; none when null.
   final FakeLedgerRepository? ledger;
@@ -38,6 +42,13 @@ final class FakeSharesRepository implements SharesRepository {
 
   Failure? failure;
 
+  /// When set, the next [people] reads the people now but answers only once it completes, so a
+  /// test can land a stale read late.
+  Completer<void>? nextPeopleGate;
+
+  /// When set, [setShares] waits for it before writing, so a test can overlap two saves.
+  Completer<void>? setSharesGate;
+
   /// Every `(entryId, shares)` passed to [setShares], in order.
   final List<(int, List<EntryShare>)> setSharesCalls = <(int, List<EntryShare>)>[];
 
@@ -52,6 +63,7 @@ final class FakeSharesRepository implements SharesRepository {
   final List<int> deletedPaybacks = <int>[];
 
   int _nextId = 1;
+  int _nextPersonId;
 
   DateTime get _stamp => now ?? DateTime(2026, 1, 1);
 
@@ -61,9 +73,19 @@ final class FakeSharesRepository implements SharesRepository {
   }
 
   @override
-  TaskEither<Failure, List<Person>> people() => _run(
-    () => <Person>[...stored]..sort((Person a, Person b) => b.lastUsedAt.compareTo(a.lastUsedAt)),
-  );
+  TaskEither<Failure, List<Person>> people() {
+    final TaskEither<Failure, List<Person>> now = _run(
+      () => <Person>[...stored]..sort((Person a, Person b) => b.lastUsedAt.compareTo(a.lastUsedAt)),
+    );
+    final Completer<void>? gate = nextPeopleGate;
+    nextPeopleGate = null;
+    return gate == null
+        ? now
+        : TaskEither<Failure, List<Person>>(() async {
+            await gate.future;
+            return now.run();
+          });
+  }
 
   @override
   TaskEither<Failure, Person> personNamed(String name) {
@@ -75,7 +97,7 @@ final class FakeSharesRepository implements SharesRepository {
     return _run(() {
       final int index = stored.indexWhere((Person p) => p.name.toLowerCase() == trimmed.toLowerCase());
       final Person person = index < 0
-          ? Person(id: _nextId++, name: trimmed, lastUsedAt: _stamp)
+          ? Person(id: _nextPersonId++, name: trimmed, lastUsedAt: _stamp)
           : Person(id: stored[index].id, name: stored[index].name, lastUsedAt: _stamp);
       index < 0 ? stored.add(person) : stored[index] = person;
       return person;
@@ -83,7 +105,17 @@ final class FakeSharesRepository implements SharesRepository {
   }
 
   @override
-  TaskEither<Failure, Unit> setShares(int entryId, List<EntryShare> shares) => _run(() {
+  TaskEither<Failure, Unit> setShares(int entryId, List<EntryShare> shares) {
+    final Completer<void>? gate = setSharesGate;
+    return gate == null
+        ? _setShares(entryId, shares)
+        : TaskEither<Failure, Unit>(() async {
+            await gate.future;
+            return _setShares(entryId, shares).run();
+          });
+  }
+
+  TaskEither<Failure, Unit> _setShares(int entryId, List<EntryShare> shares) => _run(() {
     setSharesCalls.add((entryId, shares));
     final ShareRecord? facts = _factsOf(entryId);
     records.removeWhere((ShareRecord r) => r.entryId == entryId);
