@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/design/hisaab_dimensions.dart';
-import '../../../../core/extensions/build_context_extensions.dart';
+import '../design/hisaab_dimensions.dart';
+import '../extensions/build_context_extensions.dart';
 
 /// A dashed perforation across the slip, with half-circle notches cut at both edges in the
 /// sheet's colour (D118). It sits inside the slip's gutter and draws its notches out to the

@@ -7,9 +7,10 @@ import '../../../core/design/hisaab_dimensions.dart';
 import '../../../core/extensions/build_context_extensions.dart';
 import '../../../core/time/calendar_date.dart';
 import '../../../core/widgets/amount_text.dart';
+import '../../../core/widgets/bill_perforation.dart';
+import '../../../core/widgets/bill_slip.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../../ledger/ledger.dart';
-import '../../../settings/settings.dart';
 import '../bloc/split_state.dart';
 import 'share_row.dart';
 

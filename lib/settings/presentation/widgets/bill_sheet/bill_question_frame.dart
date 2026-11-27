@@ -7,7 +7,7 @@ import '../../../../core/extensions/build_context_extensions.dart';
 import '../../../../core/widgets/hisaab_back_button.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import 'bill_head.dart';
-import 'bill_slip.dart';
+import '../../../../core/widgets/bill_slip.dart';
 
 /// One question inside the bill sheet: Back and the [question], a compact slip with the
 /// bill's [name], [glyph], [figure] and [caption], then the question's [body] (SPEC FR-SE-1 AC-3).

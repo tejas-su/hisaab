@@ -1,11 +1,10 @@
-import 'dart:ui' show PathMetric;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/app_icon.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/hisaab_dimensions.dart';
 import '../../../core/extensions/build_context_extensions.dart';
+import '../../../core/widgets/dashed_edge_painter.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../l10n/gen/app_localizations.dart';
 
@@ -23,7 +22,7 @@ class AddNameChip extends StatelessWidget {
       semanticLabel: strings.addNameSpoken,
       onPressed: onPressed,
       builder: (BuildContext context, bool pressed) => CustomPaint(
-        painter: _DashedEdge(color: context.colors.ink2),
+        painter: DashedEdgePainter(color: context.colors.ink2, radius: HisaabRadii.chip),
         child: Container(
           constraints: const BoxConstraints(minHeight: HisaabSizes.minTouchTarget, minWidth: HisaabSizes.minTouchTarget),
           padding: const EdgeInsetsDirectional.symmetric(horizontal: HisaabSpacing.m, vertical: HisaabSpacing.xs),
@@ -43,33 +42,4 @@ class AddNameChip extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Paints a dashed rounded-rectangle edge just inside the chip's bounds.
-class _DashedEdge extends CustomPainter {
-  const _DashedEdge({required this.color});
-
-  final Color color;
-
-  static const double _stroke = 1.5;
-  static const double _dash = 5;
-  static const double _gap = 4;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Paint paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _stroke;
-    final Rect rect = (Offset.zero & size).deflate(_stroke / 2);
-    final Path edge = Path()..addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(HisaabRadii.chip)));
-    for (final PathMetric metric in edge.computeMetrics()) {
-      for (double start = 0; start < metric.length; start += _dash + _gap) {
-        canvas.drawPath(metric.extractPath(start, start + _dash), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedEdge oldDelegate) => oldDelegate.color != color;
 }

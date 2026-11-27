@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/design/hisaab_dimensions.dart';
-import '../../../../core/extensions/build_context_extensions.dart';
+import '../design/hisaab_dimensions.dart';
+import '../extensions/build_context_extensions.dart';
 
 /// The bill drawn as a paper slip: flat `display` paper with 20dp top corners and a torn
 /// bottom edge (UI_DESIGN Fixed bills, D118). [child] is the slip's content.

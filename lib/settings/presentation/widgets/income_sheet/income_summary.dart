@@ -14,8 +14,8 @@ import '../../bloc/income_sheet_bloc.dart';
 import '../../bloc/income_sheet_event.dart';
 import '../../bloc/income_sheet_state.dart';
 import '../bill_sheet/bill_answer_row.dart';
-import '../bill_sheet/bill_perforation.dart';
-import '../bill_sheet/bill_slip.dart';
+import '../../../../core/widgets/bill_perforation.dart';
+import '../../../../core/widgets/bill_slip.dart';
 import '../bill_sheet/bill_stamp_badge.dart';
 import 'income_copy.dart';
 

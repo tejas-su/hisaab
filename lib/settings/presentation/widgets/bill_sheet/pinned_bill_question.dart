@@ -7,7 +7,7 @@ import '../../../../core/widgets/hisaab_back_button.dart';
 import '../../../../core/widgets/pinned_keypad_body.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import 'bill_head.dart';
-import 'bill_slip.dart';
+import '../../../../core/widgets/bill_slip.dart';
 
 /// A bill-sheet keypad question that keeps its typed amount, keypad and action key on screen:
 /// Back, the [question], the bill's [name] and [caption] scroll above a slip holding the
