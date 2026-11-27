@@ -33,6 +33,9 @@ abstract final class AppIcons {
   static const AppIconData askAi = HugeIcons.strokeRoundedAiChat02;
   static const AppIconData delete = HugeIcons.strokeRoundedDelete02;
 
+  /// The people an entry was split with (FR-PO-2).
+  static const AppIconData people = HugeIcons.strokeRoundedUserGroup;
+
   /// Hides one of the user's own categories (FR-SE-2, D138); hiding is not deleting.
   static const AppIconData hide = HugeIcons.strokeRoundedViewOffSlash;
   static const AppIconData limit = HugeIcons.strokeRoundedTarget01;

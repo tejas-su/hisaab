@@ -62,6 +62,7 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
     on<AddEntryCategoryPicked>(_onCategoryPicked, transformer: droppable());
     on<AddEntryUsualPicked>(_onUsualPicked, transformer: droppable());
     on<AddEntryDeleteRequested>(_onDeleteRequested, transformer: droppable());
+    on<AddEntrySplitRequested>(_onSplitRequested, transformer: droppable());
     on<AddEntryMoreOpened>(
       (AddEntryMoreOpened event, Emitter<AddEntryState> emit) => _update(emit, (EntryForm form) => form.copyWith(step: AddEntryStep.more)),
     );
@@ -158,10 +159,12 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
               .map((Entry entry) => (category, entry)),
         )
         .run();
+    final Either<Failure, Entry> entry = saved.map(((Category, Entry) pair) => pair.$2);
     _finishOrFail(
       emit,
-      saved.map(((Category, Entry) pair) => pair.$2),
+      entry,
       form,
+      saved: _newSpent(form, entry),
       made: _offersUndo(form) ? saved.toOption().filter(((Category, Entry) pair) => !_wasShown(pair.$1)) : const Option<(Category, Entry)>.none(),
     );
   }
@@ -193,7 +196,7 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
     final Either<Failure, Entry> saved = await _saveEntry(
       SaveEntryParams(_draftIn(form, categoryId), replacing: form.editing.map((Entry entry) => entry.id)),
     ).run();
-    _finishOrFail(emit, saved, form, categoryId: categoryId);
+    _finishOrFail(emit, saved, form, categoryId: categoryId, saved: _newSpent(form, saved));
   }
 
   /// Saves the pill's amount in its category, today, with no note (FR-AD-10 AC-4); a failure
@@ -210,7 +213,7 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
     final Either<Failure, Entry> saved = await _saveEntry(
       SaveEntryParams(EntryDraft(amount: usual.amount, kind: EntryKind.spent, categoryId: categoryId, date: form.today)),
     ).run();
-    _finishOrFail(emit, saved, form, categoryId: categoryId, added: saved.toOption());
+    _finishOrFail(emit, saved, form, categoryId: categoryId, added: saved.toOption(), saved: saved.toOption());
   }
 
   /// Deletes the entry being edited and closes the tray; does nothing when adding.
@@ -224,12 +227,25 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
     _finishOrFail(emit, deleted, current.form);
   }
 
+  /// Closes the tray on the entry being edited so the app opens the split sheet; saves nothing (FR-PO-2).
+  void _onSplitRequested(AddEntrySplitRequested event, Emitter<AddEntryState> emit) {
+    final AddEntryState current = state;
+    if (current is AddEntryEditing && current.form.canSplit) {
+      emit(AddEntryFinished(current.form, split: current.form.editing));
+    }
+  }
+
+  /// A new *Spent* entry that was saved, for the snackbar's *Split* (FR-PO-1); [None] otherwise.
+  static Option<Entry> _newSpent(EntryForm form, Either<Failure, Entry> result) =>
+      form.editing.isNone() && form.kind == EntryKind.spent ? result.toOption() : const Option<Entry>.none();
+
   void _finishOrFail(
     Emitter<AddEntryState> emit,
     Either<Failure, Entry> result,
     EntryForm form, {
     int? categoryId,
     Option<Entry> added = const Option<Entry>.none(),
+    Option<Entry> saved = const Option<Entry>.none(),
     Option<(Category, Entry)> made = const Option<(Category, Entry)>.none(),
   }) =>
       result.match(
@@ -240,7 +256,7 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
         },
         (Entry _) {
           unawaited(_haptics.success());
-          emit(AddEntryFinished(form, categoryId: categoryId, added: added, made: made));
+          emit(AddEntryFinished(form, categoryId: categoryId, added: added, saved: saved, made: made));
         },
       );
 
@@ -290,7 +306,7 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
     final EntryKind startKind = entry?.kind ?? kind;
     final EntryForm form = EntryForm(
       kind: startKind,
-      rupees: entry?.amount.floorMajor ?? 0,
+      rupees: entry?.paid.floorMajor ?? 0,
       date: entry?.date ?? today,
       today: today,
       earliestDate: summary.match(
@@ -309,7 +325,9 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
       categories.where((Category category) => category.kind == kind && !category.hidden).toList()
         ..sort((Category a, Category b) => a.sort.compareTo(b.sort));
 
-  // why: an edited entry from today is already inside spentToday, so only the change counts. A bill
+  // why: an edited entry from today is already inside spentToday, so only the change counts. The form
+  // holds what was paid, so it is set against the entry's paid, not its part (a split entry's part is
+  // less); the shares stay as they are, so the change is all the user's. A bill
   // the app posted sits in the pool, not spentToday (D119), so "left today" doesn't describe its change.
   static Option<SpendPreview> _previewFor(EntryForm form, Option<CycleSummary> summary) {
     final bool editingABill = form.editing.filter((Entry entry) => entry.recurringId != null).isSome();
@@ -318,7 +336,7 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
     }
     final Money alreadyCounted = form.editing
         .filter((Entry entry) => entry.kind == EntryKind.spent && entry.date == form.today)
-        .match(() => Money.zero, (Entry entry) => entry.amount);
+        .match(() => Money.zero, (Entry entry) => entry.paid);
     return summary.map((CycleSummary summary) => SafeToSpend.previewSpend(summary, form.amount - alreadyCounted));
   }
 }

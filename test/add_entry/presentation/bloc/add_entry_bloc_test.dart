@@ -833,4 +833,107 @@ void main() {
       await expectLater(bloc.close(), completes);
     });
   });
+
+  group('AddEntryBloc split (FR-PO-1, FR-PO-2)', () {
+    final Entry chai = WorkedExample.entries[3];
+    final Entry splitChai = chai.withShares(<EntryShare>[EntryShare(personId: 1, amount: Money.fromMajor(40))]);
+
+    Future<AddEntryBloc> onTiles(String digits, {EntryKind kind = EntryKind.spent}) async {
+      final AddEntryBloc bloc = build(kind: kind);
+      await type(bloc, digits);
+      await bloc.dispatch(const AddEntryNextPressed());
+      return bloc;
+    }
+
+    test('a tile save of a new Spent entry finishes with saved: the entry', () async {
+      final AddEntryBloc bloc = await onTiles('60');
+      await bloc.dispatch(const AddEntryCategoryPicked(SeedCategoryIds.food));
+      expect((bloc.state as AddEntryFinished).saved, Option<Entry>.of(ledger.entries.last));
+      expect((bloc.state as AddEntryFinished).split, const Option<Entry>.none());
+    });
+
+    test('a Got save, an edit save and a delete finish with saved: None', () async {
+      final AddEntryBloc got = await onTiles('500', kind: EntryKind.got);
+      await got.dispatch(AddEntryCategoryPicked(got.state.form.tiles.first.id));
+      expect((got.state as AddEntryFinished).saved, const Option<Entry>.none());
+
+      final AddEntryBloc edit = build(editing: Option<Entry>.of(chai));
+      await edit.dispatch(const AddEntryNextPressed());
+      await edit.dispatch(const AddEntryCategoryPicked(SeedCategoryIds.food));
+      expect((edit.state as AddEntryFinished).saved, const Option<Entry>.none());
+
+      final AddEntryBloc deleted = build(editing: Option<Entry>.of(chai));
+      await deleted.dispatch(const AddEntryDeleteRequested());
+      expect((deleted.state as AddEntryFinished).saved, const Option<Entry>.none());
+    });
+
+    test('Save in {name} of a new Spent entry finishes with saved too', () async {
+      final AddEntryBloc bloc = await onTiles('60');
+      await bloc.dispatch(const AddEntryNewCategoryOpened());
+      await bloc.dispatch(const AddEntryNewCategoryNameChanged('Gym'));
+      await bloc.dispatch(const AddEntryNewCategorySaved(<int, String>{}));
+      expect((bloc.state as AddEntryFinished).saved, Option<Entry>.of(ledger.entries.last));
+    });
+
+    test('canSplit holds for a saved entry and drops once the amount, kind, date or note changes', () async {
+      final AddEntryBloc bloc = build(editing: Option<Entry>.of(chai));
+      expect(bloc.state.form.canSplit, isTrue);
+      await bloc.dispatch(const AddEntryKeyPressed('0'));
+      expect(bloc.state.form.canSplit, isFalse);
+      await bloc.dispatch(const AddEntryBackspacePressed());
+      expect(bloc.state.form.canSplit, isTrue);
+      await bloc.dispatch(const AddEntryNoteChanged('x'));
+      expect(bloc.state.form.canSplit, isFalse);
+      await bloc.dispatch(AddEntryNoteChanged(chai.note!));
+      await bloc.dispatch(AddEntryDateChanged(chai.date.addDays(-1)));
+      expect(bloc.state.form.canSplit, isFalse);
+      await bloc.dispatch(AddEntryDateChanged(chai.date));
+      await bloc.dispatch(const AddEntryKindChanged(EntryKind.got));
+      expect(bloc.state.form.canSplit, isFalse);
+    });
+
+    test('canSplit is false when adding, and for a bill the app posted', () {
+      expect(build().state.form.canSplit, isFalse);
+      final Entry bill = Entry(
+        id: 50,
+        amount: Money.fromMajor(15000),
+        kind: EntryKind.spent,
+        categoryId: SeedCategoryIds.home,
+        date: WorkedExample.today,
+        createdAt: WorkedExample.now,
+        recurringId: WorkedExample.rent.id,
+      );
+      expect(build(editing: Option<Entry>.of(bill)).state.form.canSplit, isFalse);
+    });
+
+    test('a split entry opens at what was paid, and canSplit holds', () {
+      final EntryForm form = build(editing: Option<Entry>.of(splitChai)).state.form;
+      expect((form.rupees, form.canSplit), (60, true));
+    });
+
+    test('the preview of a split entry being edited counts only the change in what was paid', () async {
+      final AddEntryBloc bloc = build(editing: Option<Entry>.of(splitChai));
+      await bloc.dispatch(const AddEntryCleared());
+      await type(bloc, '160');
+      expect(bloc.state.form.preview, Option<SpendPreview>.of(FitsToday(Money.fromMajor(1330))));
+    });
+
+    test('AddEntrySplitRequested finishes with split: the edited entry and saves nothing', () async {
+      final AddEntryBloc bloc = build(editing: Option<Entry>.of(chai));
+      await bloc.dispatch(const AddEntrySplitRequested());
+      expect(bloc.state, isA<AddEntryFinished>().having((AddEntryFinished s) => s.split, 'split', Option<Entry>.of(chai)));
+      expect((bloc.state as AddEntryFinished).saved, const Option<Entry>.none());
+      expect(ledger.saved, isEmpty);
+    });
+
+    test('AddEntrySplitRequested does nothing when adding or once the amount changed', () async {
+      final AddEntryBloc adding = build();
+      await adding.dispatch(const AddEntrySplitRequested());
+      expect(adding.state, isA<AddEntryEditing>());
+      final AddEntryBloc changed = build(editing: Option<Entry>.of(chai));
+      await changed.dispatch(const AddEntryKeyPressed('0'));
+      await changed.dispatch(const AddEntrySplitRequested());
+      expect(changed.state, isA<AddEntryEditing>());
+    });
+  });
 }

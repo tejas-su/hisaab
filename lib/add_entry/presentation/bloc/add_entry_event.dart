@@ -102,6 +102,12 @@ final class AddEntryDeleteRequested extends AddEntryEvent {
   const AddEntryDeleteRequested();
 }
 
+/// The user tapped *Some was for others* on the entry being edited; the tray closes and the app
+/// opens the split sheet, so nothing is saved here (FR-PO-2).
+final class AddEntrySplitRequested extends AddEntryEvent {
+  const AddEntrySplitRequested();
+}
+
 /// The user tapped a ready-made word on the *More* sheet: save the entry in the category
 /// [word] (icon [iconKey]), made on first use (FR-AD-9 AC-8, D226). [labels] are every
 /// category's shown names, so a word that is already a category saves there.

@@ -13,6 +13,7 @@ import '../bloc/add_entry_event.dart';
 import '../bloc/add_entry_state.dart';
 import 'date_chip.dart';
 import 'own_categories_rule.dart';
+import 'split_row.dart';
 import 'note_chip.dart';
 import 'tray_step_title.dart';
 
@@ -65,6 +66,12 @@ class CategoryStep extends StatelessWidget {
             saving ? null : (int categoryId) => bloc.add(AddEntryCategoryPicked(categoryId)),
             saving ? null : () => bloc.add(const AddEntryMoreOpened()),
           ),
+          // why: only a tray opened on a saved entry offers the row, and it sits under the tiles, so
+          // a new entry's path and every tile's place are as they were (FR-PO-2, entry speed).
+          if (form.canSplit && form.editing.toNullable() != null) ...<Widget>[
+            const SizedBox(height: HisaabSpacing.m),
+            SplitRow(entry: form.editing.toNullable()!, onTap: () => bloc.add(const AddEntrySplitRequested())),
+          ],
           const SizedBox(height: 18),
           // why: the chips span exactly the tile grid's width; the note takes what the date
           // leaves, so the row's right edge meets the tiles'. Delete gets its own line, so

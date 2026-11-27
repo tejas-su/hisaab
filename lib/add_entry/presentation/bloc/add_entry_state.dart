@@ -70,6 +70,18 @@ final class EntryForm extends Equatable {
 
   Money get amount => Money.fromMajor(rupees);
 
+  /// Whether the *Some was for others* row shows (FR-PO-2): editing a splittable entry whose amount,
+  /// kind, date and note are all as saved, so the split sheet opens on what is stored.
+  bool get canSplit => editing.match(
+        () => false,
+        (Entry entry) =>
+            entry.isSplittable &&
+            amount == entry.paid &&
+            kind == entry.kind &&
+            date == entry.date &&
+            note == (entry.note ?? ''),
+      );
+
   /// The new category's icon: the one picked, or the one its name suggests (D138).
   String get draftIconKey => draftIcon.getOrElse(() => CategoryIcon.forName(draftName));
 
@@ -169,6 +181,8 @@ final class AddEntryFinished extends AddEntryState {
     super.form, {
     this.categoryId,
     this.added = const Option<Entry>.none(),
+    this.saved = const Option<Entry>.none(),
+    this.split = const Option<Entry>.none(),
     this.made = const Option<(Category, Entry)>.none(),
   });
 
@@ -179,17 +193,27 @@ final class AddEntryFinished extends AddEntryState {
   /// [None] after every other save and after a delete.
   final Option<Entry> added;
 
+  /// The new *Spent* entry any save path made (tile, *Save in {name}*, the pill), so the app can
+  /// offer *Split* on its snackbar; [None] after an edit, a *Got* save and a delete (FR-PO-1).
+  final Option<Entry> saved;
+
+  /// The entry being edited when the user tapped *Some was for others*; nothing was saved
+  /// (FR-PO-2).
+  final Option<Entry> split;
+
   /// The category this save made, or brought back from hidden, with the entry saved in it, so
   /// Home can offer Undo (D226); [None] when it saved in a category already shown.
   final Option<(Category, Entry)> made;
 
-  // why: the entry is listed only when there is one, so a save without a pill compares exactly
-  // as it did before the pill existed.
+  // why: each entry is listed only when there is one, so a finish without them compares exactly
+  // as it did before they existed.
   @override
   List<Object?> get props => <Object?>[
         form,
         categoryId,
         ...added.match(() => const <Entry>[], (Entry entry) => <Entry>[entry]),
+        ...saved.match(() => const <Entry>[], (Entry entry) => <Entry>[entry]),
+        ...split.match(() => const <Entry>[], (Entry entry) => <Entry>[entry]),
         ...made.match(() => const <Object?>[], ((Category, Entry) m) => <Object?>[m.$1, m.$2]),
       ];
 }

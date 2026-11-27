@@ -55,6 +55,18 @@ void main() {
       expect(added, isNot(AddEntryFinished(form, categoryId: 13, added: Option<Entry>.of(entryAt(2, chai, 20, WorkedExample.now)))));
     });
 
+    test('AddEntryFinished compares by saved and split, and equals the old form when both are None', () {
+      final AddEntryFinished plain = AddEntryFinished(form, categoryId: 13);
+      expect(plain.props, <Object?>[form, 13]);
+      final AddEntryFinished saved = AddEntryFinished(form, categoryId: 13, saved: Option<Entry>.of(entry));
+      final AddEntryFinished split = AddEntryFinished(form, split: Option<Entry>.of(entry));
+      expect(saved, isNot(plain));
+      expect(saved, AddEntryFinished(form, categoryId: 13, saved: Option<Entry>.of(entry)));
+      expect(split, isNot(AddEntryFinished(form)));
+      expect(split.props, <Object?>[form, null, entry]);
+      expect(const AddEntrySplitRequested(), const AddEntrySplitRequested());
+    });
+
     test('AddEntryUsualPicked compares equal', () {
       expect(const AddEntryUsualPicked(), const AddEntryUsualPicked());
       expect(const AddEntryUsualPicked().props, isEmpty);
