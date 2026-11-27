@@ -52,6 +52,7 @@ export 'domain/repository/budget_settings_repository.dart';
 export 'domain/repository/category_repository.dart';
 export 'domain/repository/ledger_repository.dart';
 export 'domain/repository/recurring_repository.dart';
+export 'domain/repository/shares_repository.dart';
 export 'domain/safe_to_spend.dart';
 export 'domain/saving_target.dart';
 export 'domain/target_day_effect.dart';

@@ -8,14 +8,17 @@ import '../data/datasource/budget_settings_local_data_source.dart';
 import '../data/datasource/categories_local_data_source.dart';
 import '../data/datasource/entries_local_data_source.dart';
 import '../data/datasource/recurring_local_data_source.dart';
+import '../data/datasource/shares_local_data_source.dart';
 import '../data/repository/budget_settings_repository_impl.dart';
 import '../data/repository/category_repository_impl.dart';
 import '../data/repository/ledger_repository_impl.dart';
 import '../data/repository/recurring_repository_impl.dart';
+import '../data/repository/shares_repository_impl.dart';
 import '../domain/repository/budget_settings_repository.dart';
 import '../domain/repository/category_repository.dart';
 import '../domain/repository/ledger_repository.dart';
 import '../domain/repository/recurring_repository.dart';
+import '../domain/repository/shares_repository.dart';
 import '../domain/usecase/add_bill.dart';
 import '../domain/usecase/add_own_category.dart';
 import '../domain/usecase/apply_suggested_limits.dart';
@@ -71,6 +74,13 @@ void registerLedgerServices(GetIt getIt) {
     ..registerSingleton<RecurringRepository>(
       recurring,
       dispose: (RecurringRepository _) => recurring.dispose(),
+    )
+    ..registerSingleton<SharesRepository>(
+      SharesRepositoryImpl(
+        source: SqfliteSharesLocalDataSource(database),
+        clock: clock,
+        onChanged: ledger.notifyChanged,
+      ),
     )
     ..registerSingleton<CategoryRepository>(
       CategoryRepositoryImpl(

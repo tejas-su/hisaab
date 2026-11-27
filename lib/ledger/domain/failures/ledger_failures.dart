@@ -68,3 +68,8 @@ final class FixNothingToFixFailure extends Failure {
 final class UsedTooMuchFailure extends Failure {
   const UsedTooMuchFailure() : super('More than is set aside');
 }
+
+/// A person's name that is blank or longer than 20 characters after trimming (SPEC BR-25).
+final class InvalidNameFailure extends Failure {
+  const InvalidNameFailure(super.message);
+}

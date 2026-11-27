@@ -30,6 +30,9 @@ final class LedgerRepositoryImpl implements LedgerRepository {
   @override
   Stream<void> get changes => _changes.stream;
 
+  /// Emits on [changes]; the shares repository calls this after each of its writes.
+  void notifyChanged() => _changes.add(null);
+
   @override
   TaskEither<Failure, List<Entry>> entriesBetween(
     CalendarDate from,
