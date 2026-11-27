@@ -17,6 +17,7 @@ import '../entities/cycle_summary.dart';
 import '../entities/entry.dart';
 import '../entities/entry_kind.dart';
 import '../entities/occurrence.dart';
+import '../entities/paid_back.dart';
 import '../entities/recurring_rule.dart';
 import '../entities/saving_totals.dart';
 import '../entities/week_day.dart';
@@ -117,13 +118,18 @@ final class GetCycleSummary implements UseCase<CycleSummary, NoParams> {
             (List<Entry> entries) => _recurring
                 .skipsBetween(WaitingBills.answersFrom(cycle), cycle.end)
                 .flatMap(
-                  (List<BillSkip> skips) => _ledger.savingTotals().map(
-                    (SavingTotals totals) => _compute(context, (
-                      rules: rules,
-                      entries: entries,
-                      skips: skips,
-                      totals: totals,
-                    ), firstLogged),
+                  (List<BillSkip> skips) => _ledger.savingTotals().flatMap(
+                    (SavingTotals totals) => _ledger
+                        .paidBackBetween(cycle.start, cycle.end)
+                        .map(
+                          (List<PaidBack> paidBack) => _compute(context, (
+                            rules: rules,
+                            entries: entries,
+                            skips: skips,
+                            totals: totals,
+                            paidBack: paidBack,
+                          ), firstLogged),
+                        ),
                   ),
                 ),
           ),
@@ -150,10 +156,11 @@ final class GetCycleSummary implements UseCase<CycleSummary, NoParams> {
         .toList();
     final _Ledger ledger = (
       entries: entries,
+      paidBack: data.paidBack,
       due: _due(data, unanswered, today, cycle),
     );
     return SafeToSpend.compute(
-      context.day.inputs(today, entries, ledger.due),
+      context.day.inputs(today, ledger),
       earliestEntryDate: context.previousStart,
       spentThisWeek: _spentThisWeek(entries, today),
       yesterday: _trackedYesterday(
@@ -288,9 +295,13 @@ final class GetCycleSummary implements UseCase<CycleSummary, NoParams> {
     final List<Entry> upTo = ledger.entries
         .where((Entry e) => !e.date.isAfter(date))
         .toList();
-    return day.inputs(date, upTo, (
-      bills: ledger.due.bills + postedSince(EntryKind.spent),
-      savings: ledger.due.savings + postedSince(EntryKind.saved),
+    return day.inputs(date, (
+      entries: upTo,
+      paidBack: ledger.paidBack,
+      due: (
+        bills: ledger.due.bills + postedSince(EntryKind.spent),
+        savings: ledger.due.savings + postedSince(EntryKind.saved),
+      ),
     ));
   }
 
@@ -309,12 +320,14 @@ final class GetCycleSummary implements UseCase<CycleSummary, NoParams> {
 /// What is still to post after a day: bills (`B`) and savings (`R`) (BR-3, D120).
 typedef _Due = ({Money bills, Money savings});
 
-/// What one load read: the active rules, this cycle's entries and skips, and the saving totals.
+/// What one load read: the active rules, this cycle's entries, skips and paybacks, and the saving
+/// totals.
 typedef _Data = ({
   List<RecurringRule> rules,
   List<Entry> entries,
   List<BillSkip> skips,
   SavingTotals totals,
+  List<PaidBack> paidBack,
 });
 
 /// The cycle being summarised, as seen from [today].
@@ -325,8 +338,8 @@ typedef _Cycle = ({
   bool endsAtMonthEnd,
 });
 
-/// The cycle's entries with what was due after today, for rebuilding a past day.
-typedef _Ledger = ({List<Entry> entries, _Due due});
+/// The cycle's entries and paybacks with what was due after today, for rebuilding a past day.
+typedef _Ledger = ({List<Entry> entries, List<PaidBack> paidBack, _Due due});
 
 /// What stays the same for every day of one cycle, so [inputs] can total any one day.
 final class _DayTotals {
@@ -335,8 +348,10 @@ final class _DayTotals {
   final PayCycle cycle;
   final bool hasIncomeRule;
 
-  /// Totals [entries] for [today], with [due] still to post after it.
-  CycleInputs inputs(CalendarDate today, List<Entry> entries, _Due due) {
+  /// Totals [ledger]'s entries and paybacks up to [today], with its `due` still to post after it.
+  CycleInputs inputs(CalendarDate today, _Ledger ledger) {
+    final List<Entry> entries = ledger.entries;
+    final _Due due = ledger.due;
     final Iterable<Entry> spent = entries.where(
       (Entry e) => e.kind == EntryKind.spent,
     );
@@ -382,9 +397,20 @@ final class _DayTotals {
             .where((Entry e) => e.recurringId != null)
             .map((Entry e) => e.amount),
       ),
-      spentBefore: GetCycleSummary._sum(spentBefore.map((Entry e) => e.amount)),
+      // why: S_prev is cash that left, whoever it was for; S_today is only your part (D226).
+      spentBefore: GetCycleSummary._sum(spentBefore.map((Entry e) => e.paid)),
       spentToday: GetCycleSummary._sum(
         spentOnDay.where(GetCycleSummary._isTyped).map((Entry e) => e.amount),
+      ),
+      sharedToday: GetCycleSummary._sum(
+        spentOnDay
+            .where(GetCycleSummary._isTyped)
+            .map((Entry e) => e.othersPart),
+      ),
+      paidBack: GetCycleSummary._sum(
+        ledger.paidBack
+            .where((PaidBack p) => !p.date.isAfter(today))
+            .map((PaidBack p) => p.amount),
       ),
       fixedToday: GetCycleSummary._sum(
         spentOnDay.where((Entry e) => e.isNotLogged).map((Entry e) => e.amount),

@@ -235,6 +235,26 @@ void main() {
       expect(recurring.rules.map((RecurringRule r) => r.nextDue), WorkedExample.rules.map((RecurringRule r) => r.nextDue));
     });
   });
+  group('ProjectWidgetDays with a payback (BR-25, D226)', () {
+    test('a payback dated today is in G on today and every later day of the cycle', () async {
+      final FakeLedgerRepository ledger = FakeLedgerRepository(WorkedExample.entries)
+        ..paidBack.add(PaidBack(date: WorkedExample.today, amount: Money.fromMajor(600)));
+      addTearDown(ledger.dispose);
+      final ProjectWidgetDays projector = ProjectWidgetDays(
+        ledger: ledger,
+        recurring: FakeRecurringRepository(WorkedExample.rules),
+        settings: FakeBudgetSettingsRepository(),
+        periods: const PeriodCalculator(),
+        clock: FakeClock(WorkedExample.now),
+      );
+
+      final List<ProjectedDay> days = _right(await projector.call(const NoParams()).run());
+
+      // why: ₹16,650 + G ₹600 today; tomorrow today's ₹420 has moved into S_prev and G stays.
+      expect(days[0].summary.pool, Money.fromMajor(17250));
+      expect(days[1].summary.pool, Money.fromMajor(16830));
+    });
+  });
   group('ProjectWidgetDays with a Used entry (FR-WG-5, BR-19, U7)', () {
     test('the snapshot after a used entry has the same hero for today and every later day', () async {
       final AppDatabase database = await openTestDatabase();

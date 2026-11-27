@@ -99,6 +99,27 @@ void main() {
       expect(right(await book.budget.read().run()), const BudgetSettings());
     });
 
+    test('reads the paybacks dated in range, and none when it was given none', () async {
+      final ProjectedBook withPaybacks = ProjectedBook(
+        entries: WorkedExample.entries,
+        rules: WorkedExample.rules,
+        skips: const <BillSkip>[],
+        settings: const BudgetSettings(),
+        firstLogged: const Option<CalendarDate>.none(),
+        paidBack: <PaidBack>[
+          PaidBack(date: const CalendarDate(2026, 10, 3), amount: Money.fromMajor(100)),
+          PaidBack(date: const CalendarDate(2026, 10, 4), amount: Money.fromMajor(200)),
+          PaidBack(date: WorkedExample.today, amount: Money.fromMajor(300)),
+          PaidBack(date: const CalendarDate(2026, 10, 27), amount: Money.fromMajor(400)),
+        ],
+      );
+
+      final List<PaidBack> read = right(await withPaybacks.ledger.paidBackBetween(const CalendarDate(2026, 10, 4), WorkedExample.today).run());
+
+      expect(read.map((PaidBack p) => p.amount), <Money>[Money.fromMajor(200), Money.fromMajor(300)]);
+      expect(right(await book.ledger.paidBackBetween(const CalendarDate(2026, 10, 4), WorkedExample.today).run()), isEmpty);
+    });
+
     test('never changes on its own', () async {
       expect(book.ledger.changes, emitsDone);
       expect(book.recurring.changes, emitsDone);

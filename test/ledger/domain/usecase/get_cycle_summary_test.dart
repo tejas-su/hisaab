@@ -12,6 +12,8 @@ import 'package:hisaab/ledger/domain/entities/cycle_state.dart';
 import 'package:hisaab/ledger/domain/entities/cycle_summary.dart';
 import 'package:hisaab/ledger/domain/entities/entry.dart';
 import 'package:hisaab/ledger/domain/entities/entry_kind.dart';
+import 'package:hisaab/ledger/domain/entities/entry_share.dart';
+import 'package:hisaab/ledger/domain/entities/paid_back.dart';
 import 'package:hisaab/ledger/domain/entities/range_forecast.dart';
 import 'package:hisaab/ledger/domain/entities/recurring_rule.dart';
 import 'package:hisaab/ledger/domain/entities/frequency.dart';
@@ -594,6 +596,110 @@ void main() {
     test('preview passes a settings failure through', () async {
       settings.failure = DatabaseFailure('boom');
       expect((await getCycleSummary.preview(const MonthlyOnDay(1)).run()).getLeft().toNullable(), isA<DatabaseFailure>());
+    });
+  });
+  group('GetCycleSummary — paid for others (BR-25, D226)', () {
+    // why: the README dinner: paid ₹2,400, ₹600 each for three others, so your part is ₹600.
+    void addDinner(CalendarDate date) => ledger.entries.add(
+          Entry(
+            id: 200,
+            amount: Money.fromMajor(600),
+            kind: EntryKind.spent,
+            categoryId: 1,
+            date: date,
+            createdAt: DateTime(date.year, date.month, date.day, 20),
+            shares: <EntryShare>[
+              for (int personId = 1; personId <= 3; personId++) EntryShare(personId: personId, amount: Money.fromMajor(600)),
+            ],
+          ),
+        );
+
+    void addNotLogged(int rupees, CalendarDate date) => ledger.entries.add(
+          Entry(
+            id: 300,
+            amount: Money.fromMajor(rupees),
+            kind: EntryKind.spent,
+            categoryId: 1,
+            date: date,
+            createdAt: DateTime(date.year, date.month, date.day, 21),
+            isNotLogged: true,
+          ),
+        );
+
+    void addPayback(int rupees, CalendarDate date) => ledger.paidBack.add(PaidBack(date: date, amount: Money.fromMajor(rupees)));
+
+    const CalendarDate yesterday = CalendarDate(2026, 10, 25);
+
+    test('a dinner split three ways today: the hero is ₹630 (spec §4.2)', () async {
+      addDinner(WorkedExample.today);
+      final CycleSummary result = await summary();
+      expect(result.pool, Money.fromMajor(14850));
+      expect(result.todayShare, Money.fromMajor(1650));
+      expect(result.spentToday, Money.fromMajor(1020));
+      expect(result.safeToday, Money.fromMajor(630));
+    });
+
+    test('₹600 paid back today: the hero is ₹696 (spec §4.2)', () async {
+      addDinner(WorkedExample.today);
+      addPayback(600, WorkedExample.today);
+      final CycleSummary result = await summary();
+      expect(result.pool, Money.fromMajor(15450));
+      expect(result.todayShare, Money.fromMajor(1716));
+      expect(result.safeToday, Money.fromMajor(696));
+    });
+
+    test('E174: split yesterday, the pool is as if unsplit; only your part is in the pace', () async {
+      ledger.entries.add(
+        Entry(id: 200, amount: Money.fromMajor(2400), kind: EntryKind.spent, categoryId: 1, date: yesterday, createdAt: DateTime(2026, 10, 25, 20)),
+      );
+      final CycleSummary unsplit = await summary();
+      ledger.entries.removeLast();
+      addDinner(yesterday);
+      final CycleSummary split = await summary();
+      ledger.entries.removeLast();
+      // why: ₹600 typed plus a ₹1,800 fix is the same pool with a pace ₹1,800 lower than unsplit (BR-7, BR-18).
+      ledger.entries.add(
+        Entry(id: 200, amount: Money.fromMajor(600), kind: EntryKind.spent, categoryId: 1, date: yesterday, createdAt: DateTime(2026, 10, 25, 20)),
+      );
+      addNotLogged(1800, yesterday);
+      final CycleSummary paceLess1800 = await summary();
+
+      expect(split.pool, unsplit.pool);
+      expect(split.forecast, paceLess1800.forecast);
+      expect(split.forecast, isNot(unsplit.forecast));
+      expect(split, paceLess1800);
+    });
+
+    test('E177: a payback dated today is in G with no split entry in this cycle', () async {
+      addPayback(600, WorkedExample.today);
+      expect((await summary()).pool, Money.fromMajor(17250));
+    });
+
+    test('paybacks dated before the cycle start or after today are not in G', () async {
+      addPayback(600, const CalendarDate(2026, 10, 3));
+      addPayback(600, const CalendarDate(2026, 10, 27));
+      expect((await summary()).pool, Money.fromMajor(16650));
+    });
+
+    test('a payback dated yesterday stays in the pool today', () async {
+      addPayback(600, yesterday);
+      expect((await summary()).pool, Money.fromMajor(17250));
+    });
+
+    test('a past week day rebuilt as it stood leaves out a payback dated after it', () async {
+      setToday(const CalendarDate(2026, 10, 27));
+      final List<WeekDay> before = (await summary()).week;
+      addPayback(800, const CalendarDate(2026, 10, 27));
+      final List<WeekDay> after = (await summary()).week;
+
+      expect(after.first, before.first);
+      expect(after.last.share - before.last.share, Money.fromMajor(100));
+    });
+
+    test('yesterday as it stood leaves out a payback dated today', () async {
+      final Option<YesterdaySaving> before = (await summary()).savedYesterday;
+      addPayback(600, WorkedExample.today);
+      expect((await summary()).savedYesterday, before);
     });
   });
 }

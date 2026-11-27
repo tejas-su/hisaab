@@ -6,8 +6,8 @@ import '../../../core/time/calendar_date.dart';
 import '../../../core/time/pay_switch.dart';
 import '../../../ledger/ledger.dart';
 
-/// An in-memory copy of the ledger, rules, skips and settings, on which the real recurring engine
-/// and `GetCycleSummary` run for days still to come (widget spec §5).
+/// An in-memory copy of the ledger, paybacks, rules, skips and settings, on which the real
+/// recurring engine and `GetCycleSummary` run for days still to come (widget spec §5).
 ///
 /// The engine's posts land here, never in the database. Nothing else writes: the widget's rows
 /// assume no new typed entries (FR-WG-5), so every write the app makes elsewhere is unsupported.
@@ -19,11 +19,14 @@ final class ProjectedBook {
     required this.settings,
     required this.firstLogged,
     this._savingBaseline,
+    List<PaidBack> paidBack = const <PaidBack>[],
   }) : _entries = <Entry>[...entries],
        _rules = <RecurringRule>[...rules],
-       _skips = <BillSkip>[...skips];
+       _skips = <BillSkip>[...skips],
+       _paidBack = List<PaidBack>.unmodifiable(paidBack);
 
   final List<Entry> _entries;
+  final List<PaidBack> _paidBack;
   final List<RecurringRule> _rules;
   final List<BillSkip> _skips;
 
@@ -217,7 +220,11 @@ final class _ProjectedLedger implements LedgerRepository {
   TaskEither<Failure, List<PaidBack>> paidBackBetween(
     CalendarDate from,
     CalendarDate to,
-  ) => throw _readOnly;
+  ) => TaskEither<Failure, List<PaidBack>>.right(
+    _book._paidBack
+        .where((PaidBack p) => !p.date.isBefore(from) && !p.date.isAfter(to))
+        .toList(),
+  );
 
   // why: the engine stops a saving at its target from these totals, so a projected day must see the
   // puts-in it has already posted (SPEC BR-23, D213).
