@@ -69,7 +69,7 @@ final class SharesRepositoryImpl implements SharesRepository {
   TaskEither<Failure, Payback> addPayback(int personId, Money amount, CalendarDate date) =>
       dbTask(() => _source.insertPayback(personId, amount.amountMinor, date.toIso(), _now)).map((int id) {
         _onChanged();
-        return Payback(id: id, personId: personId, amount: amount, date: DateTime(date.year, date.month, date.day));
+        return Payback(id: id, personId: personId, amount: amount, date: date);
       });
 
   @override

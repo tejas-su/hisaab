@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hisaab/core/money/money.dart';
+import 'package:hisaab/core/time/calendar_date.dart';
 import 'package:hisaab/ledger/ledger.dart';
 
 Money rs(int r) => Money.fromMajor(r);
@@ -10,12 +11,12 @@ ShareRecord rec(int entry, int personId, int r, int day, {String? note}) => Shar
   entryId: entry,
   personId: personId,
   amount: rs(r),
-  date: DateTime(2026, 10, day),
+  date: CalendarDate(2026, 10, day),
   categoryId: 1,
   note: note,
 );
 
-Payback back(int personId, int r) => Payback(id: 1, personId: personId, amount: rs(r), date: DateTime(2026, 10, 30));
+Payback back(int personId, int r) => Payback(id: 1, personId: personId, amount: rs(r), date: const CalendarDate(2026, 10, 30));
 
 void main() {
   final Person rahul = person(1, 'Rahul');
@@ -31,7 +32,7 @@ void main() {
     expect(b.owed, rs(500));
     expect(b.items.map((OwedItem i) => i.record.entryId), <int>[1, 2, 3]);
     expect(b.items.map((OwedItem i) => i.outstanding), <Money>[Money.zero, Money.zero, rs(500)]);
-    expect(b.since, DateTime(2026, 10, 26));
+    expect(b.since, const CalendarDate(2026, 10, 26));
   });
 
   test('same date orders by entry id', () {

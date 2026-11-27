@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../core/money/money.dart';
+import '../../../core/time/calendar_date.dart';
 
 /// Money a person gave back to the user (BR-25).
 final class Payback extends Equatable {
@@ -11,7 +12,7 @@ final class Payback extends Equatable {
 
   /// Always above zero.
   final Money amount;
-  final DateTime date;
+  final CalendarDate date;
 
   @override
   List<Object?> get props => <Object?>[id, personId, amount, date];

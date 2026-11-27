@@ -86,12 +86,7 @@ final class FakeSharesRepository implements SharesRepository {
 
   @override
   TaskEither<Failure, Payback> addPayback(int personId, Money amount, CalendarDate date) => _run(() {
-    final Payback payback = Payback(
-      id: _nextId++,
-      personId: personId,
-      amount: amount,
-      date: DateTime(date.year, date.month, date.day),
-    );
+    final Payback payback = Payback(id: _nextId++, personId: personId, amount: amount, date: date);
     paybackRows.add(payback);
     return payback;
   });

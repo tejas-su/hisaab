@@ -16,13 +16,13 @@ abstract final class SharesMapper {
   );
 
   /// Returns [Right] with the payback, or [Left] with `InvalidDataFailure` for a bad date.
-  static Either<Failure, Payback> payback(PaybackRow row) => _day(row.date).map(
-    (DateTime date) => Payback(id: row.id, personId: row.personId, amount: Money(row.amountMinor), date: date),
+  static Either<Failure, Payback> payback(PaybackRow row) => CalendarDate.parse(row.date).map(
+    (CalendarDate date) => Payback(id: row.id, personId: row.personId, amount: Money(row.amountMinor), date: date),
   );
 
   /// Returns [Right] with the record, or [Left] with `InvalidDataFailure` for a bad date.
-  static Either<Failure, ShareRecord> record(ShareRecordRow row) => _day(row.date).map(
-    (DateTime date) => ShareRecord(
+  static Either<Failure, ShareRecord> record(ShareRecordRow row) => CalendarDate.parse(row.date).map(
+    (CalendarDate date) => ShareRecord(
       entryId: row.entryId,
       personId: row.personId,
       amount: Money(row.amountMinor),
@@ -31,9 +31,6 @@ abstract final class SharesMapper {
       note: row.note,
     ),
   );
-
-  static Either<Failure, DateTime> _day(String iso) =>
-      CalendarDate.parse(iso).map((CalendarDate d) => DateTime(d.year, d.month, d.day));
 
   static Either<Failure, DateTime> _instant(String text) => Option<DateTime>.fromNullable(DateTime.tryParse(text))
       .toEither<Failure>(() => InvalidDataFailure('Bad last_used_at "$text"'));

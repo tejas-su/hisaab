@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../core/money/money.dart';
+import '../../../core/time/calendar_date.dart';
 import 'owed_item.dart';
 import 'person.dart';
 
@@ -17,7 +18,7 @@ final class PersonBalance extends Equatable {
   final List<OwedItem> items;
 
   /// The date of the oldest item still owed.
-  final DateTime since;
+  final CalendarDate since;
 
   @override
   List<Object?> get props => <Object?>[person, owed, items, since];

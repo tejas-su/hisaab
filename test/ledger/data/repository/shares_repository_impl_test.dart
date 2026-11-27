@@ -146,11 +146,31 @@ void main() {
           entryId: id,
           personId: asha.id,
           amount: const Money(12000),
-          date: DateTime(2026, 10, 20),
+          date: const CalendarDate(2026, 10, 20),
           categoryId: 1,
           note: 'Dinner',
         ),
       ]);
+    });
+  });
+
+  group('bad stored dates', () {
+    test('a share whose entry date is unreadable gives InvalidDataFailure', () async {
+      final int id = await entry(date: 'not-a-date');
+      final Person asha = await person('Asha');
+      _right(await repository.setShares(id, <EntryShare>[EntryShare(personId: asha.id, amount: const Money(100))]).run());
+      expect((await repository.shareRecords().run()).getLeft().toNullable(), isA<InvalidDataFailure>());
+    });
+
+    test('a payback with an unreadable date gives InvalidDataFailure', () async {
+      final Person asha = await person('Asha');
+      await database.db.insert(Tables.paybacks, <String, Object?>{
+        PaybackColumns.personId: asha.id,
+        PaybackColumns.amountMinor: 100,
+        PaybackColumns.date: '2026-13-45',
+        PaybackColumns.createdAt: '2026-10-26T10:30:00.000',
+      });
+      expect((await repository.paybacks().run()).getLeft().toNullable(), isA<InvalidDataFailure>());
     });
   });
 
@@ -163,7 +183,7 @@ void main() {
       );
       expect(added.personId, asha.id);
       expect(added.amount, const Money(5000));
-      expect(added.date, DateTime(2026, 10, 25));
+      expect(added.date, const CalendarDate(2026, 10, 25));
       expect(changes, 1);
       expect(_right(await repository.paybacks().run()), <Payback>[added]);
 
