@@ -4,6 +4,7 @@ import '../../../core/money/money.dart';
 import '../../../core/time/calendar_date.dart';
 import 'entry_draft.dart';
 import 'entry_kind.dart';
+import 'entry_share.dart';
 
 /// One saved money movement, typed by the user or posted by a recurring rule (SPEC §2).
 final class Entry extends Equatable {
@@ -18,9 +19,13 @@ final class Entry extends Equatable {
     this.recurringId,
     this.savingId,
     this.isNotLogged = false,
+    this.shares = const <EntryShare>[],
   });
 
   final int id;
+
+  /// Your part: what this entry costs you. For an entry split with others it is the amount paid less
+  /// [othersPart] (D227); the stored `amount_minor` is [paid].
   final Money amount;
   final EntryKind kind;
   final int categoryId;
@@ -42,9 +47,26 @@ final class Entry extends Equatable {
   /// every reader can tell a fix from spending without a category lookup.
   final bool isNotLogged;
 
-  /// The editable part of this entry, used to prefill the Add tray (SPEC FR-AD-8).
-  EntryDraft get draft => EntryDraft(amount: amount, kind: kind, categoryId: categoryId, date: date, note: note);
+  /// What others owe for this entry, one share per person; empty unless it was split (BR-25).
+  final List<EntryShare> shares;
+
+  /// The sum of [shares]: what the user paid for others.
+  Money get othersPart => shares.fold(Money(0, currency: amount.currency), (Money total, EntryShare s) => total + s.amount);
+
+  /// What the user paid out of pocket: [amount] plus [othersPart].
+  Money get paid => amount + othersPart;
+
+  /// Whether others owe part of this entry.
+  bool get isSplit => shares.isNotEmpty;
+
+  /// Whether this entry may be split with others (spec 4.1): spending the user typed, not posted by a
+  /// rule and not a *Not logged* fix.
+  bool get isSplittable => kind == EntryKind.spent && recurringId == null && !isNotLogged;
+
+  /// The editable part of this entry, used to prefill the Add tray (SPEC FR-AD-8). Its amount is
+  /// [paid], the figure the user typed.
+  EntryDraft get draft => EntryDraft(amount: paid, kind: kind, categoryId: categoryId, date: date, note: note);
 
   @override
-  List<Object?> get props => <Object?>[id, amount, kind, categoryId, date, createdAt, note, recurringId, savingId, isNotLogged];
+  List<Object?> get props => <Object?>[id, amount, kind, categoryId, date, createdAt, note, recurringId, savingId, isNotLogged, shares];
 }

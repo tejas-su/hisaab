@@ -17,10 +17,17 @@ abstract interface class EntriesLocalDataSource {
   /// Inserts [model] (with its id when set) and returns the row id.
   Future<int> insert(EntryModel model);
 
+  /// Inserts [model] and its [shares] in one transaction and returns the row id. [shares] are
+  /// `(personId, amountMinor)` pairs; the entry id is the inserted row's.
+  Future<int> insertWithShares(EntryModel model, List<({int personId, int amountMinor})> shares);
+
+  /// The `entry_shares` rows of [entryIds], read in one query; empty for no ids.
+  Future<List<({int entryId, int personId, int amountMinor})>> sharesFor(List<int> entryIds);
+
   /// Updates row [id] with [model]'s columns and returns the number of rows changed.
   Future<int> update(int id, EntryModel model);
 
-  /// Deletes row [id] and returns the number of rows removed.
+  /// Deletes row [id] and its shares in one transaction and returns the number of rows removed.
   Future<int> delete(int id);
 
   /// The earliest `created_at` of any row, or null when there are none.
@@ -86,11 +93,53 @@ final class SqfliteEntriesLocalDataSource implements EntriesLocalDataSource {
   );
 
   @override
-  Future<int> delete(int id) => _db.delete(
-    Tables.transactions,
-    where: '${TransactionColumns.id} = ?',
-    whereArgs: <Object?>[id],
-  );
+  Future<int> insertWithShares(EntryModel model, List<({int personId, int amountMinor})> shares) =>
+      _db.transaction((Transaction txn) async {
+        final int id = await txn.insert(Tables.transactions, model.toRow());
+        for (final ({int personId, int amountMinor}) share in shares) {
+          await txn.insert(Tables.entryShares, <String, Object?>{
+            EntryShareColumns.entryId: id,
+            EntryShareColumns.personId: share.personId,
+            EntryShareColumns.amountMinor: share.amountMinor,
+          });
+        }
+        return id;
+      });
+
+  @override
+  Future<List<({int entryId, int personId, int amountMinor})>> sharesFor(List<int> entryIds) async {
+    if (entryIds.isEmpty) {
+      return const <({int entryId, int personId, int amountMinor})>[];
+    }
+    final List<Map<String, Object?>> rows = await _db.query(
+      Tables.entryShares,
+      where: '${EntryShareColumns.entryId} IN (${List<String>.filled(entryIds.length, '?').join(', ')})',
+      whereArgs: entryIds,
+      orderBy: '${EntryShareColumns.entryId}, ${EntryShareColumns.personId}',
+    );
+    return <({int entryId, int personId, int amountMinor})>[
+      for (final Map<String, Object?> row in rows)
+        (
+          entryId: row.intAt(EntryShareColumns.entryId),
+          personId: row.intAt(EntryShareColumns.personId),
+          amountMinor: row.intAt(EntryShareColumns.amountMinor),
+        ),
+    ];
+  }
+
+  @override
+  Future<int> delete(int id) => _db.transaction((Transaction txn) async {
+        await txn.delete(
+          Tables.entryShares,
+          where: '${EntryShareColumns.entryId} = ?',
+          whereArgs: <Object?>[id],
+        );
+        return txn.delete(
+          Tables.transactions,
+          where: '${TransactionColumns.id} = ?',
+          whereArgs: <Object?>[id],
+        );
+      });
 
   @override
   Future<String?> firstCreatedAt() async {

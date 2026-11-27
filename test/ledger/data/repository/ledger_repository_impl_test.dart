@@ -9,6 +9,7 @@ import 'package:hisaab/ledger/data/repository/ledger_repository_impl.dart';
 import 'package:hisaab/ledger/domain/entities/entry.dart';
 import 'package:hisaab/ledger/domain/entities/entry_draft.dart';
 import 'package:hisaab/ledger/domain/entities/entry_kind.dart';
+import 'package:hisaab/ledger/domain/entities/entry_share.dart';
 import 'package:hisaab/ledger/domain/entities/saved_total.dart';
 import 'package:hisaab/ledger/domain/failures/ledger_failures.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -389,4 +390,52 @@ void main() {
     });
   });
 
+
+  group('LedgerRepositoryImpl shares (BR-25, D227)', () {
+    Future<List<Map<String, Object?>>> shareRows() => database.db.query(Tables.entryShares, orderBy: EntryShareColumns.personId);
+
+    Future<Entry> splitEntry() async {
+      final Entry entry = _right(await repository.add(_draft(rupees: 2400, note: 'Dinner')).run());
+      for (final int person in <int>[1, 2, 3]) {
+        await database.db.insert(Tables.entryShares, <String, Object?>{
+          EntryShareColumns.entryId: entry.id,
+          EntryShareColumns.personId: person,
+          EntryShareColumns.amountMinor: Money.fromMajor(600).amountMinor,
+        });
+      }
+      return _right(await repository.entriesBetween(_today, _today).run()).single;
+    }
+
+    test('entriesBetween returns the entry with its shares and your part', () async {
+      final Entry split = await splitEntry();
+      _right(await repository.add(_draft(rupees: 50, note: null)).run());
+      final List<Entry> read = _right(await repository.entriesBetween(_today, _today).run());
+      final Entry back = read.singleWhere((Entry e) => e.id == split.id);
+      expect(back.shares, <EntryShare>[for (final int p in <int>[1, 2, 3]) EntryShare(personId: p, amount: Money.fromMajor(600))]);
+      expect(back.amount, Money.fromMajor(600));
+      expect(back.paid, Money.fromMajor(2400));
+      expect(read.singleWhere((Entry e) => e.id != split.id).shares, isEmpty);
+    });
+
+    test('an empty range reads as no entries', () async {
+      expect(_right(await repository.entriesBetween(_today, _today).run()), isEmpty);
+    });
+
+    test('delete removes the shares and restore brings entry and shares back exactly', () async {
+      final Entry split = await splitEntry();
+      final Entry removed = _right(await repository.delete(split.id).run());
+      expect(await shareRows(), isEmpty);
+      expect(removed.shares, split.shares);
+      final Entry restored = _right(await repository.restore(removed).run());
+      expect(restored, split);
+      expect((await shareRows()).map((Map<String, Object?> r) => r[EntryShareColumns.amountMinor]), <Object?>[60000, 60000, 60000]);
+    });
+
+    test('replace leaves the shares untouched', () async {
+      final Entry split = await splitEntry();
+      final Entry edited = _right(await repository.replace(split.id, split.draft).run());
+      expect(edited.shares, split.shares);
+      expect(await shareRows(), hasLength(3));
+    });
+  });
 }

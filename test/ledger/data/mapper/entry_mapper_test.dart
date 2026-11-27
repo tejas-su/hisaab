@@ -5,6 +5,7 @@ import 'package:hisaab/ledger/data/mapper/entry_kind_mapper.dart';
 import 'package:hisaab/ledger/data/mapper/entry_mapper.dart';
 import 'package:hisaab/ledger/data/model/entry_model.dart';
 import 'package:hisaab/ledger/domain/entities/entry.dart';
+import 'package:hisaab/ledger/domain/entities/entry_share.dart';
 import 'package:hisaab/ledger/domain/entities/entry_kind.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -99,4 +100,66 @@ void main() {
     });
   });
 
+
+  group('EntryMapper with shares (BR-25, D227)', () {
+    final EntryModel paid = EntryModel(
+      id: 4,
+      amountMinor: Money.fromMajor(2400).amountMinor,
+      currency: 'INR',
+      kind: 'out',
+      categoryId: 1,
+      date: '2026-10-26',
+      createdAt: '2026-10-26T10:30:00.000',
+    );
+    final List<EntryShare> three = <EntryShare>[
+      for (final int person in <int>[1, 2, 3]) EntryShare(personId: person, amount: Money.fromMajor(600)),
+    ];
+
+    test('your part is the paid amount less the shares', () {
+      final Entry entry = EntryMapper.toEntity(paid, shares: three).getOrElse((Failure f) => fail(f.message));
+      expect(entry.amount, Money.fromMajor(600));
+      expect(entry.paid, Money.fromMajor(2400));
+      expect(entry.othersPart, Money.fromMajor(1800));
+      expect(entry.isSplit, isTrue);
+      expect(entry.shares, three);
+      expect(entry.draft.amount, Money.fromMajor(2400));
+    });
+
+    test('shares that cover the whole paid amount leave your part at zero', () {
+      final Entry entry = EntryMapper.toEntity(
+        paid,
+        shares: <EntryShare>[
+          EntryShare(personId: 1, amount: Money.fromMajor(1000)),
+          EntryShare(personId: 2, amount: Money.fromMajor(1400)),
+        ],
+      ).getOrElse((Failure f) => fail(f.message));
+      expect(entry.amount, Money.zero);
+    });
+
+    test('an entry without shares is not split and pays what it costs', () {
+      final Entry entry = EntryMapper.toEntity(paid).getOrElse((Failure f) => fail(f.message));
+      expect(entry.isSplit, isFalse);
+      expect(entry.amount, Money.fromMajor(2400));
+      expect(entry.paid, entry.amount);
+      expect(entry.othersPart, Money.zero);
+    });
+  });
+
+  group('Entry.isSplittable (spec 4.1)', () {
+    Entry entry({EntryKind kind = EntryKind.spent, int? recurringId, bool isNotLogged = false}) => Entry(
+          id: 1,
+          amount: const Money(100),
+          kind: kind,
+          categoryId: 1,
+          date: const CalendarDate(2026, 10, 26),
+          createdAt: DateTime(2026, 10, 26),
+          recurringId: recurringId,
+          isNotLogged: isNotLogged,
+        );
+
+    test('a typed spent entry is splittable', () => expect(entry().isSplittable, isTrue));
+    test('a rule-posted entry is not', () => expect(entry(recurringId: 2).isSplittable, isFalse));
+    test('a Not logged fix is not', () => expect(entry(isNotLogged: true).isSplittable, isFalse));
+    test('a got entry is not', () => expect(entry(kind: EntryKind.got).isSplittable, isFalse));
+  });
 }

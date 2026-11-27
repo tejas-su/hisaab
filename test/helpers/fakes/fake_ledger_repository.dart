@@ -6,6 +6,7 @@ import 'package:hisaab/core/time/calendar_date.dart';
 import 'package:hisaab/ledger/domain/entities/entry.dart';
 import 'package:hisaab/ledger/domain/entities/entry_draft.dart';
 import 'package:hisaab/ledger/domain/entities/entry_kind.dart';
+import 'package:hisaab/ledger/domain/entities/entry_share.dart';
 import 'package:hisaab/ledger/domain/entities/saved_total.dart';
 import 'package:hisaab/ledger/domain/entities/saving_totals.dart';
 import 'package:hisaab/ledger/domain/failures/ledger_failures.dart';
@@ -125,7 +126,7 @@ final class FakeLedgerRepository implements LedgerRepository {
     }
     return _run(() {
       saved.add(draft);
-      final Entry entry = _entryFrom(id, draft, recurringId: entries[index].recurringId, savingId: entries[index].savingId, createdAt: entries[index].createdAt);
+      final Entry entry = _entryFrom(id, draft, recurringId: entries[index].recurringId, savingId: entries[index].savingId, createdAt: entries[index].createdAt, shares: entries[index].shares);
       entries[index] = entry;
       _notify();
       return entry;
@@ -214,7 +215,7 @@ final class FakeLedgerRepository implements LedgerRepository {
   /// The created time stamped on new entries; the fake has no clock.
   static final DateTime addedAt = DateTime(2026, 10, 26, 10, 30);
 
-  static Entry _entryFrom(int id, EntryDraft draft, {int? recurringId, int? savingId, DateTime? createdAt}) => Entry(
+  static Entry _entryFrom(int id, EntryDraft draft, {int? recurringId, int? savingId, DateTime? createdAt, List<EntryShare> shares = const <EntryShare>[]}) => Entry(
         id: id,
         amount: draft.amount,
         kind: draft.kind,
@@ -225,5 +226,6 @@ final class FakeLedgerRepository implements LedgerRepository {
         recurringId: recurringId,
         savingId: savingId,
         isNotLogged: notLoggedCategoryIds.contains(draft.categoryId),
+        shares: shares,
       );
 }

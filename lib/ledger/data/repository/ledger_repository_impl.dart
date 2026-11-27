@@ -9,6 +9,7 @@ import '../../../core/time/calendar_date.dart';
 import '../../../core/time/clock.dart';
 import '../../domain/entities/entry.dart';
 import '../../domain/entities/entry_draft.dart';
+import '../../domain/entities/entry_share.dart';
 import '../../domain/entities/saved_total.dart';
 import '../../domain/entities/saving_totals.dart';
 import '../../domain/failures/ledger_failures.dart';
@@ -32,8 +33,12 @@ final class LedgerRepositoryImpl implements LedgerRepository {
   TaskEither<Failure, List<Entry>> entriesBetween(
     CalendarDate from,
     CalendarDate to,
-  ) => dbTask(() => _entries.between(from.toIso(), to.toIso())).chainEither(
-    (List<EntryModel> models) => models.traverseEither(EntryMapper.toEntity),
+  ) => dbTask(() async {
+    final List<EntryModel> models = await _entries.between(from.toIso(), to.toIso());
+    return (models, await _sharesByEntry(models.map((EntryModel m) => m.id).nonNulls.toList()));
+  }).chainEither(
+    ((List<EntryModel>, Map<int, List<EntryShare>>) read) =>
+        read.$1.traverseEither((EntryModel m) => EntryMapper.toEntity(m, shares: read.$2[m.id] ?? const <EntryShare>[])),
   );
 
   @override
@@ -95,7 +100,7 @@ final class LedgerRepositoryImpl implements LedgerRepository {
 
   @override
   TaskEither<Failure, Entry> restore(Entry entry) => dbTask(
-    () => _entries.insert(
+    () => _entries.insertWithShares(
       EntryMapper.toModel(
         entry.draft,
         createdAt: entry.createdAt,
@@ -103,6 +108,9 @@ final class LedgerRepositoryImpl implements LedgerRepository {
         recurringId: entry.recurringId,
         savingId: entry.savingId,
       ),
+      <({int personId, int amountMinor})>[
+        for (final EntryShare share in entry.shares) (personId: share.personId, amountMinor: share.amount.amountMinor),
+      ],
     ),
   ).flatMap(_found).map(_notify);
 
@@ -165,15 +173,28 @@ final class LedgerRepositoryImpl implements LedgerRepository {
             () => InvalidDataFailure('Bad created_at "$createdAt"'),
           );
 
-  TaskEither<Failure, EntryModel> _existing(int id) =>
-      dbTask(() => _entries.byId(id)).chainEither(
-        (EntryModel? model) =>
-            Option<EntryModel>.fromNullable(model)
+  /// The shares of [entryIds], grouped by entry, from one query.
+  Future<Map<int, List<EntryShare>>> _sharesByEntry(List<int> entryIds) async {
+    final Map<int, List<EntryShare>> byEntry = <int, List<EntryShare>>{};
+    for (final ({int entryId, int personId, int amountMinor}) row in await _entries.sharesFor(entryIds)) {
+      byEntry.putIfAbsent(row.entryId, () => <EntryShare>[]).add(EntryShare(personId: row.personId, amount: Money(row.amountMinor)));
+    }
+    return byEntry;
+  }
+
+  TaskEither<Failure, (EntryModel, List<EntryShare>)> _existing(int id) =>
+      dbTask(() async {
+        final EntryModel? model = await _entries.byId(id);
+        return (model, model == null ? const <EntryShare>[] : (await _sharesByEntry(<int>[id]))[id] ?? const <EntryShare>[]);
+      }).chainEither(
+        ((EntryModel?, List<EntryShare>) read) =>
+            Option<EntryModel>.fromNullable(read.$1)
+                .map((EntryModel model) => (model, read.$2))
                 .toEither<Failure>(() => EntryNotFoundFailure('No entry $id')),
       );
 
   TaskEither<Failure, Entry> _found(int id) =>
-      _existing(id).chainEither(EntryMapper.toEntity);
+      _existing(id).chainEither(((EntryModel, List<EntryShare>) read) => EntryMapper.toEntity(read.$1, shares: read.$2));
 
   Entry _notify(Entry entry) {
     _changes.add(null);

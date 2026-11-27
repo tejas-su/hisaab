@@ -24,6 +24,7 @@ export 'domain/entities/due_soon_bill.dart';
 export 'domain/entities/entry.dart';
 export 'domain/entities/entry_draft.dart';
 export 'domain/entities/entry_kind.dart';
+export 'domain/entities/entry_share.dart';
 export 'domain/entities/fix_outcome.dart';
 export 'domain/entities/fix_preview.dart';
 export 'domain/fix_my_number.dart';
