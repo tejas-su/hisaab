@@ -118,6 +118,9 @@ class EntryRow extends StatelessWidget {
     if (entry.isNotLogged) {
       return _notLoggedSemantics(context, strings, row);
     }
+    if (entry.isSplit) {
+      return _splitSemantics(context, strings, row);
+    }
     if (!_isUsed) {
       return row;
     }
@@ -139,6 +142,19 @@ class EntryRow extends StatelessWidget {
     );
   }
 
+  // why: a split row shows only your part, which may be ₹0, so it is read with what was paid and for how many (E182).
+  Widget _splitSemantics(BuildContext context, AppLocalizations strings, Widget row) => Semantics(
+        label: strings.spokenPair(_splitSpoken(context, strings), strings.spokenAmount(context.money.digits(entry.amount))),
+        excludeSemantics: true,
+        child: row,
+      );
+
+  String _splitSpoken(BuildContext context, AppLocalizations strings) =>
+      strings.paidSplitDetailSpoken(_splitName(strings), strings.spokenAmount(context.money.digits(entry.paid)), entry.shares.length);
+
+  // why: the note names the entry when it has one; the category otherwise.
+  String _splitName(AppLocalizations strings) => entry.note ?? category?.labelIn(strings) ?? strings.categoryName('other');
+
   String get _direction => entry.kind == EntryKind.got ? 'got' : 'spent';
 
   Widget _row(BuildContext context, AppLocalizations strings) {
@@ -155,7 +171,9 @@ class EntryRow extends StatelessWidget {
       EntryKind.saved => strings.entrySaved,
       EntryKind.used => strings.entryUsed,
       EntryKind.cardPaid => strings.entryCardPaid,
-      EntryKind.spent || EntryKind.got => entry.note ?? _billTag(strings),
+      EntryKind.spent || EntryKind.got => entry.isSplit
+          ? strings.paidSplitDetail(_splitName(strings), context.money.format(entry.paid), entry.shares.length)
+          : entry.note ?? _billTag(strings),
     };
     final String amount = context.money.format(entry.amount);
     final Category? kind = category;

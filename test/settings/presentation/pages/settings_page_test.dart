@@ -54,6 +54,29 @@ void main() {
       expect(opened, 1);
     });
 
+    testWidgets('shows the Paid for others row the route gives under Money (FR-PO-5)', (WidgetTester tester) async {
+      await pumpApp(
+        tester,
+        SettingsPage(
+          incomeBloc: incomeBloc,
+          onOpenIncome: (Income _) {},
+          onOpenBills: () {},
+          onOpenSavings: () {},
+          themeBloc: themeBloc,
+          paidForOthers: const Text('paid-for-others-slot'),
+        ),
+      );
+
+      expect(find.text('paid-for-others-slot'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('paid-for-others-slot')).dy, greaterThan(tester.getTopLeft(find.text('Savings')).dy));
+      expect(tester.getTopLeft(find.text('paid-for-others-slot')).dy, lessThan(tester.getTopLeft(find.text('Look')).dy));
+    });
+
+    testWidgets('leaves the Paid for others row out when the route gives none', (WidgetTester tester) async {
+      await pumpApp(tester, page());
+      expect(find.text('Paid for others'), findsNothing);
+    });
+
     testWidgets('shows Your hisaab under Look when the route gives it (FR-SE-4, D139)', (WidgetTester tester) async {
       await pumpApp(
         tester,

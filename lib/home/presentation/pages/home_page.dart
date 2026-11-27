@@ -16,6 +16,7 @@ import '../../../ledger/presentation/rule_words.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
+import '../widgets/coming_back_gate.dart';
 import '../widgets/due_soon_row.dart';
 import '../widgets/fix_foot_row.dart';
 import '../widgets/waiting_bill_row.dart';
@@ -50,6 +51,7 @@ class HomePage extends StatelessWidget {
     this.onFixMyNumber,
     this.installLineSlot,
     this.reachedLineSlot,
+    this.comingBackSlot,
   });
 
   final ValueChanged<EntryKind> onAdd;
@@ -77,6 +79,10 @@ class HomePage extends StatelessWidget {
   /// Builds the nudge slot's reached item, "Insurance reached ₹12,000." (FR-HO-3, BR-23); none when
   /// null. It sits above the install line, which yields to it.
   final WidgetBuilder? reachedLineSlot;
+
+  /// Builds the nudge slot's lowest item, "₹3,300 to come back from 3 people" (FR-PO-4); none when
+  /// null. It is only built when nothing above it holds the slot (D232).
+  final WidgetBuilder? comingBackSlot;
 
   @override
   // why: the dock or the Add key sits right below Home, and its own top padding is the gap.
@@ -172,6 +178,7 @@ class HomePage extends StatelessWidget {
         if (reachedLineSlot case final WidgetBuilder reached) reached(context),
         if (installLineSlot case final WidgetBuilder install) install(context),
         if (missedLogSlot case final WidgetBuilder slot) slot(context),
+        if (comingBackSlot case final WidgetBuilder slot) ComingBackGate(builder: slot),
       ],
       (DueSoonBill bill) => <Widget>[
         const SizedBox(height: HisaabSpacing.m),

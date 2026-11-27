@@ -4471,6 +4471,12 @@ abstract class AppLocalizations {
   /// **'Nothing to come back'**
   String get nothingToComeBack;
 
+  /// TalkBack hint on the Home coming-back line (FR-PO-4)
+  ///
+  /// In en, this message translates to:
+  /// **'Opens Coming back.'**
+  String get comingBackOpensHint;
+
   /// Screen-reader label of a struck-through line on the person slip: that entry's share is paid back; amount is spoken, e.g. 600 rupees (FR-PO-6)
   ///
   /// In en, this message translates to:

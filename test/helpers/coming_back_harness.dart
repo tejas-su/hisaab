@@ -28,6 +28,23 @@ final class ComingBackHarness {
   /// The seed categories by id.
   static final Map<int, Category> categories = <int, Category>{for (final Category c in seedCategories) c.id: c};
 
+  /// Builds a bloc and loads it, without pumping anything.
+  Future<ComingBackBloc> loaded(WidgetTester tester) async {
+    final ComingBackBloc bloc = await tester.buildBloc(_bloc);
+    addTearDown(() => tester.runAsync(bloc.close));
+    return bloc;
+  }
+
+  ComingBackBloc _bloc() => ComingBackBloc(
+    get: GetComingBack(shares: shares),
+    giveBack: GiveBack(shares: shares, clock: FakeClock(DateTime(2026, 10, 31, 18, 15))),
+    undoGiveBack: UndoGiveBack(shares: shares),
+    writeOff: WriteOff(shares: shares),
+    undoWriteOff: UndoWriteOff(shares: shares),
+    ledger: ledger,
+    haptics: haptics,
+  )..add(const ComingBackLoadRequested());
+
   /// Builds a loaded bloc and pumps the page in a window of [size] at [textScale], with any
   /// [features] (a tabletop fold).
   Future<ComingBackBloc> pump(
@@ -36,18 +53,7 @@ final class ComingBackHarness {
     double textScale = 1,
     List<DisplayFeature> features = const <DisplayFeature>[],
   }) async {
-    final ComingBackBloc bloc = await tester.buildBloc(
-      () => ComingBackBloc(
-        get: GetComingBack(shares: shares),
-        giveBack: GiveBack(shares: shares, clock: FakeClock(DateTime(2026, 10, 31, 18, 15))),
-        undoGiveBack: UndoGiveBack(shares: shares),
-        writeOff: WriteOff(shares: shares),
-        undoWriteOff: UndoWriteOff(shares: shares),
-        ledger: ledger,
-        haptics: haptics,
-      )..add(const ComingBackLoadRequested()),
-    );
-    addTearDown(() => tester.runAsync(bloc.close));
+    final ComingBackBloc bloc = await loaded(tester);
     await pumpApp(
       tester,
       BlocProvider<ComingBackBloc>.value(

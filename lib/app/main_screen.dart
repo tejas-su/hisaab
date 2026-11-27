@@ -36,6 +36,7 @@ class MainScreen extends StatefulWidget {
     this.onFixMyNumber,
     this.installLineSlot,
     this.reachedLineSlot,
+    this.comingBackSlot,
     this.onOpenStory,
     this.onAfford,
     this.wrapSpends,
@@ -74,6 +75,9 @@ class MainScreen extends StatefulWidget {
 
   /// Builds the reached line in Home's nudge slot (FR-HO-3, BR-23); none when null.
   final WidgetBuilder? reachedLineSlot;
+
+  /// Builds Home's coming-back line, the nudge slot's lowest item (FR-PO-4).
+  final WidgetBuilder? comingBackSlot;
 
   /// Opens the month story of the cycle so many cycles back (SPEC FR-SP-7); none hides its way in.
   final ValueChanged<int>? onOpenStory;
@@ -145,6 +149,7 @@ class _MainScreenState extends State<MainScreen> {
                 onFixMyNumber: widget.onFixMyNumber,
                 installLineSlot: widget.installLineSlot,
                 reachedLineSlot: widget.reachedLineSlot,
+                comingBackSlot: widget.comingBackSlot,
               ),
             ),
             // why: beside Home both pages are on screen, and one notice is enough; it shows over Home.

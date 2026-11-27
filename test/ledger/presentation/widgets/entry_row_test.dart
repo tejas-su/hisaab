@@ -1,3 +1,4 @@
+import 'package:hisaab/core/time/calendar_date.dart';
 import 'package:hisaab/ledger/ledger.dart';
 import 'package:hisaab/core/money/money.dart';
 import 'package:hisaab/core/design/app_icon.dart';
@@ -214,6 +215,62 @@ void main() {
       await tester.fling(find.byType(EntryRow), const Offset(-500, 0), 1000);
       await tester.pumpAndSettle();
       expect(calls, <String>['delete']);
+      handle.dispose();
+    });
+  });
+
+  group('EntryRow split (FR-PO, E182)', () {
+    final Entry dinner = Entry(
+      id: 9,
+      amount: Money.fromMajor(0),
+      kind: EntryKind.spent,
+      categoryId: seedCategories.first.id,
+      date: const CalendarDate(2026, 10, 26),
+      createdAt: DateTime(2026, 10, 26, 20),
+      shares: <EntryShare>[EntryShare(personId: 1, amount: Money.fromMajor(600))],
+    );
+
+    testWidgets('your part of ₹0 shows ₹0 and "Food · ₹600 paid · split with 1"', (WidgetTester tester) async {
+      await pumpApp(
+        tester,
+        Scaffold(body: EntryRow(entry: dinner, category: seedCategories.first, onEdit: () {}, onDelete: () {}, onThresholdReached: () {})),
+      );
+      expect(find.text('₹0'), findsOneWidget);
+      expect(find.text('Food · ₹600 paid · split with 1'), findsOneWidget);
+    });
+
+    testWidgets('a note names the second line instead of the category', (WidgetTester tester) async {
+      await pumpApp(
+        tester,
+        Scaffold(
+          body: EntryRow(
+            entry: Entry(
+              id: 9,
+              amount: Money.fromMajor(600),
+              kind: EntryKind.spent,
+              categoryId: seedCategories.first.id,
+              date: const CalendarDate(2026, 10, 26),
+              createdAt: DateTime(2026, 10, 26, 20),
+              note: 'Dinner',
+              shares: <EntryShare>[EntryShare(personId: 1, amount: Money.fromMajor(600)), EntryShare(personId: 2, amount: Money.fromMajor(600))],
+            ),
+            category: seedCategories.first,
+            onEdit: () {},
+            onDelete: () {},
+            onThresholdReached: () {},
+          ),
+        ),
+      );
+      expect(find.text('Dinner · ₹1,800 paid · split with 2'), findsOneWidget);
+    });
+
+    testWidgets('a screen reader hears what was paid and your part', (WidgetTester tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await pumpApp(
+        tester,
+        Scaffold(body: EntryRow(entry: dinner, category: seedCategories.first, onEdit: () {}, onDelete: () {}, onThresholdReached: () {})),
+      );
+      expect(find.bySemanticsLabel(RegExp(r'600 rupees paid.*split with 1.*0 rupees')), findsOneWidget);
       handle.dispose();
     });
   });

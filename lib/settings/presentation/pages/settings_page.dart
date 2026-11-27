@@ -32,6 +32,7 @@ class SettingsPage extends StatelessWidget {
     this.nudge,
     this.yourHisaab,
     this.onFixMyNumber,
+    this.paidForOthers,
     this.wrapContent,
   });
 
@@ -67,6 +68,10 @@ class SettingsPage extends StatelessWidget {
   /// Opens *Fix my number* over Settings from the last row of *Money* (FR-SE-1); none leaves the row
   /// out. The row also stays hidden until an income is set up.
   final VoidCallback? onFixMyNumber;
+
+  /// The *Paid for others* row under *Fix my number* (FR-PO-5, D232), built by the route with its
+  /// bloc; none leaves the row out. It brings its own divider.
+  final Widget? paidForOthers;
 
   /// Wraps the page's content inside its snackbar host, so a listener the route adds can show a
   /// snackbar here, such as the Undo of a fix made from this page (FR-FX-5 AC-5).
@@ -120,6 +125,7 @@ class SettingsPage extends StatelessWidget {
                   ),
                   if (onFixMyNumber case final VoidCallback fix)
                     BlocProvider<IncomeBloc>.value(value: incomeBloc, child: FixSettingsRow(onOpen: fix)),
+                  if (paidForOthers case final Widget row) row,
                 ],
               ),
             ),

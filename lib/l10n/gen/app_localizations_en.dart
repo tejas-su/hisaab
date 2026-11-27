@@ -3320,6 +3320,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nothingToComeBack => 'Nothing to come back';
 
   @override
+  String get comingBackOpensHint => 'Opens Coming back.';
+
+  @override
   String owedLineClearedSpoken(String item, String amount) {
     return '$item, $amount, paid back';
   }
