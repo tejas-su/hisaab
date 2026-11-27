@@ -53,6 +53,12 @@ import '../domain/usecase/rename_category.dart';
 import '../domain/usecase/restore_entry.dart';
 import '../domain/usecase/save_entry.dart';
 import '../domain/usecase/set_category_hidden.dart';
+import '../domain/usecase/get_coming_back.dart';
+import '../domain/usecase/give_back.dart';
+import '../domain/usecase/split_entry.dart';
+import '../domain/usecase/undo_give_back.dart';
+import '../domain/usecase/undo_write_off.dart';
+import '../domain/usecase/write_off.dart';
 
 /// Registers the ledger's repositories and use cases; needs the core services registered first.
 void registerLedgerServices(GetIt getIt) {
@@ -93,8 +99,14 @@ void registerLedgerServices(GetIt getIt) {
       ),
     )
     ..registerSingleton<SaveEntry>(
-      SaveEntry(ledger: ledger, recurring: recurring, clock: clock),
+      SaveEntry(ledger: ledger, recurring: recurring, shares: getIt<SharesRepository>(), clock: clock),
     )
+    ..registerSingleton<SplitEntry>(SplitEntry(shares: getIt<SharesRepository>()))
+    ..registerSingleton<GetComingBack>(GetComingBack(shares: getIt<SharesRepository>()))
+    ..registerSingleton<GiveBack>(GiveBack(shares: getIt<SharesRepository>(), clock: clock))
+    ..registerSingleton<UndoGiveBack>(UndoGiveBack(shares: getIt<SharesRepository>()))
+    ..registerSingleton<WriteOff>(WriteOff(shares: getIt<SharesRepository>()))
+    ..registerSingleton<UndoWriteOff>(UndoWriteOff(shares: getIt<SharesRepository>()))
     ..registerSingleton<DeleteEntry>(DeleteEntry(ledger: ledger))
     ..registerSingleton<RestoreEntry>(RestoreEntry(ledger: ledger))
     ..registerSingleton<PostDueRecurring>(

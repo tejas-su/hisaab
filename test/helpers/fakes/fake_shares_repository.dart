@@ -2,17 +2,27 @@ import 'package:fpdart/fpdart.dart';
 import 'package:hisaab/core/errors/failure.dart';
 import 'package:hisaab/core/money/money.dart';
 import 'package:hisaab/core/time/calendar_date.dart';
+import 'package:hisaab/ledger/domain/entities/entry.dart';
 import 'package:hisaab/ledger/domain/entities/entry_share.dart';
+import 'package:hisaab/ledger/domain/entities/paid_back.dart';
 import 'package:hisaab/ledger/domain/entities/payback.dart';
 import 'package:hisaab/ledger/domain/entities/person.dart';
 import 'package:hisaab/ledger/domain/entities/share_record.dart';
 import 'package:hisaab/ledger/domain/failures/ledger_failures.dart';
 import 'package:hisaab/ledger/domain/repository/shares_repository.dart';
 
+import 'fake_ledger_repository.dart';
+
 /// An in-memory [SharesRepository]; set [failure] to make every call fail with it.
+///
+/// Writes change [records] and [paybackRows]. Given a [ledger], they also change what it reads, as the
+/// shared tables do: shares land on its entries and paybacks in its [FakeLedgerRepository.paidBack].
 final class FakeSharesRepository implements SharesRepository {
-  FakeSharesRepository({List<Person> people = const <Person>[], this.now})
+  FakeSharesRepository({List<Person> people = const <Person>[], this.now, this.ledger})
     : stored = <Person>[...people];
+
+  /// The ledger whose entries and paybacks mirror this repository's writes; none when null.
+  final FakeLedgerRepository? ledger;
 
   /// The people, as stored (most recently used last; [people] sorts them).
   final List<Person> stored;
@@ -75,6 +85,12 @@ final class FakeSharesRepository implements SharesRepository {
   @override
   TaskEither<Failure, Unit> setShares(int entryId, List<EntryShare> shares) => _run(() {
     setSharesCalls.add((entryId, shares));
+    final ShareRecord? facts = _factsOf(entryId);
+    records.removeWhere((ShareRecord r) => r.entryId == entryId);
+    if (facts != null) {
+      records.addAll(shares.map((EntryShare s) => _record(facts, s.personId, s.amount)));
+    }
+    _mirrorShares(entryId);
     return unit;
   });
 
@@ -88,19 +104,79 @@ final class FakeSharesRepository implements SharesRepository {
   TaskEither<Failure, Payback> addPayback(int personId, Money amount, CalendarDate date) => _run(() {
     final Payback payback = Payback(id: _nextId++, personId: personId, amount: amount, date: date);
     paybackRows.add(payback);
+    ledger?.paidBack.add(PaidBack(date: date, amount: amount));
     return payback;
   });
 
   @override
   TaskEither<Failure, Unit> deletePayback(int id) => _run(() {
     deletedPaybacks.add(id);
+    final Payback? gone = paybackRows.where((Payback p) => p.id == id).firstOrNull;
     paybackRows.removeWhere((Payback p) => p.id == id);
+    if (gone != null) {
+      ledger?.paidBack.remove(PaidBack(date: gone.date, amount: gone.amount));
+    }
     return unit;
   });
 
   @override
   TaskEither<Failure, Unit> setShareAmounts(List<({int entryId, int personId, Money amount})> changes) => _run(() {
     setShareAmountsCalls.add(changes);
+    for (final ({int entryId, int personId, Money amount}) change in changes) {
+      _setShareAmount(change.entryId, change.personId, change.amount);
+    }
     return unit;
   });
+
+  void _setShareAmount(int entryId, int personId, Money amount) {
+    final ShareRecord? facts = _factsOf(entryId);
+    final int index = records.indexWhere((ShareRecord r) => r.entryId == entryId && r.personId == personId);
+    if (amount.isZero) {
+      records.removeWhere((ShareRecord r) => r.entryId == entryId && r.personId == personId);
+    } else if (index >= 0) {
+      records[index] = _record(records[index], personId, amount);
+    } else if (facts != null) {
+      records.add(_record(facts, personId, amount));
+    }
+    _mirrorShares(entryId);
+  }
+
+  /// The entry facts a new record of [entryId] carries: from the linked ledger, else another record.
+  ShareRecord? _factsOf(int entryId) {
+    final Entry? entry = ledger?.entries.where((Entry e) => e.id == entryId).firstOrNull;
+    if (entry != null) {
+      return ShareRecord(
+        entryId: entryId,
+        personId: 0,
+        amount: Money.zero,
+        date: entry.date,
+        categoryId: entry.categoryId,
+        note: entry.note,
+      );
+    }
+    return records.where((ShareRecord r) => r.entryId == entryId).firstOrNull;
+  }
+
+  static ShareRecord _record(ShareRecord facts, int personId, Money amount) => ShareRecord(
+    entryId: facts.entryId,
+    personId: personId,
+    amount: amount,
+    date: facts.date,
+    categoryId: facts.categoryId,
+    note: facts.note,
+  );
+
+  void _mirrorShares(int entryId) {
+    final List<Entry>? entries = ledger?.entries;
+    final int index = entries?.indexWhere((Entry e) => e.id == entryId) ?? -1;
+    if (entries == null || index < 0) {
+      return;
+    }
+    entries[index] = entries[index].withShares(
+      records
+          .where((ShareRecord r) => r.entryId == entryId)
+          .map((ShareRecord r) => EntryShare(personId: r.personId, amount: r.amount))
+          .toList(),
+    );
+  }
 }

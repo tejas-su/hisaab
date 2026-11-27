@@ -73,3 +73,15 @@ final class UsedTooMuchFailure extends Failure {
 final class InvalidNameFailure extends Failure {
   const InvalidNameFailure(super.message);
 }
+
+/// A split asked of an entry that can't be split: not *Spent*, posted by a bill, or a *Not logged*
+/// fix (SPEC BR-25, spec 4.1).
+final class NotSplittableFailure extends Failure {
+  const NotSplittableFailure() : super('Only typed spending can be split');
+}
+
+/// Shares that break the split rules: more than 9 people, a share under ₹1, or shares adding up to
+/// more than was paid (SPEC BR-25, spec 4.1).
+final class InvalidSplitFailure extends Failure {
+  const InvalidSplitFailure(super.message);
+}

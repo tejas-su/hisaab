@@ -8,6 +8,7 @@ import 'package:fpdart/fpdart.dart';
 import '../../../helpers/fakes/fake_clock.dart';
 import '../../../helpers/fakes/fake_ledger_repository.dart';
 import '../../../helpers/fakes/fake_recurring_repository.dart';
+import '../../../helpers/fakes/fake_shares_repository.dart';
 import '../../../helpers/fixtures/ledger/categories.dart';
 import '../../../helpers/fixtures/ledger/worked_example.dart';
 
@@ -22,12 +23,14 @@ EntryDraft _draft({int rupees = 250, String? note}) => EntryDraft(
 void main() {
   late FakeLedgerRepository ledger;
   late FakeRecurringRepository recurring;
+  late FakeSharesRepository shares;
   late SaveEntry saveEntry;
 
   setUp(() {
     ledger = FakeLedgerRepository(WorkedExample.entries);
     recurring = FakeRecurringRepository(WorkedExample.rules);
-    saveEntry = SaveEntry(ledger: ledger, recurring: recurring, clock: FakeClock(WorkedExample.now));
+    shares = FakeSharesRepository(ledger: ledger);
+    saveEntry = SaveEntry(ledger: ledger, recurring: recurring, shares: shares, clock: FakeClock(WorkedExample.now));
   });
 
   tearDown(() => ledger.dispose());
@@ -118,6 +121,89 @@ void main() {
       recurring.failure = DatabaseFailure('locked');
       final Either<Failure, Entry> result = await saveEntry(SaveEntryParams(edit(oct20), replacing: const Option<int>.of(20))).run();
       expect(result.map((Entry e) => e.amount), Either<Failure, Money>.right(Money.fromMajor(1500)));
+    });
+  });
+
+  group('SaveEntry, editing a split entry (spec §4.4)', () {
+    const int dinnerId = 500;
+    final List<EntryShare> threeAt600 = <EntryShare>[
+      for (final int person in <int>[1, 2, 3]) EntryShare(personId: person, amount: Money.fromMajor(600)),
+    ];
+    EntryDraft edit({int rupees = 2400, EntryKind kind = EntryKind.spent}) =>
+        EntryDraft(amount: Money.fromMajor(rupees), kind: kind, categoryId: 1, date: WorkedExample.today);
+    Future<Entry> save(EntryDraft draft, {int id = dinnerId}) async =>
+        (await saveEntry(SaveEntryParams(draft, replacing: Option<int>.of(id))).run()).getOrElse((Failure f) => fail(f.message));
+    Entry stored() => ledger.entries.firstWhere((Entry e) => e.id == dinnerId);
+
+    setUp(() {
+      ledger.entries.add(
+        Entry(
+          id: dinnerId,
+          amount: Money.fromMajor(2400),
+          kind: EntryKind.spent,
+          categoryId: 1,
+          date: WorkedExample.today,
+          createdAt: WorkedExample.now,
+        ).withShares(threeAt600),
+      );
+    });
+
+    test('E172: ₹2,400 edited to ₹1,000 re-splits evenly, 250 × 3 and ₹250 for you', () async {
+      final Entry saved = await save(edit(rupees: 1000));
+      final List<EntryShare> threeAt250 = <EntryShare>[
+        for (final int person in <int>[1, 2, 3]) EntryShare(personId: person, amount: Money.fromMajor(250)),
+      ];
+      expect(shares.setSharesCalls.single.$1, dinnerId);
+      expect(shares.setSharesCalls.single.$2, threeAt250);
+      expect(saved.amount, Money.fromMajor(250));
+      expect(saved.shares, threeAt250);
+      expect(stored(), saved);
+    });
+
+    test('a new amount that still covers the shares keeps them (₹2,000: you ₹200)', () async {
+      final Entry saved = await save(edit(rupees: 2000));
+      expect(shares.setSharesCalls, isEmpty);
+      expect(saved.amount, Money.fromMajor(200));
+      expect(saved.shares, threeAt600);
+    });
+
+    test('a new amount equal to the shares keeps them, your part ₹0', () async {
+      final Entry saved = await save(edit(rupees: 1800));
+      expect(shares.setSharesCalls, isEmpty);
+      expect(saved.amount, Money.zero);
+      expect(saved.shares, threeAt600);
+    });
+
+    test('E173: a kind other than Spent clears the shares and the entry is wholly yours', () async {
+      final Entry saved = await save(edit(kind: EntryKind.got));
+      expect(shares.setSharesCalls, <(int, List<EntryShare>)>[(dinnerId, const <EntryShare>[])]);
+      expect(saved.amount, Money.fromMajor(2400));
+      expect(saved.shares, const <EntryShare>[]);
+      expect(stored(), saved);
+    });
+
+    test('an amount too small to give anyone ₹1 clears the split (₹3 among 4 heads)', () async {
+      final Entry saved = await save(edit(rupees: 3));
+      expect(shares.setSharesCalls, <(int, List<EntryShare>)>[(dinnerId, const <EntryShare>[])]);
+      expect(saved.amount, Money.fromMajor(3));
+      expect(saved.shares, const <EntryShare>[]);
+    });
+
+    test('an entry that was never split writes no shares', () async {
+      await save(_draft(rupees: 75), id: 4);
+      expect(shares.setSharesCalls, isEmpty);
+    });
+
+    test('a new entry writes no shares', () async {
+      await saveEntry(SaveEntryParams(_draft())).run();
+      expect(shares.setSharesCalls, isEmpty);
+    });
+
+    test('a failed share write is reported', () async {
+      shares.failure = DatabaseFailure('locked');
+      final Either<Failure, Entry> result =
+          await saveEntry(SaveEntryParams(edit(rupees: 1000), replacing: const Option<int>.of(dinnerId))).run();
+      expect(result.getLeft().toNullable(), isA<DatabaseFailure>());
     });
   });
 }

@@ -28,6 +28,7 @@ import 'fakes/fake_nudge_state_repository.dart';
 import 'fakes/fake_nudges.dart';
 import 'fakes/fake_ledger_repository.dart';
 import 'fakes/fake_recurring_repository.dart';
+import 'fakes/fake_shares_repository.dart';
 import 'fakes/fake_shortcuts_platform.dart';
 import 'fakes/fake_suggestion_state_repository.dart';
 import 'fixtures/ask_ai/prompt_input.dart';
@@ -43,6 +44,9 @@ final class FakeServices {
   final FakeAppPreferencesRepository preferences;
   final FakeLedgerRepository ledger;
   final FakeRecurringRepository recurring;
+
+  /// People, shares and paybacks; its writes reach [ledger].
+  late final FakeSharesRepository shares = FakeSharesRepository(ledger: ledger);
   final FakeCategoryRepository categories = FakeCategoryRepository();
   final FakeBudgetSettingsRepository settings = FakeBudgetSettingsRepository();
   final FakeHaptics haptics = FakeHaptics();
@@ -165,7 +169,14 @@ final class FakeServices {
     ..registerSingleton<RecurringRepository>(recurring)
     ..registerSingleton<CategoryRepository>(categories)
     ..registerSingleton<BudgetSettingsRepository>(settings)
-    ..registerSingleton<SaveEntry>(SaveEntry(ledger: ledger, recurring: recurring, clock: clock))
+    ..registerSingleton<SharesRepository>(shares)
+    ..registerSingleton<SaveEntry>(SaveEntry(ledger: ledger, recurring: recurring, shares: shares, clock: clock))
+    ..registerSingleton<SplitEntry>(SplitEntry(shares: shares))
+    ..registerSingleton<GetComingBack>(GetComingBack(shares: shares))
+    ..registerSingleton<GiveBack>(GiveBack(shares: shares, clock: clock))
+    ..registerSingleton<UndoGiveBack>(UndoGiveBack(shares: shares))
+    ..registerSingleton<WriteOff>(WriteOff(shares: shares))
+    ..registerSingleton<UndoWriteOff>(UndoWriteOff(shares: shares))
     ..registerSingleton<DeleteEntry>(DeleteEntry(ledger: ledger))
     ..registerSingleton<RestoreEntry>(RestoreEntry(ledger: ledger))
     ..registerSingleton<PostDueRecurring>(postDue)

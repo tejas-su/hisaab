@@ -20,6 +20,7 @@ import '../../../helpers/fakes/fake_clock.dart';
 import '../../../helpers/fakes/fake_haptics.dart';
 import '../../../helpers/fakes/fake_ledger_repository.dart';
 import '../../../helpers/fakes/fake_recurring_repository.dart';
+import '../../../helpers/fakes/fake_shares_repository.dart';
 import '../../../helpers/fixtures/habits/chai_habit.dart' as habit;
 import '../../../helpers/fixtures/ledger/categories.dart';
 import '../../../helpers/fixtures/ledger/worked_example.dart';
@@ -57,7 +58,7 @@ void main() {
     Option<UsualSpend> usual = const Option<UsualSpend>.none(),
   }) {
     final AddEntryBloc bloc = AddEntryBloc(
-      saveEntry: SaveEntry(ledger: ledger, recurring: FakeRecurringRepository(WorkedExample.rules), clock: clock),
+      saveEntry: SaveEntry(ledger: ledger, recurring: FakeRecurringRepository(WorkedExample.rules), shares: FakeSharesRepository(ledger: ledger), clock: clock),
       deleteEntry: DeleteEntry(ledger: ledger),
       addOwnCategory: AddOwnCategory(categories: categoryRepository),
       haptics: haptics,

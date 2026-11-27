@@ -46,7 +46,7 @@ void main() {
   setUp(() {
     services = FakeServices();
     bloc = AddEntryBloc(
-      saveEntry: SaveEntry(ledger: services.ledger, recurring: services.recurring, clock: services.clock),
+      saveEntry: SaveEntry(ledger: services.ledger, recurring: services.recurring, shares: services.shares, clock: services.clock),
       deleteEntry: DeleteEntry(ledger: services.ledger),
       addOwnCategory: AddOwnCategory(categories: services.categories),
       haptics: services.haptics,

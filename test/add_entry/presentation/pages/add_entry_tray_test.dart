@@ -37,7 +37,7 @@ void main() {
   tearDown(() => services.dispose());
 
   AddEntryBloc bloc({Option<Entry> editing = const Option<Entry>.none()}) => AddEntryBloc(
-        saveEntry: SaveEntry(ledger: services.ledger, recurring: services.recurring, clock: services.clock),
+        saveEntry: SaveEntry(ledger: services.ledger, recurring: services.recurring, shares: services.shares, clock: services.clock),
         deleteEntry: DeleteEntry(ledger: services.ledger),
         addOwnCategory: AddOwnCategory(categories: services.categories),
         haptics: services.haptics,
@@ -410,7 +410,7 @@ void main() {
       EntryKind kind = EntryKind.spent,
     }) =>
         AddEntryBloc(
-          saveEntry: SaveEntry(ledger: services.ledger, recurring: services.recurring, clock: services.clock),
+          saveEntry: SaveEntry(ledger: services.ledger, recurring: services.recurring, shares: services.shares, clock: services.clock),
           deleteEntry: DeleteEntry(ledger: services.ledger),
           addOwnCategory: AddOwnCategory(categories: services.categories),
           haptics: services.haptics,

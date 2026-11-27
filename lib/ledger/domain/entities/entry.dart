@@ -63,6 +63,21 @@ final class Entry extends Equatable {
   /// rule and not a *Not logged* fix.
   bool get isSplittable => kind == EntryKind.spent && recurringId == null && !isNotLogged;
 
+  /// A copy split with [shares] instead; [paid] stays the same, so your part takes up the difference.
+  Entry withShares(List<EntryShare> shares) => Entry(
+        id: id,
+        amount: paid - shares.fold(Money(0, currency: amount.currency), (Money total, EntryShare s) => total + s.amount),
+        kind: kind,
+        categoryId: categoryId,
+        date: date,
+        createdAt: createdAt,
+        note: note,
+        recurringId: recurringId,
+        savingId: savingId,
+        isNotLogged: isNotLogged,
+        shares: shares,
+      );
+
   /// The editable part of this entry, used to prefill the Add tray (SPEC FR-AD-8). Its amount is
   /// [paid], the figure the user typed.
   EntryDraft get draft => EntryDraft(amount: paid, kind: kind, categoryId: categoryId, date: date, note: note);
