@@ -233,6 +233,25 @@ void main() {
       final List<ShareRecord> records = _right(await repository.shareRecords().run());
       expect(records.map((ShareRecord r) => (r.personId, r.amount)), <(int, Money)>[(asha.id, const Money(2500))]);
     });
+
+    test('E179: an amount for a deleted share puts the row back, as Undo of Won\'t pay needs', () async {
+      final int id = await entry();
+      final Person asha = await person('Asha');
+      _right(await repository.setShares(id, <EntryShare>[EntryShare(personId: asha.id, amount: const Money(10000))]).run());
+      final List<({int entryId, int personId, Money amount})> writeOff = <({int entryId, int personId, Money amount})>[
+        (entryId: id, personId: asha.id, amount: Money.zero),
+      ];
+      _right(await repository.setShareAmounts(writeOff).run());
+      _right(
+        await repository
+            .setShareAmounts(<({int entryId, int personId, Money amount})>[
+              (entryId: id, personId: asha.id, amount: const Money(10000)),
+            ])
+            .run(),
+      );
+      final List<ShareRecord> records = _right(await repository.shareRecords().run());
+      expect(records.map((ShareRecord r) => (r.personId, r.amount)), <(int, Money)>[(asha.id, const Money(10000))]);
+    });
   });
 
   test('a thrown DatabaseException (the amount CHECK) maps to DatabaseFailure and does not emit', () async {

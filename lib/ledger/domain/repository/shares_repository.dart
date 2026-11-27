@@ -50,7 +50,8 @@ abstract interface class SharesRepository {
   /// Returns [Right] with [unit], or [Left] with `DatabaseFailure`.
   TaskEither<Failure, Unit> deletePayback(int id);
 
-  /// Sets each named share's amount, deleting the row when it is 0, in one transaction. Only
+  /// Sets each named share's amount, deleting the row when it is 0 and adding it back when it was
+  /// deleted (Undo of *Won't pay*), in one transaction. Only
   /// people whose amount stays above 0 get `last_used_at` stamped.
   ///
   /// Returns [Right] with [unit], or [Left] with `DatabaseFailure` (nothing written).

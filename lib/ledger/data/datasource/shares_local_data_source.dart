@@ -37,7 +37,7 @@ abstract interface class SharesLocalDataSource {
   /// Deletes payback [id].
   Future<void> deletePayback(int id);
 
-  /// Sets or (at 0) deletes each share in one transaction; stamps [nowIso] on people kept above 0.
+  /// Sets, adds back or (at 0) deletes each share in one transaction; stamps [nowIso] on people kept above 0.
   Future<void> setShareAmounts(List<({int entryId, int personId, int amountMinor})> changes, String nowIso);
 }
 
@@ -167,12 +167,20 @@ final class SqfliteSharesLocalDataSource implements SharesLocalDataSource {
           if (change.amountMinor == 0) {
             await txn.delete(Tables.entryShares, where: where, whereArgs: args);
           } else {
-            await txn.update(
+            final int updated = await txn.update(
               Tables.entryShares,
               <String, Object?>{EntryShareColumns.amountMinor: change.amountMinor},
               where: where,
               whereArgs: args,
             );
+            // why: Undo of Won't pay names shares the write-off deleted at ₹0; they must come back (E179).
+            if (updated == 0) {
+              await txn.insert(Tables.entryShares, <String, Object?>{
+                EntryShareColumns.entryId: change.entryId,
+                EntryShareColumns.personId: change.personId,
+                EntryShareColumns.amountMinor: change.amountMinor,
+              });
+            }
             await _stamp(txn, change.personId, nowIso);
           }
         }
