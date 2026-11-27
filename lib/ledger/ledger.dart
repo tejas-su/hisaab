@@ -13,6 +13,7 @@ export 'domain/entities/bill_input.dart';
 export 'domain/entities/amount_mode.dart';
 export 'domain/entities/bill_amount_outcome.dart';
 export 'domain/entities/occurrence.dart';
+export 'domain/entities/paid_back.dart';
 export 'domain/entities/bill_kind.dart';
 export 'domain/entities/bill_skip.dart';
 export 'domain/entities/bill_status.dart';

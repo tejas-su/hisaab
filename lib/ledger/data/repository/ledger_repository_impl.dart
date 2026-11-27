@@ -10,6 +10,7 @@ import '../../../core/time/clock.dart';
 import '../../domain/entities/entry.dart';
 import '../../domain/entities/entry_draft.dart';
 import '../../domain/entities/entry_share.dart';
+import '../../domain/entities/paid_back.dart';
 import '../../domain/entities/saved_total.dart';
 import '../../domain/entities/saving_totals.dart';
 import '../../domain/failures/ledger_failures.dart';
@@ -40,6 +41,14 @@ final class LedgerRepositoryImpl implements LedgerRepository {
     ((List<EntryModel>, Map<int, List<EntryShare>>) read) =>
         read.$1.traverseEither((EntryModel m) => EntryMapper.toEntity(m, shares: read.$2[m.id] ?? const <EntryShare>[])),
   );
+
+  @override
+  TaskEither<Failure, List<PaidBack>> paidBackBetween(CalendarDate from, CalendarDate to) =>
+      dbTask(() => _entries.paybacksBetween(from.toIso(), to.toIso())).chainEither(
+        (List<({String date, int amountMinor})> rows) => rows.traverseEither(
+          (({String date, int amountMinor}) row) => CalendarDate.parse(row.date).map((CalendarDate date) => PaidBack(date: date, amount: Money(row.amountMinor))),
+        ),
+      );
 
   @override
   TaskEither<Failure, Entry> add(EntryDraft draft) => dbTask(

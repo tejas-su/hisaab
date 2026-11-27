@@ -9,6 +9,7 @@ import 'package:hisaab/ledger/domain/entities/entry_kind.dart';
 import 'package:hisaab/ledger/domain/entities/entry_share.dart';
 import 'package:hisaab/ledger/domain/entities/saved_total.dart';
 import 'package:hisaab/ledger/domain/entities/saving_totals.dart';
+import 'package:hisaab/ledger/domain/entities/paid_back.dart';
 import 'package:hisaab/ledger/domain/failures/ledger_failures.dart';
 import 'package:hisaab/ledger/domain/repository/ledger_repository.dart';
 import 'package:fpdart/fpdart.dart';
@@ -20,6 +21,9 @@ final class FakeLedgerRepository implements LedgerRepository {
   final List<Entry> entries;
   final StreamController<void> _changes = StreamController<void>.broadcast(sync: true);
   Failure? failure;
+
+  /// The paybacks [paidBackBetween] reads from.
+  final List<PaidBack> paidBack = <PaidBack>[];
   int _nextId = 1000;
 
   /// The ids of the hidden *Not logged* categories (see [FakeCategoryRepository.hidden]); an entry
@@ -164,6 +168,12 @@ final class FakeLedgerRepository implements LedgerRepository {
         _notify();
         return entry;
       });
+
+  @override
+  TaskEither<Failure, List<PaidBack>> paidBackBetween(CalendarDate from, CalendarDate to) => _run(
+        () => (paidBack.where((PaidBack p) => !p.date.isBefore(from) && !p.date.isAfter(to)).toList()
+              ..sort((PaidBack a, PaidBack b) => a.date.compareTo(b.date))),
+      );
 
   @override
   TaskEither<Failure, Option<CalendarDate>> firstLoggedOn() => _run(

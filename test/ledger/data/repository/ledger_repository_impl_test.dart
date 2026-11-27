@@ -10,6 +10,7 @@ import 'package:hisaab/ledger/domain/entities/entry.dart';
 import 'package:hisaab/ledger/domain/entities/entry_draft.dart';
 import 'package:hisaab/ledger/domain/entities/entry_kind.dart';
 import 'package:hisaab/ledger/domain/entities/entry_share.dart';
+import 'package:hisaab/ledger/domain/entities/paid_back.dart';
 import 'package:hisaab/ledger/domain/entities/saved_total.dart';
 import 'package:hisaab/ledger/domain/failures/ledger_failures.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -436,6 +437,69 @@ void main() {
       final Entry edited = _right(await repository.replace(split.id, split.draft).run());
       expect(edited.shares, split.shares);
       expect(await shareRows(), hasLength(3));
+    });
+  });
+
+  group('LedgerRepositoryImpl.paidBackBetween (BR-25)', () {
+    Future<void> payback(String date, int rupees) =>
+        database.db.insert(Tables.paybacks, <String, Object?>{
+          PaybackColumns.personId: 1,
+          PaybackColumns.amountMinor: Money.fromMajor(rupees).amountMinor,
+          PaybackColumns.date: date,
+          PaybackColumns.createdAt: '2026-10-26T10:00:00.000',
+        });
+
+    test('returns only the paybacks inside the range, oldest first', () async {
+      await payback('2026-11-04', 50);
+      await payback('2026-10-10', 200);
+      await payback('2026-10-03', 100);
+      await payback('2026-10-04', 300);
+      final List<PaidBack> read = _right(
+        await repository
+            .paidBackBetween(
+              const CalendarDate(2026, 10, 4),
+              const CalendarDate(2026, 11, 3),
+            )
+            .run(),
+      );
+      expect(read, <PaidBack>[
+        PaidBack(
+          date: const CalendarDate(2026, 10, 4),
+          amount: Money.fromMajor(300),
+        ),
+        PaidBack(
+          date: const CalendarDate(2026, 10, 10),
+          amount: Money.fromMajor(200),
+        ),
+      ]);
+    });
+
+    test('an empty table reads as no paybacks', () async {
+      expect(
+        _right(await repository.paidBackBetween(_today, _today).run()),
+        isEmpty,
+      );
+    });
+
+    test('an unreadable date becomes InvalidDataFailure', () async {
+      await payback('2026-10-1x', 10);
+      final Either<Failure, List<PaidBack>> read = await repository
+          .paidBackBetween(
+            const CalendarDate(2026, 10, 1),
+            const CalendarDate(2026, 10, 31),
+          )
+          .run();
+      expect(read.getLeft().toNullable(), isA<InvalidDataFailure>());
+    });
+
+    test('a database error becomes DatabaseFailure', () async {
+      await database.close();
+      expect(
+        (await repository.paidBackBetween(_today, _today).run())
+            .getLeft()
+            .toNullable(),
+        isA<DatabaseFailure>(),
+      );
     });
   });
 }

@@ -17,6 +17,9 @@ abstract interface class EntriesLocalDataSource {
   /// Inserts [model] (with its id when set) and returns the row id.
   Future<int> insert(EntryModel model);
 
+  /// The paybacks dated from [fromIso] to [toIso] inclusive, oldest first, as (date, amount).
+  Future<List<({String date, int amountMinor})>> paybacksBetween(String fromIso, String toIso);
+
   /// Inserts [model] and its [shares] in one transaction and returns the row id. [shares] are
   /// `(personId, amountMinor)` pairs; the entry id is the inserted row's.
   Future<int> insertWithShares(EntryModel model, List<({int personId, int amountMinor})> shares);
@@ -105,6 +108,20 @@ final class SqfliteEntriesLocalDataSource implements EntriesLocalDataSource {
         }
         return id;
       });
+
+  @override
+  Future<List<({String date, int amountMinor})>> paybacksBetween(String fromIso, String toIso) async {
+    final List<Map<String, Object?>> rows = await _db.query(
+      Tables.paybacks,
+      columns: <String>[PaybackColumns.date, PaybackColumns.amountMinor],
+      where: '${PaybackColumns.date} BETWEEN ? AND ?',
+      whereArgs: <Object?>[fromIso, toIso],
+      orderBy: '${PaybackColumns.date}, ${PaybackColumns.id}',
+    );
+    return <({String date, int amountMinor})>[
+      for (final Map<String, Object?> row in rows) (date: row.stringAt(PaybackColumns.date), amountMinor: row.intAt(PaybackColumns.amountMinor)),
+    ];
+  }
 
   @override
   Future<List<({int entryId, int personId, int amountMinor})>> sharesFor(List<int> entryIds) async {

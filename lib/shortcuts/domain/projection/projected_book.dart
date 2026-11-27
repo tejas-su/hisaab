@@ -213,6 +213,12 @@ final class _ProjectedLedger implements LedgerRepository {
   @override
   TaskEither<Failure, bool> anyGot() => throw _readOnly;
 
+  @override
+  TaskEither<Failure, List<PaidBack>> paidBackBetween(
+    CalendarDate from,
+    CalendarDate to,
+  ) => throw _readOnly;
+
   // why: the engine stops a saving at its target from these totals, so a projected day must see the
   // puts-in it has already posted (SPEC BR-23, D213).
   @override

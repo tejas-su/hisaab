@@ -4,6 +4,7 @@ import '../../../core/errors/failure.dart';
 import '../../../core/time/calendar_date.dart';
 import '../entities/entry.dart';
 import '../entities/entry_draft.dart';
+import '../entities/paid_back.dart';
 import '../entities/saved_total.dart';
 import '../entities/saving_totals.dart';
 
@@ -18,6 +19,10 @@ abstract interface class LedgerRepository {
   ///
   /// Returns [Right] with the saved entry, or [Left] with `DatabaseFailure`.
   TaskEither<Failure, Entry> add(EntryDraft draft);
+
+  /// The paybacks dated from [from] to [to], both inclusive, oldest first (BR-25). A failure is
+  /// [InvalidDataFailure] for an unreadable stored date.
+  TaskEither<Failure, List<PaidBack>> paidBackBetween(CalendarDate from, CalendarDate to);
 
   /// Saves a new entry from an already validated [draft], linked to recurring rule [recurringId]:
   /// a changing bill's amount, entered on its occurrence's date (D123). Emits on [changes].
