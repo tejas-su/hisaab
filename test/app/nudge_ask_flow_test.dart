@@ -141,6 +141,28 @@ void main() {
       expect(find.text(_title), findsNothing);
     });
 
+    testWidgets('a tile save shows Saved with no ask over it, and the ask stays unanswered (FR-PO-1, D229)', (WidgetTester tester) async {
+      await boot(tester);
+      await tester.tap(find.byType(MissedLogRow));
+      await _settle(tester);
+
+      await tester.tap(find.byKey(const ValueKey<String>('keypad-3')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey<String>('add-next')));
+      await _settle(tester);
+      await tester.tap(find.bySemanticsLabel('Food. Save'));
+      await _settle(tester);
+      expect(find.text('Saved ₹3 to Food'), findsOneWidget);
+      expect(find.text(_title), findsNothing);
+      expect(services.preferences.nudgesOn, const Option<bool>.none());
+
+      await tester.pump(const Duration(seconds: 5));
+      await _settle(tester);
+      expect(find.text('Saved ₹3 to Food'), findsNothing);
+      expect(find.text(_title), findsNothing);
+      expect(services.preferences.nudgesOn, const Option<bool>.none());
+    });
+
     testWidgets('Back on the sheet gives no answer, so a later tap may ask again', (WidgetTester tester) async {
       await boot(tester);
       await tapLineAndCloseTray(tester);

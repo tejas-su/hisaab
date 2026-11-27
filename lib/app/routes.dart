@@ -825,8 +825,8 @@ abstract final class AppRoutes {
   /// [HabitsBloc] above [context] for its Undo (BR-10). Any other new *Spent* save goes to the
   /// [SavedNoticeBloc] for "Saved ₹2,400 to Food" with *Split* and *Undo* (FR-PO-1); the edit
   /// tray's *Some was for others* opens the split sheet once the tray has gone (FR-PO-2).
-  /// Completes with true when a pill add's Undo is being offered, so a caller can keep a sheet
-  /// from covering it.
+  /// Completes with true when a pill add's or a new save's Undo is being offered, so a caller can
+  /// keep a sheet from covering it.
   static Future<bool> openAddTray(
     BuildContext context,
     GetIt getIt, {
@@ -872,7 +872,9 @@ abstract final class AppRoutes {
       case AddEntryFinished(made: Some<(Category, Entry)>(value: final (Category, Entry) made)) when context.mounted:
         context.read<MadeUndoBloc>().add(MadeUndoOffered(category: made.$1, entry: made.$2));
       case AddEntryFinished(saved: Some<Entry>(value: final Entry entry)):
-        _categoryOf(categories, entry).map((Category category) => notices.add(SavedNoticeOffered(entry: entry, category: category)));
+        return _categoryOf(categories, entry)
+            .map((Category category) => notices.add(SavedNoticeOffered(entry: entry, category: category)))
+            .isSome();
       case AddEntryFinished(split: Some<Entry>(value: final Entry entry)) when context.mounted:
         await openSplit(context, getIt, entry);
       default:

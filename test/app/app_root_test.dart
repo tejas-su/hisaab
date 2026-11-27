@@ -497,7 +497,8 @@ void main() {
       await settle(tester);
 
       expect(find.byType(AddEntryTray), findsNothing);
-      expect(find.byType(HisaabSnackbarBar), findsNothing);
+      expect(find.textContaining('Added'), findsNothing);
+      expect(find.text('Saved ₹3 to Food'), findsOneWidget);
     });
 
     testWidgets('closing the tray without saving offers no Undo', (WidgetTester tester) async {
