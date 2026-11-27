@@ -16,7 +16,7 @@ import '../bloc/categories_bloc.dart';
 import '../bloc/categories_event.dart';
 import '../bloc/categories_state.dart';
 import '../widgets/category_sheet.dart';
-import '../widgets/settings_row.dart';
+import '../../../core/widgets/settings_row.dart';
 
 /// Settings › Categories (FR-SE-2, D138): the user's own with *Add a category*, then the 8
 /// built-in *Spent* categories and the *Got* ones. A row opens [CategorySheet].

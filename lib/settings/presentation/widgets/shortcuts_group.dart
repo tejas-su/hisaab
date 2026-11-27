@@ -9,7 +9,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../bloc/shortcut_rows_bloc.dart';
 import '../bloc/shortcut_rows_event.dart';
 import '../bloc/shortcut_rows_state.dart';
-import 'settings_row.dart';
+import '../../../core/widgets/settings_row.dart';
 
 /// Settings' *Shortcuts* group, heading included: *Add a widget* and *Add to quick settings*, each
 /// opening Android's own dialog (SPEC FR-SE-6, mockup 38 §6). A row the phone can't do is left

@@ -14,7 +14,7 @@ import '../bloc/theme_bloc.dart';
 import '../widgets/fix_settings_row.dart';
 import '../widgets/income_row.dart';
 import '../widgets/look_group.dart';
-import '../widgets/settings_row.dart';
+import '../../../core/widgets/settings_row.dart';
 
 /// Settings (SPEC FR-SE), one level deep. Today it holds the Money group (Money coming in, which
 /// [incomeBloc] shows and [onOpenIncome] opens; Bills, which [onOpenBills] opens; and Savings) and

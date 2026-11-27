@@ -45,7 +45,6 @@ export 'presentation/pages/nudge_ask_sheet.dart';
 export 'presentation/pages/remind_ask_sheet.dart';
 export 'presentation/pages/settings_page.dart';
 export 'presentation/widgets/nudge_row.dart';
-export 'presentation/widgets/settings_row.dart';
 export 'presentation/widgets/shortcuts_group.dart';
 export 'presentation/widgets/your_hisaab_group.dart';
 export 'presentation/widgets/your_hisaab_notices.dart';

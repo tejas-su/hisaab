@@ -7,7 +7,7 @@ import '../../../core/extensions/build_context_extensions.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../bloc/income_bloc.dart';
 import '../bloc/income_state.dart';
-import 'settings_row.dart';
+import '../../../core/widgets/settings_row.dart';
 
 /// The last row of Settings' *Money* group: *Fix my number*, "When the number on Home looks wrong."
 /// (SPEC FR-SE-1, D169). Shown with its divider only once an income is set up, since *No income*

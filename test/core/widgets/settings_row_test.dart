@@ -1,12 +1,12 @@
 import 'package:hisaab/core/design/app_icons.dart';
-import 'package:hisaab/settings/presentation/widgets/settings_row.dart';
+import 'package:hisaab/core/widgets/settings_row.dart';
 import 'package:hisaab/core/design/hisaab_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../helpers/focus_helpers.dart';
-import '../../../helpers/pump_app.dart';
+import '../../helpers/focus_helpers.dart';
+import '../../helpers/pump_app.dart';
 
 void main() {
   group('SettingsRow typography (D68)', () {

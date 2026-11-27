@@ -7,7 +7,7 @@ import '../../../ledger/ledger.dart';
 import '../bloc/income_bloc.dart';
 import '../bloc/income_state.dart';
 import 'income_sheet/income_copy.dart';
-import 'settings_row.dart';
+import '../../../core/widgets/settings_row.dart';
 
 /// Settings' *Money coming in* row (SPEC FR-SE-1, D137): the income under its label, opening the
 /// income sheet through [onOpen]. Until the income loads it shows the label only and doesn't open.

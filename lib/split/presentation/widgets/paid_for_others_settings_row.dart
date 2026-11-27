@@ -5,7 +5,7 @@ import '../../../core/design/app_icons.dart';
 import '../../../core/design/hisaab_dimensions.dart';
 import '../../../core/extensions/build_context_extensions.dart';
 import '../../../l10n/gen/app_localizations.dart';
-import '../../../settings/settings.dart';
+import '../../../core/widgets/settings_row.dart';
 import '../bloc/coming_back_bloc.dart';
 import '../bloc/coming_back_state.dart';
 import '../split_copy.dart';

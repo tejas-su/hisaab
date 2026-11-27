@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design/app_icon.dart';
-import '../../../core/design/app_icons.dart';
-import '../../../core/design/hisaab_dimensions.dart';
-import '../../../core/design/hisaab_shapes.dart';
-import '../../../core/extensions/build_context_extensions.dart';
-import '../../../core/widgets/focus_ring.dart';
+import '../design/app_icon.dart';
+import '../design/app_icons.dart';
+import '../design/hisaab_dimensions.dart';
+import '../design/hisaab_shapes.dart';
+import '../extensions/build_context_extensions.dart';
+import 'focus_ring.dart';
 
 /// One Settings entry: an icon well, its [label] (with an optional [detail] line under it) and an
 /// arrow; tapping it opens [onTap]'s page, and a null [onTap] disables it. A [busy] row shows the

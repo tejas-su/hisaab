@@ -8,7 +8,7 @@ import '../../../core/design/hisaab_shapes.dart';
 import '../../../core/extensions/build_context_extensions.dart';
 import '../../../core/time/calendar_date.dart';
 import '../../../l10n/gen/app_localizations.dart';
-import 'settings_row.dart';
+import '../../../core/widgets/settings_row.dart';
 
 /// Settings' *Your hisaab* group: *Back up*, *Restore*, *Undo restore* while it lasts, the
 /// no-password note, and *Delete everything* in a card of its own (SPEC FR-SE-4 AC-1..3, D139).
