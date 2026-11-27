@@ -49,6 +49,9 @@ final class FakeSharesRepository implements SharesRepository {
   /// When set, [setShares] waits for it before writing, so a test can overlap two saves.
   Completer<void>? setSharesGate;
 
+  /// When set, [addPayback] waits for it before writing, so a test can overlap two *Got it back* saves.
+  Completer<void>? addPaybackGate;
+
   /// Every `(entryId, shares)` passed to [setShares], in order.
   final List<(int, List<EntryShare>)> setSharesCalls = <(int, List<EntryShare>)>[];
 
@@ -133,7 +136,17 @@ final class FakeSharesRepository implements SharesRepository {
   TaskEither<Failure, List<Payback>> paybacks() => _run(() => <Payback>[...paybackRows]);
 
   @override
-  TaskEither<Failure, Payback> addPayback(int personId, Money amount, CalendarDate date) => _run(() {
+  TaskEither<Failure, Payback> addPayback(int personId, Money amount, CalendarDate date) {
+    final Completer<void>? gate = addPaybackGate;
+    return gate == null
+        ? _addPayback(personId, amount, date)
+        : TaskEither<Failure, Payback>(() async {
+            await gate.future;
+            return _addPayback(personId, amount, date).run();
+          });
+  }
+
+  TaskEither<Failure, Payback> _addPayback(int personId, Money amount, CalendarDate date) => _run(() {
     final Payback payback = Payback(id: _nextId++, personId: personId, amount: amount, date: date);
     paybackRows.add(payback);
     ledger?.paidBack.add(PaidBack(date: date, amount: amount));

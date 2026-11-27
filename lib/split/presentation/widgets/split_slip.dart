@@ -1,17 +1,16 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/app_icon.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/hisaab_dimensions.dart';
 import '../../../core/extensions/build_context_extensions.dart';
-import '../../../core/time/calendar_date.dart';
 import '../../../core/widgets/amount_text.dart';
 import '../../../core/widgets/bill_perforation.dart';
 import '../../../core/widgets/bill_slip.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../../ledger/ledger.dart';
 import '../bloc/split_state.dart';
+import '../split_copy.dart';
 import 'share_row.dart';
 
 /// The entry drawn as the bill sheet's paper slip (FR-PO-3): its [category], date and paid amount,
@@ -43,7 +42,7 @@ class SplitSlip extends StatelessWidget {
 
   Widget _head(BuildContext context) {
     final AppLocalizations strings = AppLocalizations.of(context);
-    final String date = _shortDate(context, state.entry.date);
+    final String date = context.shortDate(state.entry.date);
     final String paid = strings.spokenAmount(context.money.digits(state.paid));
     return Semantics(
       container: true,
@@ -96,7 +95,4 @@ class SplitSlip extends StatelessWidget {
       style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.colors.displayInk2),
     );
   }
-
-  static String _shortDate(BuildContext context, CalendarDate date) =>
-      DateFormat('d MMM', Localizations.localeOf(context).toString()).format(DateTime(date.year, date.month, date.day));
 }

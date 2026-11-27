@@ -2888,5 +2888,7 @@
   "toComeBackSpoken": "{amount} to come back",
   "@toComeBackSpoken": {"description": "Screen-reader twin of toComeBack; amounts are read in words", "placeholders": {"amount": {"type": "String"}}},
   "nothingToComeBack": "Nothing to come back",
-  "@nothingToComeBack": {"description": "Subtitle of the Paid for others Settings row when nobody owes anything (FR-PO-5)"}
+  "@nothingToComeBack": {"description": "Subtitle of the Paid for others Settings row when nobody owes anything (FR-PO-5)"},
+  "owedLineClearedSpoken": "{item}, {amount}, paid back",
+  "@owedLineClearedSpoken": {"description": "Screen-reader label of a struck-through line on the person slip: that entry's share is paid back; amount is spoken, e.g. 600 rupees (FR-PO-6)", "placeholders": {"item": {"type": "String"}, "amount": {"type": "String"}}}
 }

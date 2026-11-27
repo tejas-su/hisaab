@@ -3318,6 +3318,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nothingToComeBack => 'Nothing to come back';
+
+  @override
+  String owedLineClearedSpoken(String item, String amount) {
+    return '$item, $amount, paid back';
+  }
 }
 
 /// The translations for English, as used in India (`en_IN`).

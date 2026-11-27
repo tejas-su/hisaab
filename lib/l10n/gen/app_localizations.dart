@@ -4470,6 +4470,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing to come back'**
   String get nothingToComeBack;
+
+  /// Screen-reader label of a struck-through line on the person slip: that entry's share is paid back; amount is spoken, e.g. 600 rupees (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'{item}, {amount}, paid back'**
+  String owedLineClearedSpoken(String item, String amount);
 }
 
 class _AppLocalizationsDelegate

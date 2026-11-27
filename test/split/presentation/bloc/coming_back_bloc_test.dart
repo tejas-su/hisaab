@@ -1,0 +1,208 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:hisaab/core/errors/failure.dart';
+import 'package:hisaab/core/money/money.dart';
+import 'package:hisaab/core/time/calendar_date.dart';
+import 'package:hisaab/ledger/ledger.dart';
+import 'package:hisaab/split/presentation/bloc/coming_back_bloc.dart';
+import 'package:hisaab/split/presentation/bloc/coming_back_event.dart';
+import 'package:hisaab/split/presentation/bloc/coming_back_state.dart';
+
+import '../../../helpers/bloc_dispatch.dart';
+import '../../../helpers/fakes/fake_clock.dart';
+import '../../../helpers/fakes/fake_haptics.dart';
+import '../../../helpers/fakes/fake_ledger_repository.dart';
+import '../../../helpers/fakes/fake_shares_repository.dart';
+import '../../../helpers/fixtures/split/coming_back_people.dart';
+
+final Entry _chai = Entry(
+  id: 900,
+  amount: Money.fromMajor(20),
+  kind: EntryKind.spent,
+  categoryId: 1,
+  date: const CalendarDate(2026, 10, 31),
+  createdAt: DateTime(2026, 10, 31, 9),
+);
+
+void main() {
+  late FakeSharesRepository shares;
+  late FakeLedgerRepository ledger;
+  late FakeHaptics haptics;
+
+  setUp(() {
+    ledger = FakeLedgerRepository(ComingBackPeople.entries);
+    shares = ComingBackPeople.repository(ledger);
+    haptics = FakeHaptics();
+  });
+
+  tearDown(() => ledger.dispose());
+
+  ComingBackBloc build() {
+    final ComingBackBloc bloc = ComingBackBloc(
+      get: GetComingBack(shares: shares),
+      giveBack: GiveBack(shares: shares, clock: FakeClock(DateTime(2026, 10, 31, 18, 15))),
+      undoGiveBack: UndoGiveBack(shares: shares),
+      writeOff: WriteOff(shares: shares),
+      undoWriteOff: UndoWriteOff(shares: shares),
+      ledger: ledger,
+      haptics: haptics,
+    );
+    addTearDown(bloc.close);
+    return bloc;
+  }
+
+  Future<ComingBackBloc> loaded() async {
+    final ComingBackBloc bloc = build();
+    await bloc.dispatch(const ComingBackLoadRequested());
+    return bloc;
+  }
+
+  ComingBackReady ready(ComingBackBloc bloc) => bloc.state as ComingBackReady;
+
+  PersonBalance balanceOf(ComingBackBloc bloc, Person person) =>
+      ready(bloc).balances.firstWhere((PersonBalance b) => b.person == person);
+
+  group('ComingBackBloc', () {
+    test('starts loading', () {
+      expect(build().state, const ComingBackLoading());
+    });
+
+    test('a load is ready with ₹3,300 from Rahul, Amit and Priya, largest first', () async {
+      final ComingBackBloc bloc = await loaded();
+      expect(ready(bloc).total, Money.fromMajor(3300));
+      expect(ready(bloc).balances.map((PersonBalance b) => b.person.name), <String>['Rahul', 'Amit', 'Priya']);
+      expect(ready(bloc).notice, const Option<ComingBackNotice>.none());
+    });
+
+    test('a load with nobody owing is ready and empty at ₹0', () async {
+      shares.records.clear();
+      final ComingBackBloc bloc = await loaded();
+      expect(ready(bloc).balances, isEmpty);
+      expect(ready(bloc).total, Money.zero);
+    });
+
+    test('a failed load is failed', () async {
+      shares.failure = DatabaseFailure('read failed');
+      final ComingBackBloc bloc = await loaded();
+      expect(bloc.state, const ComingBackFailed());
+    });
+
+    test('a ledger change reloads', () async {
+      final ComingBackBloc bloc = await loaded();
+      shares.records.removeWhere((ShareRecord r) => r.personId == ComingBackPeople.priya.id);
+      await ledger.restore(_chai).run();
+      await pumpEventQueue();
+      expect(ready(bloc).total, Money.fromMajor(2700));
+    });
+
+    test('a slow, older load never lands after a newer one', () async {
+      final ComingBackBloc bloc = build();
+      final Completer<void> slow = Completer<void>();
+      shares.nextPeopleGate = slow;
+      bloc.add(const ComingBackLoadRequested());
+      await pumpEventQueue();
+      final Person neha = Person(id: 4, name: 'Neha', lastUsedAt: DateTime(2026, 10, 27));
+      shares.stored.add(neha);
+      shares.records.add(ShareRecord(
+        entryId: 105,
+        personId: neha.id,
+        amount: Money.fromMajor(400),
+        date: const CalendarDate(2026, 10, 27),
+        categoryId: 1,
+      ));
+      await bloc.dispatch(const ComingBackLoadRequested());
+      slow.complete();
+      await pumpEventQueue();
+      expect(ready(bloc).total, Money.fromMajor(3700));
+    });
+
+    test('Got ₹1,000 from Rahul records it, reloads at ₹2,300 and carries the notice', () async {
+      final ComingBackBloc bloc = await loaded();
+      await bloc.dispatch(ComingBackGiven(balanceOf(bloc, ComingBackPeople.rahul), Money.fromMajor(1000)));
+      final Payback payback = shares.paybackRows.single;
+      expect(payback.amount, Money.fromMajor(1000));
+      expect(payback.date, const CalendarDate(2026, 10, 31));
+      expect(ready(bloc).total, Money.fromMajor(2300));
+      expect(ready(bloc).notice, Option<ComingBackNotice>.of(GotNotice(payback, 'Rahul')));
+      expect(haptics.events, <String>['success']);
+    });
+
+    test('Undo on Got it back takes the payback away and is back at ₹3,300 with no notice', () async {
+      final ComingBackBloc bloc = await loaded();
+      await bloc.dispatch(ComingBackGiven(balanceOf(bloc, ComingBackPeople.rahul), Money.fromMajor(1000)));
+      await bloc.dispatch(ComingBackGiveUndone(shares.paybackRows.single));
+      expect(shares.paybackRows, isEmpty);
+      expect(ready(bloc).total, Money.fromMajor(3300));
+      expect(ready(bloc).notice, const Option<ComingBackNotice>.none());
+    });
+
+    test('a second Save while the first is still writing records once', () async {
+      final ComingBackBloc bloc = await loaded();
+      final Completer<void> slow = Completer<void>();
+      shares.addPaybackGate = slow;
+      final PersonBalance rahul = balanceOf(bloc, ComingBackPeople.rahul);
+      bloc.add(ComingBackGiven(rahul, Money.fromMajor(1000)));
+      await pumpEventQueue();
+      await bloc.dispatch(ComingBackGiven(rahul, Money.fromMajor(1000)));
+      slow.complete();
+      await pumpEventQueue();
+      expect(shares.paybackRows, hasLength(1));
+      expect(ready(bloc).total, Money.fromMajor(2300));
+    });
+
+    test('a refused amount (E175) is not recorded and says it could not save', () async {
+      final ComingBackBloc bloc = await loaded();
+      await bloc.dispatch(ComingBackGiven(balanceOf(bloc, ComingBackPeople.rahul), Money.fromMajor(1501)));
+      expect(shares.paybackRows, isEmpty);
+      expect(ready(bloc).failed, isTrue);
+      expect(ready(bloc).notice, const Option<ComingBackNotice>.none());
+      expect(haptics.events, <String>['reject']);
+    });
+
+    test('Count it as mine writes Amit off, reloads at ₹2,100 and carries the notice', () async {
+      final ComingBackBloc bloc = await loaded();
+      await bloc.dispatch(ComingBackWrittenOff(balanceOf(bloc, ComingBackPeople.amit)));
+      expect(ready(bloc).total, Money.fromMajor(2100));
+      final ComingBackNotice notice = ready(bloc).notice.toNullable()!;
+      expect(notice, isA<WrittenOffNotice>().having((WrittenOffNotice n) => n.outcome.amount, 'amount', Money.fromMajor(1200)));
+      expect(haptics.events, <String>['success']);
+    });
+
+    test('Undo on Won\'t pay puts Amit\'s shares back at ₹3,300', () async {
+      final ComingBackBloc bloc = await loaded();
+      await bloc.dispatch(ComingBackWrittenOff(balanceOf(bloc, ComingBackPeople.amit)));
+      final WrittenOffNotice notice = ready(bloc).notice.toNullable()! as WrittenOffNotice;
+      await bloc.dispatch(ComingBackWriteOffUndone(notice.outcome));
+      expect(ready(bloc).total, Money.fromMajor(3300));
+      expect(balanceOf(bloc, ComingBackPeople.amit).owed, Money.fromMajor(1200));
+      expect(ready(bloc).notice, const Option<ComingBackNotice>.none());
+    });
+
+    test('a failed write-off keeps the list and says it could not save', () async {
+      final ComingBackBloc bloc = await loaded();
+      shares.failure = DatabaseFailure('write failed');
+      await bloc.dispatch(ComingBackWrittenOff(balanceOf(bloc, ComingBackPeople.amit)));
+      expect(ready(bloc).total, Money.fromMajor(3300));
+      expect(ready(bloc).failed, isTrue);
+    });
+
+    test('a failed undo keeps the list and says it could not save', () async {
+      final ComingBackBloc bloc = await loaded();
+      await bloc.dispatch(ComingBackGiven(balanceOf(bloc, ComingBackPeople.rahul), Money.fromMajor(1000)));
+      final Payback payback = shares.paybackRows.single;
+      shares.failure = DatabaseFailure('write failed');
+      await bloc.dispatch(ComingBackGiveUndone(payback));
+      expect(ready(bloc).total, Money.fromMajor(2300));
+      expect(ready(bloc).failed, isTrue);
+    });
+
+    test('closing mid-load completes', () async {
+      final ComingBackBloc bloc = build();
+      shares.nextPeopleGate = Completer<void>();
+      bloc.add(const ComingBackLoadRequested());
+      await expectLater(bloc.close(), completes);
+    });
+  });
+}
