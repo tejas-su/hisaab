@@ -27,9 +27,8 @@ void main() {
       };
 
   group('migration 007 (BR-23)', () {
-    test('the schema is at version 7', () {
-      expect(migrations, hasLength(7));
-      expect(AppDatabase.schemaVersion, 7);
+    test('the schema has at least seven steps', () {
+      expect(migrations.length, greaterThanOrEqualTo(7));
     });
 
     test('a new database has the three target columns on recurring', () async {
@@ -70,7 +69,7 @@ void main() {
       addTearDown(upgraded.close);
       final Database db = upgraded.db;
 
-      expect((await db.rawQuery('PRAGMA user_version')).single.values.single, 7);
+      expect((await db.rawQuery('PRAGMA user_version')).single.values.single, AppDatabase.schemaVersion);
       final Map<String, Object?> row = (await db.query(Tables.recurring, where: '${RecurringColumns.id} = 5')).single;
       expect(row[RecurringColumns.label], 'Insurance');
       expect(row[RecurringColumns.targetMinor], isNull);

@@ -13,6 +13,15 @@ abstract final class Tables {
 
   /// The daily nudge's armed time, ignored streak and rest, per category or for the general nudge (schema v6, BR-22.12).
   static const String nudgeState = 'nudge_state';
+
+  /// Named people an expense can be split with (schema v8, BR-25, D231).
+  static const String people = 'people';
+
+  /// What each person owes for one entry (schema v8, BR-25).
+  static const String entryShares = 'entry_shares';
+
+  /// Money a person paid back; never income (schema v8, BR-25, D228).
+  static const String paybacks = 'paybacks';
 }
 
 /// Columns of [Tables.categories].
@@ -107,6 +116,39 @@ abstract final class NudgeStateColumns {
 
   /// The last day of the nudge's rest, `YYYY-MM-DD`; null when not resting.
   static const String restUntil = 'rest_until';
+}
+
+/// Columns of [Tables.people] (SPEC BR-25).
+abstract final class PeopleColumns {
+  static const String id = 'id';
+
+  /// Trimmed, 1 to 20 characters, unique ignoring case.
+  static const String name = 'name';
+
+  /// A local ISO instant like `transactions.created_at`; chips are ordered by it, newest first.
+  static const String lastUsedAt = 'last_used_at';
+}
+
+/// Columns of [Tables.entryShares] (SPEC BR-25). The primary key is ([entryId], [personId]).
+abstract final class EntryShareColumns {
+  static const String entryId = 'entry_id';
+  static const String personId = 'person_id';
+
+  /// What this person owes for the entry, always above 0.
+  static const String amountMinor = 'amount_minor';
+}
+
+/// Columns of [Tables.paybacks] (SPEC BR-25).
+abstract final class PaybackColumns {
+  static const String id = 'id';
+  static const String personId = 'person_id';
+
+  /// Always above 0.
+  static const String amountMinor = 'amount_minor';
+
+  /// The day it was got back, `YYYY-MM-DD`.
+  static const String date = 'date';
+  static const String createdAt = 'created_at';
 }
 
 /// Stored values of [RecurringColumns.amountMode].

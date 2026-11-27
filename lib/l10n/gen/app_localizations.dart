@@ -4170,6 +4170,282 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saving {amount} a month for {name}'**
   String affordSavingStarted(String amount, String name);
+
+  /// Snackbar after a new Spent entry is saved, with Split and Undo (FR-PO-1)
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {amount} to {category}'**
+  String savedTo(String amount, String category);
+
+  /// Screen-reader twin of savedTo; amounts are read in words
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {amount} to {category}'**
+  String savedToSpoken(String amount, String category);
+
+  /// Snackbar action that opens the split sheet (FR-PO-1)
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get split;
+
+  /// Edit tray row that opens the split sheet (FR-PO-2)
+  ///
+  /// In en, this message translates to:
+  /// **'Some was for others'**
+  String get someForOthers;
+
+  /// Edit tray row when the entry is already split; count is the number of other people (FR-PO-2)
+  ///
+  /// In en, this message translates to:
+  /// **'Split with {count}'**
+  String splitWith(int count);
+
+  /// Split sheet title (FR-PO-3)
+  ///
+  /// In en, this message translates to:
+  /// **'Who was it for?'**
+  String get splitTitle;
+
+  /// Split sheet row for the user's own part (FR-PO-3)
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get splitYou;
+
+  /// Split sheet label of the user's own part (FR-PO-3)
+  ///
+  /// In en, this message translates to:
+  /// **'Your share'**
+  String get splitYourShare;
+
+  /// Split sheet note on the You row while an uneven share is typed (FR-PO-3)
+  ///
+  /// In en, this message translates to:
+  /// **'Takes the difference'**
+  String get splitTakesDifference;
+
+  /// Split sheet foot: the total of the others' shares (FR-PO-3)
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} comes back to you'**
+  String comesBackToYou(String amount);
+
+  /// Screen-reader twin of comesBackToYou; amounts are read in words
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} comes back to you'**
+  String comesBackToYouSpoken(String amount);
+
+  /// Dashed chip that opens the name field on the split sheet (FR-PO-3)
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get addName;
+
+  /// Hint of the person name field on the split sheet (FR-PO-3)
+  ///
+  /// In en, this message translates to:
+  /// **'Their name'**
+  String get theirName;
+
+  /// Chip on the Got it back keypad that fills the whole amount owed (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'All of it'**
+  String get allOfIt;
+
+  /// Second line of a split entry row; count is the number of other people (FR-PO)
+  ///
+  /// In en, this message translates to:
+  /// **'{category} · {paid} paid · split with {count}'**
+  String paidSplitDetail(String category, String paid, int count);
+
+  /// Screen-reader twin of paidSplitDetail; amounts are read in words
+  ///
+  /// In en, this message translates to:
+  /// **'{category} · {paid} paid · split with {count}'**
+  String paidSplitDetailSpoken(String category, String paid, int count);
+
+  /// Home nudge line while anyone owes the user; name is used for one person (FR-PO-4)
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to come back from {count, plural, =1{{name}} other{{count} people}}'**
+  String comingBackLine(String amount, int count, String name);
+
+  /// Screen-reader twin of comingBackLine; amounts are read in words
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to come back from {count, plural, =1{{name}} other{{count} people}}'**
+  String comingBackLineSpoken(String amount, int count, String name);
+
+  /// Title of the Coming back page (FR-PO-5)
+  ///
+  /// In en, this message translates to:
+  /// **'Coming back'**
+  String get comingBackTitle;
+
+  /// Label of the total on the Coming back page (FR-PO-5)
+  ///
+  /// In en, this message translates to:
+  /// **'To come back to you'**
+  String get comingBackTotalLabel;
+
+  /// Line under the Coming back total (FR-PO-5)
+  ///
+  /// In en, this message translates to:
+  /// **'from {count, plural, =1{1 person} other{{count} people}} · not counted as your spending'**
+  String comingBackFrom(int count);
+
+  /// Second line of a person's row: their entries' categories and the oldest date (FR-PO-5)
+  ///
+  /// In en, this message translates to:
+  /// **'{names} · since {date}'**
+  String comingBackRowDetail(String names, String date);
+
+  /// Hint under the Coming back list (FR-PO-5)
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a name when they pay you back.'**
+  String get comingBackHint;
+
+  /// Coming back page when nobody owes anything (FR-PO-5)
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody owes you anything right now.'**
+  String get comingBackEmpty;
+
+  /// Eyebrow of the person slip (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'COMING BACK FROM {name}'**
+  String comingBackEyebrow(String name);
+
+  /// A part-cleared entry on the person slip (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} of {total}'**
+  String partOf(String amount, String total);
+
+  /// Screen-reader twin of partOf; amounts are read in words
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} of {total}'**
+  String partOfSpoken(String amount, String total);
+
+  /// Marigold key on the person slip (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'Got it back'**
+  String get gotItBack;
+
+  /// Quiet key on the person slip (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'Won\'t pay'**
+  String get wontPay;
+
+  /// Title of the Got it back keypad (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'How much did {name} give?'**
+  String gotBackQuestion(String name);
+
+  /// Slot line on the Got it back keypad (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} still to come back'**
+  String stillToComeBack(String amount);
+
+  /// Screen-reader twin of stillToComeBack; amounts are read in words
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} still to come back'**
+  String stillToComeBackSpoken(String amount);
+
+  /// Slot line on the Got it back keypad when nothing is left to come back (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'All back'**
+  String get allBack;
+
+  /// Snackbar with Undo after Got it back (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'Got {amount} from {name}'**
+  String gotFrom(String amount, String name);
+
+  /// Screen-reader twin of gotFrom; amounts are read in words
+  ///
+  /// In en, this message translates to:
+  /// **'Got {amount} from {name}'**
+  String gotFromSpoken(String amount, String name);
+
+  /// Title of the Won't pay question (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'{name} won\'t pay?'**
+  String wontPayTitle(String name);
+
+  /// Body of the Won't pay question (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'The {amount} becomes your own spending.'**
+  String wontPayBody(String amount);
+
+  /// Screen-reader twin of wontPayBody; amounts are read in words
+  ///
+  /// In en, this message translates to:
+  /// **'The {amount} becomes your own spending.'**
+  String wontPayBodySpoken(String amount);
+
+  /// Quiet key that confirms Won't pay (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'Count it as mine'**
+  String get countAsMine;
+
+  /// Plain key that cancels Won't pay (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'Keep waiting'**
+  String get keepWaiting;
+
+  /// Snackbar with Undo after Won't pay (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} counted as yours'**
+  String countedAsYours(String amount);
+
+  /// Screen-reader twin of countedAsYours; amounts are read in words
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} counted as yours'**
+  String countedAsYoursSpoken(String amount);
+
+  /// Settings row under Money (FR-PO-5)
+  ///
+  /// In en, this message translates to:
+  /// **'Paid for others'**
+  String get paidForOthersRow;
+
+  /// Subtitle of the Paid for others Settings row (FR-PO-5)
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to come back'**
+  String toComeBack(String amount);
+
+  /// Screen-reader twin of toComeBack; amounts are read in words
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to come back'**
+  String toComeBackSpoken(String amount);
+
+  /// Subtitle of the Paid for others Settings row when nobody owes anything (FR-PO-5)
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to come back'**
+  String get nothingToComeBack;
 }
 
 class _AppLocalizationsDelegate

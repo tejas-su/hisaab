@@ -123,6 +123,26 @@ void main() {
         expect(await source.upgrade(AppDatabase.schemaVersion, rows), rows);
       });
 
+      test('a v7 backup upgrades to empty people, entry_shares and paybacks and keeps every row (E184)', () async {
+        final Database v7 = await databaseFactoryFfi.openDatabase(
+          inMemoryDatabasePath,
+          options: OpenDatabaseOptions(singleInstance: false, version: 7, onCreate: (Database db, int _) => runMigrations(db, from: 0, to: 7)),
+        );
+        addTearDown(v7.close);
+        await seedMoney(v7);
+        final TableRows old = await source.dumpOf(v7);
+        expect(old.keys, isNot(contains(Tables.people)));
+
+        final TableRows upgraded = await source.upgrade(7, old);
+
+        expect(upgraded[Tables.people], isEmpty);
+        expect(upgraded[Tables.entryShares], isEmpty);
+        expect(upgraded[Tables.paybacks], isEmpty);
+        for (final MapEntry<String, List<Map<String, Object?>>> table in old.entries) {
+          expect(upgraded[table.key], table.value, reason: table.key);
+        }
+      });
+
       test('a column the schema does not have throws', () async {
         final TableRows rows = await source.dump();
 

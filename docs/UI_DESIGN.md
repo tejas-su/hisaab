@@ -522,6 +522,14 @@ Both are questions in the bill sheet's route, built from the Add step 1 anatomy:
 - **The cap (FR-KS-2):** a 10th digit gets the shake and a 2dp ring held on the amount until the next accepted key. No words are drawn.
 - **Amounts** on the Fix sheet use full Indian grouping, never the compact form.
 
+### 5.8 Paid for others (FR-PO, BR-25, D225 to D232, [mockup 55](design/mockups/55-paid-for-others.html))
+Split an expense with named people and track who owes you. The mockup is the visual source; behaviour is in SPEC §4.10. Nothing new is invented: it reuses existing components.
+- **Slip:** the paper slip of the bill sheet, for the split sheet's entry header and the person slip (*Coming back from Rahul*, outstanding entries oldest first, cleared ones struck through).
+- **Keypad sheet route:** the split sheet, *Got it back* and *Won't pay* are keypad-sheet routes like §5.7, with one marigold key (*Done*, *Save*, *Got it back*) and the shared keypad.
+- **Due-soon row shape:** the Home *Coming back* line and the *Coming back* rows follow the due-soon row's shape. The Home line is not marigold.
+- **`HisaabChip`:** the name chips (picked is `ink` fill with a check, plus a dashed *+ Name* chip) and the *All of it* chip.
+- **Quiet actions:** *Won't pay* and *Count it as mine* are `sunk` keys; state is fill, outline, hatch and words, never colour.
+
 ---
 
 ## 6. Motion: Apple-style springs

@@ -3094,6 +3094,214 @@ class AppLocalizationsEn extends AppLocalizations {
   String affordSavingStarted(String amount, String name) {
     return 'Saving $amount a month for $name';
   }
+
+  @override
+  String savedTo(String amount, String category) {
+    return 'Saved $amount to $category';
+  }
+
+  @override
+  String savedToSpoken(String amount, String category) {
+    return 'Saved $amount to $category';
+  }
+
+  @override
+  String get split => 'Split';
+
+  @override
+  String get someForOthers => 'Some was for others';
+
+  @override
+  String splitWith(int count) {
+    return 'Split with $count';
+  }
+
+  @override
+  String get splitTitle => 'Who was it for?';
+
+  @override
+  String get splitYou => 'You';
+
+  @override
+  String get splitYourShare => 'Your share';
+
+  @override
+  String get splitTakesDifference => 'Takes the difference';
+
+  @override
+  String comesBackToYou(String amount) {
+    return '$amount comes back to you';
+  }
+
+  @override
+  String comesBackToYouSpoken(String amount) {
+    return '$amount comes back to you';
+  }
+
+  @override
+  String get addName => 'Name';
+
+  @override
+  String get theirName => 'Their name';
+
+  @override
+  String get allOfIt => 'All of it';
+
+  @override
+  String paidSplitDetail(String category, String paid, int count) {
+    return '$category · $paid paid · split with $count';
+  }
+
+  @override
+  String paidSplitDetailSpoken(String category, String paid, int count) {
+    return '$category · $paid paid · split with $count';
+  }
+
+  @override
+  String comingBackLine(String amount, int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '$name',
+    );
+    return '$amount to come back from $_temp0';
+  }
+
+  @override
+  String comingBackLineSpoken(String amount, int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '$name',
+    );
+    return '$amount to come back from $_temp0';
+  }
+
+  @override
+  String get comingBackTitle => 'Coming back';
+
+  @override
+  String get comingBackTotalLabel => 'To come back to you';
+
+  @override
+  String comingBackFrom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return 'from $_temp0 · not counted as your spending';
+  }
+
+  @override
+  String comingBackRowDetail(String names, String date) {
+    return '$names · since $date';
+  }
+
+  @override
+  String get comingBackHint => 'Tap a name when they pay you back.';
+
+  @override
+  String get comingBackEmpty => 'Nobody owes you anything right now.';
+
+  @override
+  String comingBackEyebrow(String name) {
+    return 'COMING BACK FROM $name';
+  }
+
+  @override
+  String partOf(String amount, String total) {
+    return '$amount of $total';
+  }
+
+  @override
+  String partOfSpoken(String amount, String total) {
+    return '$amount of $total';
+  }
+
+  @override
+  String get gotItBack => 'Got it back';
+
+  @override
+  String get wontPay => 'Won\'t pay';
+
+  @override
+  String gotBackQuestion(String name) {
+    return 'How much did $name give?';
+  }
+
+  @override
+  String stillToComeBack(String amount) {
+    return '$amount still to come back';
+  }
+
+  @override
+  String stillToComeBackSpoken(String amount) {
+    return '$amount still to come back';
+  }
+
+  @override
+  String get allBack => 'All back';
+
+  @override
+  String gotFrom(String amount, String name) {
+    return 'Got $amount from $name';
+  }
+
+  @override
+  String gotFromSpoken(String amount, String name) {
+    return 'Got $amount from $name';
+  }
+
+  @override
+  String wontPayTitle(String name) {
+    return '$name won\'t pay?';
+  }
+
+  @override
+  String wontPayBody(String amount) {
+    return 'The $amount becomes your own spending.';
+  }
+
+  @override
+  String wontPayBodySpoken(String amount) {
+    return 'The $amount becomes your own spending.';
+  }
+
+  @override
+  String get countAsMine => 'Count it as mine';
+
+  @override
+  String get keepWaiting => 'Keep waiting';
+
+  @override
+  String countedAsYours(String amount) {
+    return '$amount counted as yours';
+  }
+
+  @override
+  String countedAsYoursSpoken(String amount) {
+    return '$amount counted as yours';
+  }
+
+  @override
+  String get paidForOthersRow => 'Paid for others';
+
+  @override
+  String toComeBack(String amount) {
+    return '$amount to come back';
+  }
+
+  @override
+  String toComeBackSpoken(String amount) {
+    return '$amount to come back';
+  }
+
+  @override
+  String get nothingToComeBack => 'Nothing to come back';
 }
 
 /// The translations for English, as used in India (`en_IN`).
