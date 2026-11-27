@@ -98,7 +98,7 @@ abstract final class SafeToSpend {
   }
 
   static Money _pool(CycleInputs inputs) =>
-      inputs.income - inputs.keepAside - inputs.billsDue - inputs.spentBefore - inputs.billsPostedToday - inputs.fixedToday;
+      inputs.income + inputs.paidBack - inputs.keepAside - inputs.billsDue - inputs.spentBefore - inputs.billsPostedToday - inputs.fixedToday - inputs.sharedToday;
 
   static Money _share(Money pool, int daysLeft) => _atLeastZero(_floorShare(pool, daysLeft));
 

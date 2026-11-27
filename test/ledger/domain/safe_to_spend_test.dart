@@ -32,6 +32,8 @@ CycleInputs _inputs({
   int paceSpentBefore = 18950,
   bool hasIncomeRule = true,
   int billsPostedToday = 0,
+  int sharedToday = 0,
+  int paidBack = 0,
 }) =>
     CycleInputs(
       cycle: _cycle,
@@ -47,6 +49,8 @@ CycleInputs _inputs({
       spentToday: _rupees(spentToday),
       paceSpentBefore: _rupees(paceSpentBefore),
       hasIncomeRule: hasIncomeRule,
+      sharedToday: _rupees(sharedToday),
+      paidBack: _rupees(paidBack),
     );
 
 CycleSummary _compute(CycleInputs inputs) => SafeToSpend.compute(inputs, earliestEntryDate: _earliest);
@@ -380,6 +384,28 @@ void main() {
     test('a share of ₹0 yesterday saves nothing', () {
       final CycleInputs broke = _inputs(today: const CalendarDate(2026, 10, 25), billsDue: 20000, spentToday: 0);
       expect(_computeAfter(broke).savedYesterday, const Option<YesterdaySaving>.none());
+    });
+  });
+
+  group('paid for others (BR-25)', () {
+    test('shared dinner leaves the pool, not spentToday: A 1,650 and hero 630', () {
+      final CycleSummary summary = _compute(_inputs(spentToday: 1020, sharedToday: 1800));
+      expect(summary.pool, _rupees(14850));
+      expect(summary.todayShare, _rupees(1650));
+      expect(summary.safeToday, _rupees(630));
+    });
+
+    test('paid back raises the pool: A 1,716 and hero 696', () {
+      final CycleSummary summary = _compute(_inputs(spentToday: 1020, sharedToday: 1800, paidBack: 600));
+      expect(summary.pool, _rupees(15450));
+      expect(summary.todayShare, _rupees(1716));
+      expect(summary.safeToday, _rupees(696));
+    });
+
+    test('shared alone never counts as spentToday, so the state is OnTrack', () {
+      final CycleSummary summary = _compute(_inputs(spentToday: 0, sharedToday: 1800));
+      expect(summary.spentToday, Money.zero);
+      expect(summary.state, const OnTrack());
     });
   });
 }

@@ -21,6 +21,8 @@ final class CycleInputs extends Equatable {
     required this.paceSpentBefore,
     required this.hasIncomeRule,
     this.fixedToday = Money.zero,
+    this.sharedToday = Money.zero,
+    this.paidBack = Money.zero,
   });
 
   final PayCycle cycle;
@@ -66,10 +68,17 @@ final class CycleInputs extends Equatable {
   /// out of the pool and never out of today's share; from tomorrow they are part of [spentBefore].
   final Money fixedToday;
 
+  /// `O_t`: the share of today's *Paid for others* entries that is other people's (BR-25). Pool-side
+  /// like [billsPostedToday]: it comes out of the pool and never out of today's share.
+  final Money sharedToday;
+
+  /// `G`: *Paid back* money received in the cycle (BR-25). It goes back into the pool.
+  final Money paidBack;
+
   /// Whether a salary rule exists, even if it hasn't posted yet (BR-5 #1).
   final bool hasIncomeRule;
 
   @override
   List<Object?> get props =>
-      <Object?>[cycle, today, income, savingsDue, savedBefore, savedByRuleToday, savedExtraToday, billsDue, billsPostedToday, spentBefore, spentToday, paceSpentBefore, hasIncomeRule, fixedToday];
+      <Object?>[cycle, today, income, savingsDue, savedBefore, savedByRuleToday, savedExtraToday, billsDue, billsPostedToday, spentBefore, spentToday, paceSpentBefore, hasIncomeRule, fixedToday, sharedToday, paidBack];
 }

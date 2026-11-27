@@ -47,7 +47,7 @@ void main() {
         paceSpentBefore: Money.zero,
         hasIncomeRule: false,
       );
-      expect(inputs.props, hasLength(14));
+      expect(inputs.props, hasLength(16));
     });
 
     test('forecasts without data', () {
