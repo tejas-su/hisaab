@@ -27,8 +27,9 @@ void main() {
       };
 
   group('migration 007 (BR-23)', () {
-    test('the schema has at least seven steps', () {
-      expect(migrations.length, greaterThanOrEqualTo(7));
+    test('the schema is at version 7', () {
+      expect(migrations, hasLength(8));
+      expect(AppDatabase.schemaVersion, 8);
     });
 
     test('a new database has the three target columns on recurring', () async {
