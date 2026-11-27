@@ -44,9 +44,19 @@ void main() {
   });
 
   group('canAdd', () {
-    test('E169: paid 5 takes five people, not six', () {
-      expect(SplitMaths.canAdd(rs(5), 4), isTrue);
-      expect(SplitMaths.canAdd(rs(5), 5), isFalse);
+    test('E169: paid 5 takes you plus three people, not four', () {
+      expect(SplitMaths.canAdd(rs(5), 3), isTrue);
+      expect(SplitMaths.canAdd(rs(5), 4), isFalse);
+    });
+    test('agrees with even: every person canAdd allows still gets at least a rupee', () {
+      final List<int> ids = <int>[];
+      while (SplitMaths.canAdd(rs(5), ids.length)) {
+        ids.add(ids.length + 1);
+      }
+      final List<EntryShare> shares = SplitMaths.even(rs(5), ids);
+      expect(ids, hasLength(4));
+      expect(shares, isNotEmpty);
+      expect(shares.every((EntryShare e) => e.amount.amountMinor >= Money.fromMajor(1).amountMinor), isTrue);
     });
     test('never more than nine', () {
       expect(SplitMaths.canAdd(rs(100000), 8), isTrue);

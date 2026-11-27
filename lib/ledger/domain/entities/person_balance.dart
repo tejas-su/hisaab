@@ -16,7 +16,7 @@ final class PersonBalance extends Equatable {
   /// Oldest first, cleared ones included.
   final List<OwedItem> items;
 
-  /// The date of the person's oldest share.
+  /// The date of the oldest item still owed.
   final DateTime since;
 
   @override

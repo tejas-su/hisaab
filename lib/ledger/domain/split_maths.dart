@@ -32,7 +32,7 @@ abstract final class SplitMaths {
     return total > paid ? const None() : Some(next);
   }
 
-  /// Whether one more person fits: under [maxPeople] and every share would stay at least ₹1.
+  /// Whether one more person fits: under [maxPeople] and every head (you included) would get at least ₹1.
   static bool canAdd(Money paid, int currentCount) =>
-      currentCount < maxPeople && paid.amountMinor ~/ (currentCount + 1) >= paid.currency.minorPerMajor;
+      currentCount < maxPeople && paid.amountMinor ~/ (currentCount + 2) >= paid.currency.minorPerMajor;
 }

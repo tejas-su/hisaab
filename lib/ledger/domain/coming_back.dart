@@ -53,7 +53,12 @@ abstract final class ComingBack {
     if (owed.amountMinor <= 0) {
       return null;
     }
-    return PersonBalance(person: person, owed: owed, items: items, since: ordered.first.date);
+    return PersonBalance(
+      person: person,
+      owed: owed,
+      items: items,
+      since: items.firstWhere((OwedItem i) => !i.outstanding.isZero).record.date,
+    );
   }
 
   static int _byDateThenId(ShareRecord a, ShareRecord b) {

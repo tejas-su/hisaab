@@ -31,7 +31,7 @@ void main() {
     expect(b.owed, rs(500));
     expect(b.items.map((OwedItem i) => i.record.entryId), <int>[1, 2, 3]);
     expect(b.items.map((OwedItem i) => i.outstanding), <Money>[Money.zero, Money.zero, rs(500)]);
-    expect(b.since, DateTime(2026, 10, 18));
+    expect(b.since, DateTime(2026, 10, 26));
   });
 
   test('same date orders by entry id', () {
