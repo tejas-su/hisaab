@@ -18,7 +18,8 @@ import 'fake_ledger_repository.dart';
 /// An in-memory [SharesRepository]; set [failure] to make every call fail with it.
 ///
 /// Writes change [records] and [paybackRows]. Given a [ledger], they also change what it reads, as the
-/// shared tables do: shares land on its entries and paybacks in its [FakeLedgerRepository.paidBack].
+/// shared tables do: shares land on its entries and paybacks in its [FakeLedgerRepository.paidBack],
+/// and every write tells its [FakeLedgerRepository.changes] listeners, as `onChanged` does.
 final class FakeSharesRepository implements SharesRepository {
   FakeSharesRepository({List<Person> people = const <Person>[], this.now, this.ledger})
     : stored = <Person>[...people],
@@ -103,6 +104,7 @@ final class FakeSharesRepository implements SharesRepository {
           ? Person(id: _nextPersonId++, name: trimmed, lastUsedAt: _stamp)
           : Person(id: stored[index].id, name: stored[index].name, lastUsedAt: _stamp);
       index < 0 ? stored.add(person) : stored[index] = person;
+      ledger?.notifyChanged();
       return person;
     });
   }
@@ -126,6 +128,7 @@ final class FakeSharesRepository implements SharesRepository {
       records.addAll(shares.map((EntryShare s) => _record(facts, s.personId, s.amount)));
     }
     _mirrorShares(entryId);
+    ledger?.notifyChanged();
     return unit;
   });
 
@@ -150,6 +153,7 @@ final class FakeSharesRepository implements SharesRepository {
     final Payback payback = Payback(id: _nextId++, personId: personId, amount: amount, date: date);
     paybackRows.add(payback);
     ledger?.paidBack.add(PaidBack(date: date, amount: amount));
+    ledger?.notifyChanged();
     return payback;
   });
 
@@ -161,6 +165,7 @@ final class FakeSharesRepository implements SharesRepository {
     if (gone != null) {
       ledger?.paidBack.remove(PaidBack(date: gone.date, amount: gone.amount));
     }
+    ledger?.notifyChanged();
     return unit;
   });
 
@@ -170,6 +175,7 @@ final class FakeSharesRepository implements SharesRepository {
     for (final ({int entryId, int personId, Money amount}) change in changes) {
       _setShareAmount(change.entryId, change.personId, change.amount);
     }
+    ledger?.notifyChanged();
     return unit;
   });
 

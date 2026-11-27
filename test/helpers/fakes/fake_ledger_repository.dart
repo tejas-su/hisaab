@@ -48,6 +48,9 @@ final class FakeLedgerRepository implements LedgerRepository {
 
   void _notify() => _changes.add(null);
 
+  /// Tells [changes] listeners the money changed, as the real repository does after a shares write.
+  void notifyChanged() => _notify();
+
   /// When set, the next [entriesBetween] read takes the entries as they are now but answers
   /// only once this completes, so a test can finish a later read first.
   Completer<void>? nextReadGate;

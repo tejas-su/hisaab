@@ -1,6 +1,9 @@
 import 'dart:ui';
 
+import 'package:hisaab/add_entry/add_entry.dart';
 import 'package:hisaab/app/app_shell.dart';
+import 'package:hisaab/app/hisaab_app.dart';
+import 'package:hisaab/core/money/money.dart';
 import 'package:hisaab/app/widgets/hisaab_dock.dart';
 import 'package:hisaab/home/home.dart';
 import 'package:hisaab/spends/presentation/widgets/where_it_went_card.dart';
@@ -11,6 +14,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:get_it/get_it.dart';
+import 'package:hisaab/split/split.dart';
 
 import '../helpers/fake_services.dart';
 import '../helpers/fixtures/ledger/worked_example.dart';
@@ -156,6 +161,125 @@ void main() {
         matchesSemantics(label: 'Home', isButton: true, isSelected: true, hasSelectedState: true, hasTapAction: true),
       );
       handle.dispose();
+    });
+  });
+
+  group('paid for others, end to end (FR-PO-1, FR-PO-2, FR-PO-4)', () {
+    Future<void> settle(WidgetTester tester) async {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> boot(WidgetTester tester) async {
+      _services.shares.stored.addAll(<Person>[
+        Person(id: 1, name: 'Rahul', lastUsedAt: DateTime(2026, 10, 25)),
+        Person(id: 2, name: 'Priya', lastUsedAt: DateTime(2026, 10, 24)),
+        Person(id: 3, name: 'Amit', lastUsedAt: DateTime(2026, 10, 23)),
+      ]);
+      await tester.runAsync(loadAppFonts);
+      tester.view
+        ..physicalSize = TestWindows.phone
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(HisaabApp(getIt: _services.register(GetIt.asNewInstance())));
+      await settle(tester);
+    }
+
+    Future<void> pickThreeAndFinish(WidgetTester tester) async {
+      expect(find.byType(SplitSheet), findsOneWidget);
+      for (final int id in <int>[1, 2, 3]) {
+        await tester.tap(find.byKey(ValueKey<String>('split-chip-$id')));
+        await settle(tester);
+      }
+      await tester.tap(find.byKey(const ValueKey<String>('split-done')));
+      await settle(tester);
+      expect(find.byType(SplitSheet), findsNothing);
+    }
+
+    testWidgets('Add 2,400 to Food, Split from the snackbar with three people: ₹630 today, ₹1,800 to come back', (WidgetTester tester) async {
+      await boot(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('add-key')));
+      await settle(tester);
+      for (final String digit in <String>['2', '4', '0', '0']) {
+        await tester.tap(find.byKey(ValueKey<String>('keypad-$digit')));
+        await tester.pump();
+      }
+      await tester.tap(find.byKey(const ValueKey<String>('add-next')));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel('Food. Save'));
+      await settle(tester);
+
+      expect(find.text('Saved ₹2,400 to Food'), findsOneWidget);
+      await tester.tap(find.text('Split'));
+      await settle(tester);
+      await pickThreeAndFinish(tester);
+
+      expect(find.text('₹630'), findsOneWidget);
+      expect(find.text('Food · ₹2,400 paid · split with 3'), findsOneWidget);
+
+      // why: the due-soon bill holds the nudge slot (FR-PO-4); with it paused, the line shows.
+      await tester.runAsync(() => _services.recurring.setActive(WorkedExample.electricity.id, active: false).run());
+      await settle(tester);
+      expect(find.text('₹1,800 to come back from 3 people'), findsOneWidget);
+    });
+
+    testWidgets('Undo on the snackbar deletes the new entry', (WidgetTester tester) async {
+      await boot(tester);
+      final int before = _services.ledger.entries.length;
+      await tester.tap(find.byKey(const ValueKey<String>('add-key')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('keypad-3')));
+      await tester.tap(find.byKey(const ValueKey<String>('keypad-0')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey<String>('add-next')));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel('Food. Save'));
+      await settle(tester);
+      expect(_services.ledger.entries, hasLength(before + 1));
+
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(_services.ledger.entries, hasLength(before));
+      expect(find.text('₹1,430'), findsOneWidget);
+    });
+
+    testWidgets('Home\'s line and the Settings row both open Coming back (FR-PO-4, FR-PO-5)', (WidgetTester tester) async {
+      await tester.runAsync(() async {
+        await _services.recurring.setActive(WorkedExample.electricity.id, active: false).run();
+        await _services.shares.setShares(6, <EntryShare>[EntryShare(personId: 1, amount: Money.fromMajor(120))]).run();
+      });
+      await boot(tester);
+      await tester.tap(find.text('₹120 to come back from Rahul'));
+      await settle(tester);
+      expect(find.byType(ComingBackPage), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+
+      await tester.tap(find.byKey(const ValueKey<String>('open-settings')));
+      await settle(tester);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey<String>('open-paid-for-others')), 200, scrollable: find.byType(Scrollable).last);
+      expect(find.text('₹120 to come back'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey<String>('open-paid-for-others')));
+      await settle(tester);
+      expect(find.byType(ComingBackPage), findsOneWidget);
+    });
+
+    testWidgets('the edit tray row opens the split sheet with nothing re-saved (FR-PO-2)', (WidgetTester tester) async {
+      await boot(tester);
+      final List<Entry> before = List<Entry>.of(_services.ledger.entries);
+      await tester.ensureVisible(find.text('Chai & samosa'));
+      await settle(tester);
+      await tester.tap(find.text('Chai & samosa'));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('add-next')));
+      await settle(tester);
+      await tester.tap(find.text('Some was for others'));
+      await settle(tester);
+
+      expect(find.byType(AddEntryTray), findsNothing);
+      expect(find.byType(SplitSheet), findsOneWidget);
+      expect(_services.ledger.entries, before);
+      expect(find.textContaining('Saved'), findsNothing);
     });
   });
 }

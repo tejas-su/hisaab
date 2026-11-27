@@ -25,6 +25,7 @@ import '../onboarding/onboarding.dart';
 import '../settings/settings.dart';
 import '../shortcuts/shortcuts.dart';
 import '../spends/spends.dart';
+import '../split/split.dart';
 import 'bloc/reminders_bloc.dart';
 import 'bloc/reminders_event.dart';
 import 'bloc/reminders_state.dart';
@@ -151,6 +152,23 @@ abstract final class AppRoutes {
               ledger: getIt<LedgerRepository>(),
             )..add(const HabitsLoadRequested()),
           ),
+          // why: one instance feeds Home's coming-back line, the Settings row and the page, so a
+          // payback recorded on the page shows on the line without a reload (FR-PO-4, FR-PO-5).
+          BlocProvider<ComingBackBloc>(
+            create: (BuildContext _) => ComingBackBloc(
+              get: getIt<GetComingBack>(),
+              giveBack: getIt<GiveBack>(),
+              undoGiveBack: getIt<UndoGiveBack>(),
+              writeOff: getIt<WriteOff>(),
+              undoWriteOff: getIt<UndoWriteOff>(),
+              ledger: getIt<LedgerRepository>(),
+              haptics: getIt<Haptics>(),
+            )..add(const ComingBackLoadRequested()),
+          ),
+          // why: the tray's own bloc closes with the tray; the notice's Undo outlives it (FR-PO-1).
+          BlocProvider<SavedNoticeBloc>(
+            create: (BuildContext _) => SavedNoticeBloc(deleteEntry: getIt<DeleteEntry>(), haptics: getIt<Haptics>()),
+          ),
         ],
         child: Builder(
           // why: a tapped reminder opens Home, then its bill; a resume re-arms them (spec §6).
@@ -182,8 +200,15 @@ abstract final class AppRoutes {
                 installLineSlot: (BuildContext context) => InstallLineSlot(onTap: () => _openInstallLine(context, getIt)),
                 reachedLineSlot: (BuildContext context) =>
                     ReachedLineSlot(onOpenBill: (RecurringRule rule) => _openBillFromHome(context, getIt, rule)),
+                comingBackSlot: (BuildContext _) => ComingBackSlot(onOpen: () => openComingBack(context, getIt)),
                 assemble: assemble,
-                wrapPrimary: (Widget page) => UsualAddedNotice(child: MadeUndoListener(child: page)),
+                wrapPrimary: (Widget page) => UsualAddedNotice(
+                  onSplit: (Entry entry) => openSplit(context, getIt, entry),
+                  child: SavedNoticeListener(
+                    onSplit: (Entry entry) => openSplit(context, getIt, entry),
+                    child: MadeUndoListener(child: page),
+                  ),
+                ),
                 wrapSpends: (Widget page) => AffordUndoListener(child: page),
                 onAfford: () => openAfford(context, getIt),
                 onAdd: (EntryKind kind) => openAddTray(context, getIt, kind: kind),
@@ -192,10 +217,12 @@ abstract final class AppRoutes {
                   final HomeBloc home = context.read<HomeBloc>();
                   final HabitsBloc habits = context.read<HabitsBloc>();
                   final RemindersBloc reminders = context.read<RemindersBloc>();
+                  final ComingBackBloc comingBack = context.read<ComingBackBloc>();
                   await Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (BuildContext _) => settings(
                         getIt,
+                        comingBack: comingBack,
                         onDataReplaced: onDataReplaced,
                         onNudgeChanged: () => reminders.add(const RemindersArmRequested()),
                       ),
@@ -556,8 +583,15 @@ abstract final class AppRoutes {
 
   /// Settings, one level deep (FR-SE); [onDataReplaced] reloads the app after a restore, an undo or
   /// *Delete everything* (D139). [onNudgeChanged] re-arms the nudges after the *Daily nudge* switch is flipped.
-  static Widget settings(GetIt getIt, {required VoidCallback onDataReplaced, required VoidCallback onNudgeChanged}) => MultiBlocProvider(
+  /// [comingBack] is Home's, shared with the *Paid for others* row and the page it opens (FR-PO-5).
+  static Widget settings(
+    GetIt getIt, {
+    required ComingBackBloc comingBack,
+    required VoidCallback onDataReplaced,
+    required VoidCallback onNudgeChanged,
+  }) => MultiBlocProvider(
         providers: <BlocProvider<Object?>>[
+          BlocProvider<ComingBackBloc>.value(value: comingBack),
           BlocProvider<IncomeBloc>(
             create: (BuildContext _) => IncomeBloc(
               getIncome: getIt<GetIncome>(),
@@ -576,6 +610,7 @@ abstract final class AppRoutes {
             incomeBloc: context.read<IncomeBloc>(),
             onFixMyNumber: () => openFixFromSettings(context, getIt),
             wrapContent: (Widget content) => FixUndoListener(child: content),
+            paidForOthers: PaidForOthersSettingsRow(onOpen: () => openComingBack(context, getIt)),
             onOpenIncome: (Income income) => IncomeSheet.show(
               context,
               IncomeSheetBloc(
@@ -787,8 +822,11 @@ abstract final class AppRoutes {
   ///
   /// A new *Spent* tray gets *your usual* from the habits already loaded, so the pill is in its
   /// first frame or not there at all (FR-AD-10 AC-1); a one-tap add is handed back to the
-  /// [HabitsBloc] above [context] for its Undo (BR-10). Completes with true when such an Undo is
-  /// being offered, so a caller can keep a sheet from covering it.
+  /// [HabitsBloc] above [context] for its Undo (BR-10). Any other new *Spent* save goes to the
+  /// [SavedNoticeBloc] for "Saved ₹2,400 to Food" with *Split* and *Undo* (FR-PO-1); the edit
+  /// tray's *Some was for others* opens the split sheet once the tray has gone (FR-PO-2).
+  /// Completes with true when a pill add's Undo is being offered, so a caller can keep a sheet
+  /// from covering it.
   static Future<bool> openAddTray(
     BuildContext context,
     GetIt getIt, {
@@ -797,9 +835,7 @@ abstract final class AppRoutes {
     Option<UsualSpend> carry = const Option<UsualSpend>.none(),
   }) async {
     final HomeState home = context.read<HomeBloc>().state;
-    final List<Category> categories = home is HomeReady
-        ? home.categories.values.toList()
-        : (await getIt<CategoryRepository>().all().run()).getOrElse((Failure _) => const <Category>[]);
+    final List<Category> categories = await _categories(context, getIt);
     if (!context.mounted) {
       return false;
     }
@@ -824,14 +860,76 @@ abstract final class AppRoutes {
       kind: kind,
       usual: usual,
     );
+    final SavedNoticeBloc notices = context.read<SavedNoticeBloc>();
     await holdingHome(context.read<HomeBloc>(), () => AddEntryTray.show(context, bloc));
-    if (bloc.state case AddEntryFinished(made: Some<(Category, Entry)>(value: final (Category, Entry) made)) when context.mounted) {
-      context.read<MadeUndoBloc>().add(MadeUndoOffered(category: made.$1, entry: made.$2));
-    }
-    if (bloc.state case AddEntryFinished(added: Some<Entry>(value: final Entry entry))) {
-      usual.map((UsualSpend spend) => habitsBloc.add(HabitsUsualAdded(UsualAdd(entry: entry, category: spend.category))));
-      return usual.isSome();
+    switch (bloc.state) {
+      // why: the pill's own notice gains Split (FR-PO-1), so the saved notice is not shown as well.
+      case AddEntryFinished(added: Some<Entry>(value: final Entry entry)):
+        usual.map((UsualSpend spend) => habitsBloc.add(HabitsUsualAdded(UsualAdd(entry: entry, category: spend.category))));
+        return usual.isSome();
+      // why: a category the More sheet made gets its own notice, whose Undo also hides the category
+      // (D226), so the saved notice is not shown as well.
+      case AddEntryFinished(made: Some<(Category, Entry)>(value: final (Category, Entry) made)) when context.mounted:
+        context.read<MadeUndoBloc>().add(MadeUndoOffered(category: made.$1, entry: made.$2));
+      case AddEntryFinished(saved: Some<Entry>(value: final Entry entry)):
+        _categoryOf(categories, entry).map((Category category) => notices.add(SavedNoticeOffered(entry: entry, category: category)));
+      case AddEntryFinished(split: Some<Entry>(value: final Entry entry)) when context.mounted:
+        await openSplit(context, getIt, entry);
+      default:
+        break;
     }
     return false;
   }
+
+  /// Opens the split sheet for [entry] over Home, from the saved notice or the edit tray's *Some
+  /// was for others* row (FR-PO-1, FR-PO-2). Home holds its numbers until the sheet has gone, so
+  /// the hero rolls in view. Completes once the sheet has closed.
+  static Future<void> openSplit(BuildContext context, GetIt getIt, Entry entry) async {
+    final HomeBloc home = context.read<HomeBloc>();
+    final Option<Category> category = _categoryOf(await _categories(context, getIt), entry);
+    if (!context.mounted) {
+      return;
+    }
+    final AppLocalizations strings = AppLocalizations.of(context);
+    final SplitBloc bloc = SplitBloc(
+      entry: entry,
+      shares: getIt<SharesRepository>(),
+      splitEntry: getIt<SplitEntry>(),
+      haptics: getIt<Haptics>(),
+    );
+    final String name = category.match(() => strings.categoryName('other'), (Category c) => c.labelIn(strings));
+    await holdingHome(home, () => SplitSheet.show(context, bloc, category: name));
+  }
+
+  /// Pushes *Coming back* with the [ComingBackBloc] above [context] (FR-PO-5), from Home's line or
+  /// the Settings row.
+  static Future<void> openComingBack(BuildContext context, GetIt getIt) async {
+    final ComingBackBloc bloc = context.read<ComingBackBloc>();
+    final List<Category> categories = (await getIt<CategoryRepository>().all().run()).getOrElse((Failure _) => const <Category>[]);
+    if (!context.mounted) {
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext _) => BlocProvider<ComingBackBloc>.value(
+          value: bloc,
+          child: ComingBackPage(
+            categories: <int, Category>{for (final Category category in categories) category.id: category},
+            haptics: getIt<Haptics>(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Home's categories when it has loaded, else the stored ones; none when they can't be read.
+  static Future<List<Category>> _categories(BuildContext context, GetIt getIt) async {
+    final HomeState home = context.read<HomeBloc>().state;
+    return home is HomeReady
+        ? home.categories.values.toList()
+        : (await getIt<CategoryRepository>().all().run()).getOrElse((Failure _) => const <Category>[]);
+  }
+
+  static Option<Category> _categoryOf(List<Category> categories, Entry entry) =>
+      Option<Category>.fromNullable(categories.where((Category c) => c.id == entry.categoryId).firstOrNull);
 }

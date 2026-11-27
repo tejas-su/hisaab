@@ -179,4 +179,54 @@ void main() {
       handle.dispose();
     });
   });
+
+  group('UsualAddedNotice with Split (FR-PO-1)', () {
+    late List<Entry> splits;
+
+    Future<void> pumpWithSplit(WidgetTester tester) async {
+      splits = <Entry>[];
+      await pumpApp(
+        tester,
+        Scaffold(
+          body: BlocProvider<HabitsBloc>.value(
+            value: bloc,
+            child: UsualAddedNotice(onSplit: splits.add, child: const SizedBox.expand()),
+          ),
+        ),
+      );
+      await send(tester, const HabitsLoadRequested());
+      await send(tester, HabitsUsualAdded(UsualAdd(entry: tapped, category: chai)));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('without onSplit there is no Split', (WidgetTester tester) async {
+      await pumpAdded(tester);
+      expect(find.text('Split'), findsNothing);
+    });
+
+    testWidgets('shows Split before Undo', (WidgetTester tester) async {
+      await pumpWithSplit(tester);
+      expect(find.text('Added ₹20 to Chai'), findsOneWidget);
+      expect(tester.getRect(find.text('Split')).left, lessThan(tester.getRect(find.text('Undo')).left));
+    });
+
+    testWidgets('Split hands the added entry on, deletes nothing and closes the bar', (WidgetTester tester) async {
+      await pumpWithSplit(tester);
+      await tester.tap(find.text('Split'));
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+      expect(splits, <Entry>[tapped]);
+      expect(ledger.entries, <Entry>[tapped]);
+      expect(find.byType(HisaabSnackbarBar), findsNothing);
+    });
+
+    testWidgets('its Undo is unchanged: the entry goes and Split is not called', (WidgetTester tester) async {
+      await pumpWithSplit(tester);
+      await tester.tap(find.text('Undo'));
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+      expect(ledger.entries, isEmpty);
+      expect(splits, isEmpty);
+    });
+  });
 }
