@@ -56,7 +56,7 @@ final class ProjectWidgetDays implements UseCase<List<ProjectedDay>, NoParams> {
                           (List<BillSkip> skips) => _ledger.firstLoggedOn().flatMap(
                                 (Option<CalendarDate> firstLogged) => _ledger.savingTotals().flatMap(
                                       (SavingTotals totals) => _ledger.paidBackBetween(from, to).flatMap(
-                                            (List<PaidBack> paidBack) => _carryBaseline(settings, rules, from).map(
+                                            (List<PaidBack> paidBack) => _carryBaseline(settings, rules, (from: from, firstLogged: firstLogged)).map(
                                                   (Money carried) => ProjectedBook(
                                                     entries: entries,
                                                     rules: rules,
@@ -78,16 +78,18 @@ final class ProjectWidgetDays implements UseCase<List<ProjectedDay>, NoParams> {
 
   // why: the copy reads only from [windowStart], so the balance from the carry start up to it is
   // read here, from the start normalised as `GetCycleSummary` normalises it, the one it will ask the
-  // copy from (BR-26, E193, D241). A carry start inside the window needs none: the copy holds all of it.
+  // copy from (BR-26, E193, D242). A carry start inside the window needs none: the copy holds all of it.
   TaskEither<Failure, Money> _carryBaseline(
     BudgetSettings settings,
     List<RecurringRule> rules,
-    CalendarDate windowStart,
+    ({CalendarDate from, Option<CalendarDate> firstLogged}) window,
   ) {
     final PayRule rule = PayRuleSchedule.payRuleOf(
       Option<RecurringRule>.fromNullable(rules.where((RecurringRule r) => r.isIncomeSource).firstOrNull),
     );
-    return GetCarriedIn(ledger: _ledger, periods: _periods)(CarryQuery(before: windowStart, settings: settings, rule: rule));
+    return GetCarriedIn(ledger: _ledger, periods: _periods)(
+      CarryQuery(before: window.from, settings: settings, rule: rule, firstLogged: window.firstLogged),
+    );
   }
 
   /// Projects [day] and every day after it, up to [windowEnd] once the next cycle is known.

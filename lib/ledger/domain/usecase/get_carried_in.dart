@@ -20,6 +20,7 @@ final class CarryQuery extends Equatable {
     required this.before,
     required this.settings,
     required this.rule,
+    required this.firstLogged,
     List<PaySwitch>? switches,
   }) : switches = switches ?? settings.paySwitches;
 
@@ -35,12 +36,15 @@ final class CarryQuery extends Equatable {
   /// The earlier pay rules, oldest first (BR-1a, D140).
   final List<PaySwitch> switches;
 
+  /// The day the first entry was saved, which decides how a mid-cycle carry start rounds (D242).
+  final Option<CalendarDate> firstLogged;
+
   @override
-  List<Object?> get props => <Object?>[before, settings, rule, switches];
+  List<Object?> get props => <Object?>[before, settings, rule, firstLogged, switches];
 }
 
 /// The balance carried in up to a day (SPEC BR-26): every entry from the carry start, moved to a
-/// cycle start (E193, D241), up to the day before [CarryQuery.before], counted as BR-18's `H`.
+/// cycle start (E193, D242), up to the day before [CarryQuery.before], counted as BR-18's `H`.
 ///
 /// Home, Spends and the widget all read `CF` through it, so the three can't disagree.
 final class GetCarriedIn implements UseCase<Money, CarryQuery> {
@@ -58,6 +62,7 @@ final class GetCarriedIn implements UseCase<Money, CarryQuery> {
     rule: params.rule,
     monthStart: params.settings.monthStart,
     switches: params.switches,
+    firstLogged: params.firstLogged,
   ).filter((CalendarDate start) => start.isBefore(params.before)).match(
     () => TaskEither<Failure, Money>.right(Money.zero),
     (CalendarDate start) => _ledger.balanceBetween(start, params.before),

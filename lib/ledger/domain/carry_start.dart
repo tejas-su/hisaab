@@ -23,22 +23,25 @@ abstract final class CarryStart {
         first.isAfter(current.start) ? current.end.addDays(1) : current.start,
   );
 
-  /// [start] moved to a cycle start (E193, D241), the cycles cut by [rule], [monthStart] and
+  /// [start] moved to a cycle start (E193, D242), the cycles cut by [rule], [monthStart] and
   /// [switches] as [PeriodCalculator.cycleFor] cuts them.
   ///
   /// A start that is the start of the cycle holding it stays. A start that falls mid-cycle (after a
-  /// payday change, BR-1a) rounds up to the day after that cycle ends, so the install cycle, now
-  /// part of a longer bridge, still never carries (D238). Returns [None] when no carry start is
-  /// stored.
+  /// payday change, BR-1a) rounds down to that cycle's start when [firstLogged] is on or before it,
+  /// since the cycle was tracked in full (the D39 rule). Otherwise, and when nothing was ever saved,
+  /// it rounds up to the day after that cycle ends, so the install cycle, now part of a longer
+  /// bridge, still never carries (D238). Returns [None] when no carry start is stored.
   static Option<CalendarDate> normalised(
     Option<CalendarDate> start, {
     required PeriodCalculator periods,
     required PayRule rule,
     required MonthStart monthStart,
     required List<PaySwitch> switches,
+    required Option<CalendarDate> firstLogged,
   }) => start.map((CalendarDate day) {
     final PayCycle holding = periods.cycleFor(today: day, rule: rule, monthStart: monthStart, switches: switches);
-    return holding.start == day ? day : holding.end.addDays(1);
+    final bool tracked = firstLogged.filter((CalendarDate first) => !first.isAfter(holding.start)).isSome();
+    return holding.start == day || tracked ? holding.start : holding.end.addDays(1);
   });
 
   /// The day `CF` counts from for [cycle], given the carry start [start] (already

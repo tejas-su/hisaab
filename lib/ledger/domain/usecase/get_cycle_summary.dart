@@ -105,53 +105,54 @@ final class GetCycleSummary implements UseCase<CycleSummary, NoParams> {
       switches: switches,
     );
     // why: `CF` is fixed for the cycle and cut by the same rule and switches, a preview's included.
-    return GetCarriedIn(ledger: _ledger, periods: _periods)(
-      CarryQuery(before: cycle.start, settings: settings, rule: payRule, switches: switches),
-    ).flatMap(
-      (Money carriedIn) => _read((
-        day: _DayTotals(
-          cycle: cycle,
-          hasIncomeRule: income.isSome(),
-          carriedIn: carriedIn,
-        ),
-        today: today,
-        previousStart: cycleStartOf(cycle.start.addDays(-1)),
-        endsAtMonthEnd: _periods.endsAtMonthEnd(
-          rule: payRule,
-          monthStart: settings.monthStart,
-        ),
-      ), rules),
+    return _ledger.firstLoggedOn().flatMap(
+      (Option<CalendarDate> firstLogged) => GetCarriedIn(ledger: _ledger, periods: _periods)(
+        CarryQuery(before: cycle.start, settings: settings, rule: payRule, firstLogged: firstLogged, switches: switches),
+      ).flatMap(
+        (Money carriedIn) => _read((
+          day: _DayTotals(
+            cycle: cycle,
+            hasIncomeRule: income.isSome(),
+            carriedIn: carriedIn,
+          ),
+          today: today,
+          previousStart: cycleStartOf(cycle.start.addDays(-1)),
+          endsAtMonthEnd: _periods.endsAtMonthEnd(
+            rule: payRule,
+            monthStart: settings.monthStart,
+          ),
+        ), rules, firstLogged),
+      ),
     );
   }
 
   TaskEither<Failure, CycleSummary> _read(
     _Cycle context,
     List<RecurringRule> rules,
+    Option<CalendarDate> firstLogged,
   ) {
     final PayCycle cycle = context.day.cycle;
-    return _ledger.firstLoggedOn().flatMap(
-      (Option<CalendarDate> firstLogged) => _ledger
-          .entriesBetween(WaitingBills.answersFrom(cycle), cycle.end)
-          .flatMap(
-            (List<Entry> entries) => _recurring
-                .skipsBetween(WaitingBills.answersFrom(cycle), cycle.end)
-                .flatMap(
-                  (List<BillSkip> skips) => _ledger.savingTotals().flatMap(
-                    (SavingTotals totals) => _ledger
-                        .paidBackBetween(cycle.start, cycle.end)
-                        .map(
-                          (List<PaidBack> paidBack) => _compute(context, (
-                            rules: rules,
-                            entries: entries,
-                            skips: skips,
-                            totals: totals,
-                            paidBack: paidBack,
-                          ), firstLogged),
-                        ),
-                  ),
+    return _ledger
+        .entriesBetween(WaitingBills.answersFrom(cycle), cycle.end)
+        .flatMap(
+          (List<Entry> entries) => _recurring
+              .skipsBetween(WaitingBills.answersFrom(cycle), cycle.end)
+              .flatMap(
+                (List<BillSkip> skips) => _ledger.savingTotals().flatMap(
+                  (SavingTotals totals) => _ledger
+                      .paidBackBetween(cycle.start, cycle.end)
+                      .map(
+                        (List<PaidBack> paidBack) => _compute(context, (
+                          rules: rules,
+                          entries: entries,
+                          skips: skips,
+                          totals: totals,
+                          paidBack: paidBack,
+                        ), firstLogged),
+                      ),
                 ),
-          ),
-    );
+              ),
+        );
   }
 
   static CycleSummary _compute(

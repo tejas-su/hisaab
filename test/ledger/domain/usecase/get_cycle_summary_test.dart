@@ -59,17 +59,20 @@ void main() {
   Future<CycleSummary> summary() async =>
       (await getCycleSummary(const NoParams()).run()).getOrElse((Failure failure) => fail(failure.message));
 
-  void addEntry(int rupees, CalendarDate date, {EntryKind kind = EntryKind.spent, int? recurringId}) => ledger.entries.add(
-        Entry(
-          id: 100 + ledger.entries.length,
-          amount: Money.fromMajor(rupees),
-          kind: kind,
-          categoryId: 1,
-          date: date,
-          createdAt: DateTime(date.year, date.month, date.day, 12),
-          recurringId: recurringId,
-        ),
-      );
+  void addEntry(int rupees, CalendarDate date, {EntryKind kind = EntryKind.spent, int? recurringId, CalendarDate? savedOn}) {
+    final CalendarDate saved = savedOn ?? date;
+    ledger.entries.add(
+      Entry(
+        id: 100 + ledger.entries.length,
+        amount: Money.fromMajor(rupees),
+        kind: kind,
+        categoryId: 1,
+        date: date,
+        createdAt: DateTime(saved.year, saved.month, saved.day, 12),
+        recurringId: recurringId,
+      ),
+    );
+  }
 
   void setToday(CalendarDate day) => clock.current = DateTime(day.year, day.month, day.day, 10);
 
@@ -772,19 +775,19 @@ void main() {
       }
     });
 
-    test('a mid-cycle carry start counts from the day after the cycle that holds it (E193, D241)', () async {
+    test('a mid-cycle carry start in a fully tracked cycle counts from that cycle\'s start (E193, D242)', () async {
       startOnOctoberPayday();
       carryFrom(const CalendarDate(2026, 9, 10));
-      expect((await summary()).carriedIn, Money.zero, reason: 'rounds up to 4 Oct, the cycle shown, so it carries nothing');
+      expect((await summary()).carriedIn, Money.fromMajor(4400), reason: 'first saved 4 Sep, so it rounds down to 4 Sep: September carries');
       setToday(const CalendarDate(2026, 11, 4));
-      expect((await summary()).carriedIn, Money.fromMajor(45000), reason: "October's own balance over [4 Oct, 4 Nov)");
+      expect((await summary()).carriedIn, Money.fromMajor(49400), reason: '4,400 + 45,000 over [4 Sep, 4 Nov)');
     });
 
     test('a payday change in the install cycle never carries the partly tracked bridge (E193, D241)', () async {
       // why: installed Tue 20 Oct in the cycle 4 Oct – 3 Nov, so Home pinned the next payday, 4 Nov.
       // Payday moved to the 15th on 25 Oct, so the bridge 4 Oct – 14 Nov is the install cycle.
       ledger.entries.clear();
-      addEntry(45000, const CalendarDate(2026, 10, 4), kind: EntryKind.got, recurringId: 1);
+      addEntry(45000, const CalendarDate(2026, 10, 4), kind: EntryKind.got, recurringId: 1, savedOn: const CalendarDate(2026, 10, 20));
       addEntry(10000, const CalendarDate(2026, 10, 22));
       addEntry(45000, const CalendarDate(2026, 11, 15), kind: EntryKind.got, recurringId: 1);
       addEntry(5000, const CalendarDate(2026, 11, 20));
@@ -809,6 +812,40 @@ void main() {
       final CycleSummary december = await summary();
       expect(december.cycle, const PayCycle(start: CalendarDate(2026, 12, 15), end: CalendarDate(2027, 1, 14)));
       expect(december.carriedIn, Money.fromMajor(39000), reason: '45,000 − 5,000 − 1,000 over [15 Nov, 15 Dec)');
+    });
+
+    test('a payday moved earlier in the install cycle still carries the first fully tracked cycle (D242)', () async {
+      // why: installed Tue 20 Oct in the cycle 4 Oct – 3 Nov, so Home pinned the next payday, 4 Nov,
+      // and onboarding saved the back-posted salary that day. Payday moved to the 1st on 25 Oct: the
+      // bridge 4 Oct – 31 Oct is the install cycle, and 1 Nov – 30 Nov, which holds 4 Nov, began after
+      // the first entry was saved, so it is fully tracked and its shortfall carries.
+      ledger.entries.clear();
+      addEntry(45000, const CalendarDate(2026, 10, 4), kind: EntryKind.got, recurringId: 1, savedOn: const CalendarDate(2026, 10, 20));
+      addEntry(10000, const CalendarDate(2026, 10, 22));
+      addEntry(45000, const CalendarDate(2026, 11, 1), kind: EntryKind.got, recurringId: 1);
+      addEntry(48000, const CalendarDate(2026, 11, 10));
+      addEntry(1000, const CalendarDate(2026, 11, 20), kind: EntryKind.saved);
+      addEntry(45000, const CalendarDate(2026, 12, 1), kind: EntryKind.got, recurringId: 1);
+      recurring.rules = <RecurringRule>[
+        WorkedExample.salary.copyWith(
+          schedule: const Schedule(frequency: Frequency.monthly, anchor: CalendarDate(2026, 11, 1)),
+          nextDue: const CalendarDate(2027, 1, 1),
+        ),
+      ];
+      settings.settings = BudgetSettings(
+        paySwitches: const <PaySwitch>[PaySwitch(on: CalendarDate(2026, 10, 25), from: MonthlyOnDay(4))],
+        carryStart: Option<CalendarDate>.of(const CalendarDate(2026, 11, 4)),
+      );
+
+      setToday(const CalendarDate(2026, 11, 1));
+      final CycleSummary november = await summary();
+      expect(november.cycle, const PayCycle(start: CalendarDate(2026, 11, 1), end: CalendarDate(2026, 11, 30)));
+      expect(november.carriedIn, Money.zero, reason: 'the cycle that holds the carry start carries nothing in');
+
+      setToday(const CalendarDate(2026, 12, 1));
+      final CycleSummary december = await summary();
+      expect(december.cycle, const PayCycle(start: CalendarDate(2026, 12, 1), end: CalendarDate(2026, 12, 31)));
+      expect(december.carriedIn, const Money(-400000), reason: '45,000 − 48,000 − 1,000 over [1 Nov, 1 Dec)');
     });
 
     test('a weekly cycle carries every earlier week since the carry start (E192)', () async {

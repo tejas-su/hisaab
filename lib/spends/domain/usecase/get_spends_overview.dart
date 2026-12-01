@@ -72,12 +72,14 @@ final class GetSpendsOverview implements UseCase<SpendsOverview, int> {
                     (cycle: cycles[back], cyclesBack: back),
                 ],
               );
-              return _carriedIn(settings, payRule, viewed.cycle).flatMap(
-                (Money carriedIn) => _overview(viewed, (
-                  savings: _savingsDue(viewed, rules, totals),
-                  bills: _billsDue(viewed, rules),
-                  carriedIn: carriedIn,
-                )),
+              return _ledger.firstLoggedOn().flatMap(
+                (Option<CalendarDate> firstLogged) => _carriedIn(settings, payRule, viewed.cycle, firstLogged).flatMap(
+                  (Money carriedIn) => _overview(viewed, (
+                    savings: _savingsDue(viewed, rules, totals),
+                    bills: _billsDue(viewed, rules),
+                    carriedIn: carriedIn,
+                  ), firstLogged),
+                ),
               );
             }),
       ),
@@ -99,8 +101,10 @@ final class GetSpendsOverview implements UseCase<SpendsOverview, int> {
   }
 
   // why: `CF` for the cycle shown, through Home's own helper, so the two never disagree (BR-26).
-  TaskEither<Failure, Money> _carriedIn(BudgetSettings settings, PayRule rule, PayCycle cycle) =>
-      GetCarriedIn(ledger: _ledger, periods: _periods)(CarryQuery(before: cycle.start, settings: settings, rule: rule));
+  TaskEither<Failure, Money> _carriedIn(BudgetSettings settings, PayRule rule, PayCycle cycle, Option<CalendarDate> firstLogged) =>
+      GetCarriedIn(ledger: _ledger, periods: _periods)(
+        CarryQuery(before: cycle.start, settings: settings, rule: rule, firstLogged: firstLogged),
+      );
 
   // why: `K` is computed (D120): a saving still to come this cycle is reserved like a bill. A past
   // cycle has nothing still to come.
@@ -136,13 +140,12 @@ final class GetSpendsOverview implements UseCase<SpendsOverview, int> {
         )
       : const <DatedAmount>[];
 
-  TaskEither<Failure, SpendsOverview> _overview(_Viewed viewed, _Due due) => _categories.all().flatMap(
+  TaskEither<Failure, SpendsOverview> _overview(_Viewed viewed, _Due due, Option<CalendarDate> firstLogged) =>
+      _categories.all().flatMap(
         (List<Category> categories) => _ledger.entriesBetween(viewed.strip.last.cycle.start, viewed.cycle.end).flatMap(
-              (List<Entry> entries) => _ledger.firstLoggedOn().flatMap(
-                    (Option<CalendarDate> firstLogged) => _limitOffer(viewed).map(
-                      (Option<Insight> offer) => _build(viewed, due, categories, entries, firstLogged, offer),
-                    ),
-                  ),
+              (List<Entry> entries) => _limitOffer(viewed).map(
+                (Option<Insight> offer) => _build(viewed, due, categories, entries, firstLogged, offer),
+              ),
             ),
       );
 

@@ -1,6 +1,6 @@
 # Carry forward: last cycle's balance joins the next cycle
 
-> **Note (2026-12-01):** SPEC BR-26 is the authority; where this design differs, BR-26 wins. The carry start is pinned on Home's load (`PinCarryStart`), not by a migration or by onboarding. A mid-cycle carry start rounds up, as D241 sets out.
+> **Note (2026-12-01):** SPEC BR-26 is the authority; where this design differs, BR-26 wins. The carry start is pinned on Home's load (`PinCarryStart`), not by a migration or by onboarding. A mid-cycle carry start rounds down when the cycle holding it was tracked in full and up otherwise, as D242 sets out.
 
 Status: draft for the owner's review. Date: 2026-12-01.
 
@@ -87,7 +87,7 @@ The implementation must reuse `H`'s own counting, so the two can never disagree.
 - A changing bill still *waiting* at a cycle's end: `H` keeps its estimate, so the carry includes it. If it is answered later, back-dated, the carry corrects itself.
 - Payday change (BR-1a bridge): `CF` is everything from the carry start to the day before the bridge cycle's start. Changing back restores it exactly.
 - Weekly and month-end cycles: the same rule.
-- A carry start that falls mid-cycle after a payday change: it is rounded up to the day after the cycle that holds it ends, so the install cycle never carries (D241).
+- A carry start that falls mid-cycle after a payday change: it is rounded down to the start of the cycle that holds it when the first entry was saved on or before that start, and otherwise up to the day after that cycle ends, so the install cycle never carries and a fully tracked cycle is never skipped (D242).
 - The 9-digit cap and large negative carries: no special case. Amounts stay `int` paise.
 
 ## Decided by the owner

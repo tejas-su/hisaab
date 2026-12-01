@@ -40,9 +40,20 @@ void main() {
     add(45000, const CalendarDate(2026, 10, 4), EntryKind.got);
   }
 
-  Future<Money> carried(Option<CalendarDate> start, {CalendarDate before = const CalendarDate(2026, 10, 4), List<PaySwitch>? switches}) async =>
+  Future<Money> carried(
+    Option<CalendarDate> start, {
+    CalendarDate before = const CalendarDate(2026, 10, 4),
+    List<PaySwitch>? switches,
+    Option<CalendarDate> firstLogged = const Option<CalendarDate>.none(),
+  }) async =>
       (await getCarriedIn(
-        CarryQuery(before: before, settings: BudgetSettings(carryStart: start), rule: const MonthlyOnDay(4), switches: switches),
+        CarryQuery(
+          before: before,
+          settings: BudgetSettings(carryStart: start),
+          rule: const MonthlyOnDay(4),
+          firstLogged: firstLogged,
+          switches: switches,
+        ),
       ).run())
           .getOrElse((Failure failure) => fail(failure.message));
 
@@ -105,7 +116,13 @@ void main() {
         carryStart: Option<CalendarDate>.of(const CalendarDate(2026, 9, 4)),
       );
       CarryQuery query({List<PaySwitch>? switches}) =>
-          CarryQuery(before: const CalendarDate(2026, 10, 4), settings: settings, rule: const MonthlyOnDay(4), switches: switches);
+          CarryQuery(
+            before: const CalendarDate(2026, 10, 4),
+            settings: settings,
+            rule: const MonthlyOnDay(4),
+            firstLogged: const Option<CalendarDate>.none(),
+            switches: switches,
+          );
 
       expect(query(), query(switches: settings.paySwitches));
       expect(query(), isNot(query(switches: const <PaySwitch>[])));
@@ -118,6 +135,7 @@ void main() {
           before: const CalendarDate(2026, 10, 4),
           settings: BudgetSettings(carryStart: Option<CalendarDate>.of(const CalendarDate(2026, 9, 4))),
           rule: const MonthlyOnDay(4),
+          firstLogged: const Option<CalendarDate>.none(),
         ),
       ).run();
       expect(result.getLeft().toNullable(), isA<DatabaseFailure>());
