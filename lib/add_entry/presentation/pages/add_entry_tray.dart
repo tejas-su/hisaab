@@ -15,7 +15,6 @@ import '../widgets/more_categories_step.dart';
 import '../widgets/amount_step.dart';
 import '../widgets/category_step.dart';
 import '../widgets/new_category_icon_step.dart';
-import '../widgets/new_category_name_step.dart';
 
 /// The Add tray: amount, then category; tapping a tile saves and the tray drops (SPEC FR-AD).
 /// The *New* tile adds a name step and an optional icon step (FR-AD-9).
@@ -100,7 +99,6 @@ class AddEntryTray extends StatelessWidget {
       return SizedBox(height: height, child: AmountStep(state: state, sideBySide: panes is TabletopPanes));
     }
     return switch (state.form.step) {
-      AddEntryStep.newName => NewCategoryNameStep(state: state),
       AddEntryStep.newIcon => NewCategoryIconStep(form: state.form),
       AddEntryStep.more => MoreCategoriesStep(state: state),
       AddEntryStep.amount || AddEntryStep.category => CategoryStep(state: state),

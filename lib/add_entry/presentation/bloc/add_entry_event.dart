@@ -102,11 +102,6 @@ final class AddEntryDeleteRequested extends AddEntryEvent {
   const AddEntryDeleteRequested();
 }
 
-/// The user tapped the *New* tile to make a category of their own (FR-AD-9).
-final class AddEntryNewCategoryOpened extends AddEntryEvent {
-  const AddEntryNewCategoryOpened();
-}
-
 /// The user tapped a ready-made word on the *More* sheet: save the entry in the category
 /// [word] (icon [iconKey]), made on first use (FR-AD-9 AC-8, D226). [labels] are every
 /// category's shown names, so a word that is already a category saves there.
@@ -121,7 +116,7 @@ final class AddEntryReadyMadePicked extends AddEntryEvent {
   List<Object?> get props => <Object?>[iconKey, word, labels];
 }
 
-/// The user tapped the *More* tile to see their own categories past the grid (D225).
+/// The user tapped the *More* tile, to pick or make a category past the grid (D225, D227).
 final class AddEntryMoreOpened extends AddEntryEvent {
   const AddEntryMoreOpened();
 }

@@ -169,17 +169,24 @@ void main() {
     }
 
     const ValueKey<String> more = ValueKey<String>('more-categories');
-    testWidgets('with 3 own, the dashed New tile follows them and there is no More', (WidgetTester tester) async {
+    testWidgets('with 3 own, More follows them and reads "More categories" (D227)', (WidgetTester tester) async {
       await pumpGrid(tester, 3);
-      expect(find.byKey(const ValueKey<String>('new-category')), findsOneWidget);
-      expect(find.byKey(more), findsNothing);
+      expect(find.byType(CategoryTile), findsNWidgets(12));
+      expect(find.byKey(const ValueKey<String>('tile-own_22')), findsOneWidget);
+      expect(tester.widget<CategoryTile>(find.byKey(more)).semanticLabel, 'More categories');
     });
 
-    testWidgets('tapping New with 3 own opens the name step', (WidgetTester tester) async {
+    testWidgets('tapping More with 3 own opens the More sheet (D227)', (WidgetTester tester) async {
       await pumpGrid(tester, 3);
-      await tester.tap(find.byKey(const ValueKey<String>('new-category')));
+      await tester.tap(find.byKey(more));
       await tester.settle();
-      expect(bloc.state.form.step, AddEntryStep.newName);
+      expect(bloc.state.form.step, AddEntryStep.more);
+    });
+
+    testWidgets('with no own, More sits right after the 8 (D227)', (WidgetTester tester) async {
+      await pumpGrid(tester, 0);
+      expect(find.byType(CategoryTile), findsNWidgets(9));
+      expect(find.byKey(more), findsOneWidget);
     });
 
     testWidgets('with 4 own, slot 12 is More and own #4 is not on the grid', (WidgetTester tester) async {
@@ -188,7 +195,6 @@ void main() {
       expect(find.byKey(more), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('tile-own_22')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('tile-own_23')), findsNothing);
-      expect(find.byKey(const ValueKey<String>('new-category')), findsNothing);
       expect(find.byKey(const ValueKey<String>('own-categories-full')), findsNothing);
     });
 

@@ -12,16 +12,15 @@ import '../bloc/add_entry_bloc.dart';
 import '../bloc/add_entry_event.dart';
 import '../bloc/add_entry_state.dart';
 import 'date_chip.dart';
-import 'new_category_tile.dart';
 import 'own_categories_rule.dart';
 import 'note_chip.dart';
 import 'tray_step_title.dart';
 
 /// Step 2 of the tray: "What was it for?" as a fixed grid of tiles; tapping one saves (FR-AD-5).
 ///
-/// On *Spent*, the user's own categories follow the 8 on row 3, then a *New* tile while fewer
-/// than 4 are shown; from 4, slot 12 is a *More* tile holding own #4 onward (FR-AD-9, D138,
-/// D225).
+/// On *Spent*, the user's own categories follow the 8 on row 3, then a *More* tile that opens
+/// the sheet where categories are picked or made; from 4 own, it is slot 12 and holds own #4
+/// onward (FR-AD-9, D138, D225, D227).
 ///
 /// Date and note are optional chips. In edit mode a Delete chip appears (FR-AD-8).
 class CategoryStep extends StatelessWidget {
@@ -64,7 +63,7 @@ class CategoryStep extends StatelessWidget {
             _cells(form),
             flashed,
             saving ? null : (int categoryId) => bloc.add(AddEntryCategoryPicked(categoryId)),
-            saving ? null : () => bloc.add(form.moreTiles.isEmpty ? const AddEntryNewCategoryOpened() : const AddEntryMoreOpened()),
+            saving ? null : () => bloc.add(const AddEntryMoreOpened()),
           ),
           const SizedBox(height: 18),
           // why: the chips span exactly the tile grid's width; the note takes what the date
@@ -93,10 +92,8 @@ class CategoryStep extends StatelessWidget {
     );
   }
 
-  /// The grid's tiles in order, with `null` standing for the last cell: *New* while it fits
-  /// (D138), or *More* once the user's own run past the grid (D225).
-  static List<Category?> _cells(EntryForm form) =>
-      <Category?>[...form.gridTiles, if (form.canAddOwn || form.moreTiles.isNotEmpty) null];
+  /// The grid's tiles in order, with `null` standing for the *More* tile (D227).
+  static List<Category?> _cells(EntryForm form) => <Category?>[...form.gridTiles, if (form.showsMore) null];
 
   Widget _grid(
     BuildContext context,
@@ -134,16 +131,13 @@ class CategoryStep extends StatelessWidget {
     if (category != null) {
       return _tile(strings, category, flashed, onPick);
     }
-    final int more = state.form.moreTiles.length;
-    return more == 0
-        ? NewCategoryTile(onPressed: onLastCell)
-        : CategoryTile(
-            key: const ValueKey<String>('more-categories'),
-            icon: AppIcons.moreCategories,
-            label: strings.moreCategoriesTile,
-            semanticLabel: strings.moreCategoriesLabel(more),
-            onPressed: onLastCell,
-          );
+    return CategoryTile(
+      key: const ValueKey<String>('more-categories'),
+      icon: AppIcons.moreCategories,
+      label: strings.moreCategoriesTile,
+      semanticLabel: strings.moreCategoriesLabel(state.form.moreTiles.length),
+      onPressed: onLastCell,
+    );
   }
 
   Widget _tile(AppLocalizations strings, Category category, int? flashed, ValueChanged<int>? onPick) {

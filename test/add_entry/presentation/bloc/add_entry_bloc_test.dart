@@ -359,26 +359,18 @@ void main() {
     const Category gym = Category(id: 14, key: 'own_14', iconKey: 'gym', kind: EntryKind.spent, sort: 9, customName: 'Gym', hidden: true);
     final Map<int, String> labels = <int, String>{SeedCategoryIds.food: 'Food'};
 
-    Future<AddEntryBloc> onNameStep() async {
+    Future<AddEntryBloc> onMoreSheet() async {
       final AddEntryBloc bloc = build();
       await type(bloc, '250');
       await bloc.dispatch(const AddEntryNextPressed());
-      await bloc.dispatch(const AddEntryNewCategoryOpened());
+      await bloc.dispatch(const AddEntryMoreOpened());
       return bloc;
     }
 
     test('the user\'s own tiles follow the 8 in order; hidden ones leave the tray', () {
       final EntryForm form = build(categories: <Category>[...seedCategories, gym, petrol]).state.form;
       expect(form.tiles.map((Category c) => c.key).skip(8), <String>['own_13']);
-      expect(form.canAddOwn, isTrue);
-    });
-
-    test('with 4 of the user\'s own shown, no more can be added', () {
-      final List<Category> four = <Category>[
-        for (int i = 0; i < 4; i++)
-          Category(id: 20 + i, key: 'own_${20 + i}', iconKey: 'tag', kind: EntryKind.spent, sort: 8 + i, customName: 'C$i'),
-      ];
-      expect(build(categories: <Category>[...seedCategories, ...four]).state.form.canAddOwn, isFalse);
+      expect(form.showsMore, isTrue);
     });
 
     List<Category> ownCategories(int count, {int hiddenIndex = -1}) => <Category>[
@@ -398,11 +390,11 @@ void main() {
       expect((bloc.state.form.step, bloc.state.form.rupees), (AddEntryStep.category, 250));
     });
 
-    test('hiding one of 4 own leaves 3: no More, the dashed New tile is back (D225)', () {
+    test('hiding one of 4 own leaves 3: all on the grid, and More holds none of them (D225, D227)', () {
       final EntryForm form = build(categories: <Category>[...seedCategories, ...ownCategories(4, hiddenIndex: 1)]).state.form;
       expect(form.moreTiles, isEmpty);
       expect(form.gridTiles.map((Category c) => c.id).skip(8), <int>[20, 22, 23]);
-      expect(form.canAddOwn, isTrue);
+      expect(form.showsMore, isTrue);
     });
 
     test('editing an entry, More is offered and an extra takes the entry (FR-AD-8, D225)', () async {
@@ -490,16 +482,6 @@ void main() {
         expect((bloc.state as AddEntryFinished).made, const Option<(Category, Entry)>.none());
       });
 
-      test('a name saved from the grid\'s New step reports nothing made: Undo is for the More sheet only', () async {
-        final AddEntryBloc bloc = build();
-        await type(bloc, '250');
-        await bloc.dispatch(const AddEntryNextPressed());
-        await bloc.dispatch(const AddEntryNewCategoryOpened());
-        await bloc.dispatch(const AddEntryNewCategoryNameChanged('Petrol'));
-        await bloc.dispatch(AddEntryNewCategorySaved(labels));
-        expect((bloc.state as AddEntryFinished).made, const Option<(Category, Entry)>.none());
-      });
-
       test('a tap on a category the user already has reports nothing made', () async {
         final AddEntryBloc bloc = await onMore();
         await bloc.dispatch(const AddEntryCategoryPicked(23));
@@ -548,23 +530,23 @@ void main() {
     });
 
     test('Got never offers a new category', () {
-      expect(build(kind: EntryKind.got).state.form.canAddOwn, isFalse);
+      expect(build(kind: EntryKind.got).state.form.showsMore, isFalse);
     });
 
-    test('New opens the name step with nothing typed and the icon following the name', () async {
-      final EntryForm form = (await onNameStep()).state.form;
-      expect((form.step, form.draftName, form.draftIcon), (AddEntryStep.newName, '', const Option<String>.none()));
+    test('More opens with nothing typed and the icon following the name', () async {
+      final EntryForm form = (await onMoreSheet()).state.form;
+      expect((form.step, form.draftName, form.draftIcon), (AddEntryStep.more, '', const Option<String>.none()));
       expect(form.draftIconKey, CategoryIcon.fallback);
     });
 
     test('typing a name picks its icon', () async {
-      final AddEntryBloc bloc = await onNameStep();
+      final AddEntryBloc bloc = await onMoreSheet();
       await bloc.dispatch(const AddEntryNewCategoryNameChanged('Petrol'));
       expect((bloc.state.form.draftName, bloc.state.form.draftIconKey), ('Petrol', 'fuel'));
     });
 
-    test('a picked icon stays when the name changes, and back on the name step', () async {
-      final AddEntryBloc bloc = await onNameStep();
+    test('a picked icon stays when the name changes, and back on the More sheet', () async {
+      final AddEntryBloc bloc = await onMoreSheet();
       await bloc.dispatch(const AddEntryNewCategoryNameChanged('Petrol'));
       await bloc.dispatch(const AddEntryIconStepOpened());
       expect(bloc.state.form.step, AddEntryStep.newIcon);
@@ -572,29 +554,29 @@ void main() {
       await bloc.dispatch(const AddEntryIconPicked('car'));
       await bloc.dispatch(const AddEntryNewCategoryNameChanged('Petrol pump'));
 
-      expect((bloc.state.form.step, bloc.state.form.draftIconKey), (AddEntryStep.newName, 'car'));
+      expect((bloc.state.form.step, bloc.state.form.draftIconKey), (AddEntryStep.more, 'car'));
     });
 
     test('picking the name\'s own icon goes back to following the name', () async {
-      final AddEntryBloc bloc = await onNameStep();
+      final AddEntryBloc bloc = await onMoreSheet();
       await bloc.dispatch(const AddEntryNewCategoryNameChanged('Petrol'));
       await bloc.dispatch(const AddEntryIconPicked('fuel'));
       expect(bloc.state.form.draftIcon, const Option<String>.none());
     });
 
-    test('back goes icon step → name step → grid, keeping what was typed and the amount', () async {
-      final AddEntryBloc bloc = await onNameStep();
+    test('back goes icon step → More → grid, keeping what was typed and the amount', () async {
+      final AddEntryBloc bloc = await onMoreSheet();
       await bloc.dispatch(const AddEntryNewCategoryNameChanged('Petrol'));
       await bloc.dispatch(const AddEntryIconStepOpened());
 
       await bloc.dispatch(const AddEntryBackPressed());
-      expect(bloc.state.form.step, AddEntryStep.newName);
+      expect(bloc.state.form.step, AddEntryStep.more);
       await bloc.dispatch(const AddEntryBackPressed());
       expect((bloc.state.form.step, bloc.state.form.draftName, bloc.state.form.rupees), (AddEntryStep.category, 'Petrol', 250));
     });
 
     test('Save in Petrol makes the category and saves the entry in it, then finishes', () async {
-      final AddEntryBloc bloc = await onNameStep();
+      final AddEntryBloc bloc = await onMoreSheet();
       await bloc.dispatch(const AddEntryNewCategoryNameChanged(' Petrol '));
 
       await bloc.dispatch(AddEntryNewCategorySaved(labels));
@@ -608,7 +590,7 @@ void main() {
     });
 
     test('a name that matches a built-in category saves there and makes nothing', () async {
-      final AddEntryBloc bloc = await onNameStep();
+      final AddEntryBloc bloc = await onMoreSheet();
       await bloc.dispatch(const AddEntryNewCategoryNameChanged('food'));
 
       await bloc.dispatch(AddEntryNewCategorySaved(labels));
@@ -618,7 +600,7 @@ void main() {
     });
 
     test('an empty name saves nothing', () async {
-      final AddEntryBloc bloc = await onNameStep();
+      final AddEntryBloc bloc = await onMoreSheet();
       await bloc.dispatch(const AddEntryNewCategoryNameChanged('   '));
 
       await bloc.dispatch(AddEntryNewCategorySaved(labels));
@@ -627,8 +609,8 @@ void main() {
       expect(bloc.state, isA<AddEntryEditing>());
     });
 
-    test('a refused category keeps the name step open with "Couldn\'t save" and nothing lost', () async {
-      final AddEntryBloc bloc = await onNameStep();
+    test('a refused category keeps the More sheet open with "Couldn\'t save" and nothing lost', () async {
+      final AddEntryBloc bloc = await onMoreSheet();
       await bloc.dispatch(const AddEntryNewCategoryNameChanged('Petrol'));
       categoryRepository.failure = DatabaseFailure('locked');
 
@@ -636,7 +618,7 @@ void main() {
 
       final AddEntryState state = bloc.state;
       expect(state, isA<AddEntryEditing>().having((AddEntryEditing s) => s.failed, 'failed', isTrue));
-      expect((state.form.step, state.form.draftName), (AddEntryStep.newName, 'Petrol'));
+      expect((state.form.step, state.form.draftName), (AddEntryStep.more, 'Petrol'));
       expect(ledger.saved, isEmpty);
     });
   });

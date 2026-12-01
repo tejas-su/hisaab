@@ -11,13 +11,11 @@ enum AddEntryStep {
   amount,
   category,
 
-  /// Naming a new category of the user's own, from the *New* tile.
-  newName,
-
-  /// Picking that new category's icon.
+  /// Picking the icon of a category being made on the *More* sheet.
   newIcon,
 
-  /// The user's own categories past the grid, from the *More* tile (D225).
+  /// The *More* sheet: own categories past the grid, the ready-made words and the name box
+  /// (D225, D226, D227).
   more,
 }
 
@@ -37,7 +35,6 @@ final class EntryForm extends Equatable {
     this.draftName = '',
     this.draftIcon = const Option<String>.none(),
     this.usual = const Option<UsualSpend>.none(),
-    this.iconFrom = AddEntryStep.newName,
   });
 
   final EntryKind kind;
@@ -71,9 +68,6 @@ final class EntryForm extends Equatable {
   /// the first input, [None] in every other case.
   final Option<UsualSpend> usual;
 
-  /// The step the icon step returns to: the name step, or the *More* sheet (D226).
-  final AddEntryStep iconFrom;
-
   Money get amount => Money.fromMajor(rupees);
 
   /// The new category's icon: the one picked, or the one its name suggests (D138).
@@ -95,8 +89,9 @@ final class EntryForm extends Equatable {
   /// The user's own categories behind *More*, oldest first; empty while they all fit (D225).
   List<Category> get moreTiles => _hasMore ? _own.skip(OwnCategories.gridSlots - 1).toList() : const <Category>[];
 
-  /// Whether the dashed *New* tile is on the grid: *Spent*, with fewer than 4 of the user's own (D138).
-  bool get canAddOwn => kind == EntryKind.spent && _ownCount < OwnCategories.gridSlots;
+  /// Whether the grid ends with the *More* tile: on *Spent* always, as it is where categories are
+  /// made (D227).
+  bool get showsMore => kind == EntryKind.spent;
 
   /// Whether the *More* step offers *New*: past the grid and under the cap (D225).
   bool get canAddMore => _hasMore && _ownCount < OwnCategories.max;
@@ -113,7 +108,6 @@ final class EntryForm extends Equatable {
     String? draftName,
     Option<String>? draftIcon,
     Option<UsualSpend>? usual,
-    AddEntryStep? iconFrom,
   }) =>
       EntryForm(
         kind: kind ?? this.kind,
@@ -129,12 +123,11 @@ final class EntryForm extends Equatable {
         draftName: draftName ?? this.draftName,
         draftIcon: draftIcon ?? this.draftIcon,
         usual: usual ?? this.usual,
-        iconFrom: iconFrom ?? this.iconFrom,
       );
 
   @override
   List<Object?> get props =>
-      <Object?>[kind, rupees, date, today, earliestDate, tiles, note, step, editing, preview, draftName, draftIcon, usual, iconFrom];
+      <Object?>[kind, rupees, date, today, earliestDate, tiles, note, step, editing, preview, draftName, draftIcon, usual];
 }
 
 /// The Add tray's situation.

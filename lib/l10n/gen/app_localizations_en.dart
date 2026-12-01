@@ -1693,9 +1693,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteAllFailed => 'Couldn\'t delete. Nothing changed. Try again.';
 
   @override
-  String get newCategoryTile => 'New';
-
-  @override
   String get newCategory => 'New category';
 
   @override
@@ -1711,7 +1708,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String moreCategoriesLabel(int count) {
-    return 'More categories, $count more';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'More categories, $count more',
+      zero: 'More categories',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1858,19 +1861,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'home': 'Home and family',
       'care': 'Care and giving',
       'other': 'Things and fun',
-    });
-    return '$_temp0';
-  }
-
-  @override
-  String newCategorySuggestion(String key) {
-    String _temp0 = intl.Intl.selectLogic(key, {
-      'groceries': 'Groceries',
-      'kids': 'Kids',
-      'family': 'Family',
-      'pets': 'Pets',
-      'petrol': 'Petrol',
-      'other': 'Salon',
     });
     return '$_temp0';
   }

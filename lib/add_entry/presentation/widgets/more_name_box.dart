@@ -3,12 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/design/app_icon.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/hisaab_dimensions.dart';
+import '../../../core/extensions/build_context_extensions.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../../ledger/ledger.dart';
 
 /// The quiet name box at the top of the *More* sheet: typing filters the sheet, and a name
 /// that matches nothing can be saved (FR-AD-9 AC-8, D226). It is never focused on open, so
-/// the sheet opens with the keyboard down.
+/// the sheet opens with the keyboard down, and a tap or drag anywhere else puts the keyboard away.
 class MoreNameBox extends StatefulWidget {
   const MoreNameBox({super.key, required this.initial, required this.onChanged});
 
@@ -41,7 +42,10 @@ class _MoreNameBoxState extends State<MoreNameBox> {
         textCapitalization: TextCapitalization.sentences,
         textInputAction: TextInputAction.search,
         onChanged: widget.onChanged,
+        onTapOutside: (PointerDownEvent _) => FocusScope.of(context).unfocus(),
         decoration: InputDecoration(
+          // why: the box sits on the sheet's surface, where the theme's control fill vanishes.
+          fillColor: context.colors.hairline,
           hintText: strings.moreNameHint,
           counterText: '',
           prefixIcon: const Padding(padding: EdgeInsetsDirectional.all(HisaabSpacing.m), child: AppIcon(AppIcons.search)),

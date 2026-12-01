@@ -2,6 +2,7 @@ import 'package:hisaab/add_entry/add_entry.dart';
 import 'package:hisaab/add_entry/presentation/bloc/add_entry_event.dart';
 import 'package:hisaab/add_entry/presentation/widgets/more_categories_step.dart';
 import 'package:hisaab/core/errors/failure.dart';
+import 'package:hisaab/core/extensions/build_context_extensions.dart';
 import 'package:hisaab/core/usecases/use_case.dart';
 import 'package:hisaab/add_entry/presentation/widgets/more_category_well.dart';
 import 'package:hisaab/core/widgets/category_tile.dart';
@@ -89,12 +90,30 @@ void main() {
       expect(find.text('Food and drink'), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('word-chai')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('word-cab')), findsNothing);
-      expect(find.byKey(const ValueKey<String>('new-category')), findsNothing);
     });
 
     testWidgets('the name box is not focused when the sheet opens', (WidgetTester tester) async {
       await pumpStep(tester, AddEntryEditing.new, own: 5);
       expect(tester.widget<TextField>(find.byKey(const ValueKey<String>('more-name'))).autofocus, isFalse);
+    });
+
+    testWidgets('the name box has the hairline fill, so it shows on the sheet', (WidgetTester tester) async {
+      await pumpStep(tester, AddEntryEditing.new, own: 5);
+      final Finder box = find.byKey(const ValueKey<String>('more-name'));
+      final InputDecorator decorator = tester.widget<InputDecorator>(find.descendant(of: box, matching: find.byType(InputDecorator)));
+      expect(decorator.decoration.filled, isTrue);
+      expect(decorator.decoration.fillColor, tester.element(box).colors.hairline);
+    });
+
+    testWidgets('tapping outside the name box puts the keyboard away', (WidgetTester tester) async {
+      await pumpStep(tester, AddEntryEditing.new, own: 5);
+      final Finder box = find.byKey(const ValueKey<String>('more-name'));
+      await tester.tap(box);
+      await tester.settle();
+      expect(tester.testTextInput.isVisible, isTrue);
+      await tester.tap(find.text('What was it for?'));
+      await tester.settle();
+      expect(tester.testTextInput.isVisible, isFalse);
     });
 
     testWidgets('typing sends the name to the bloc', (WidgetTester tester) async {

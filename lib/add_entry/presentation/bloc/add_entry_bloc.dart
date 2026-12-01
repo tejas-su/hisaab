@@ -62,10 +62,6 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
     on<AddEntryCategoryPicked>(_onCategoryPicked, transformer: droppable());
     on<AddEntryUsualPicked>(_onUsualPicked, transformer: droppable());
     on<AddEntryDeleteRequested>(_onDeleteRequested, transformer: droppable());
-    on<AddEntryNewCategoryOpened>(
-      (AddEntryNewCategoryOpened event, Emitter<AddEntryState> emit) =>
-          _update(emit, (EntryForm form) => form.copyWith(step: AddEntryStep.newName)),
-    );
     on<AddEntryMoreOpened>(
       (AddEntryMoreOpened event, Emitter<AddEntryState> emit) => _update(emit, (EntryForm form) => form.copyWith(step: AddEntryStep.more)),
     );
@@ -75,7 +71,7 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
     );
     on<AddEntryIconStepOpened>(
       (AddEntryIconStepOpened event, Emitter<AddEntryState> emit) =>
-          _update(emit, (EntryForm form) => form.copyWith(step: AddEntryStep.newIcon, iconFrom: form.step)),
+          _update(emit, (EntryForm form) => form.copyWith(step: AddEntryStep.newIcon)),
     );
     on<AddEntryReadyMadePicked>(_onReadyMadePicked, transformer: droppable());
     on<AddEntryIconPicked>(_onIconPicked);
@@ -91,7 +87,7 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
   final Haptics _haptics;
   final List<Category> _categories;
 
-  /// Every category the tray was opened with, hidden ones too, so the name step can say what a
+  /// Every category the tray was opened with, hidden ones too, so the *More* sheet can say what a
   /// typed name already belongs to (FR-AD-9 AC-4).
   List<Category> get categories => _categories;
   final Option<CycleSummary> _summary;
@@ -112,14 +108,13 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
     }
   }
 
-  /// Goes back one step: icon → name → grid → amount, and More → grid; on the amount step the page closes the
+  /// Goes back one step: icon → More → grid → amount; on the amount step the page closes the
   /// tray instead. What was typed is kept (FR-AD-7, FR-AD-9 AC-5).
   void _onBackPressed(AddEntryBackPressed event, Emitter<AddEntryState> emit) {
     final AddEntryStep? previous = switch (state.form.step) {
       AddEntryStep.amount => null,
       AddEntryStep.category => AddEntryStep.amount,
-      AddEntryStep.newName => AddEntryStep.category,
-      AddEntryStep.newIcon => state.form.iconFrom,
+      AddEntryStep.newIcon => AddEntryStep.more,
       AddEntryStep.more => AddEntryStep.category,
     };
     if (previous != null) {
@@ -127,12 +122,12 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
     }
   }
 
-  /// Sets the new category's icon and returns to the name step; the name's own icon means
+  /// Sets the new category's icon and returns to the *More* sheet; the name's own icon means
   /// "follow the name" again (FR-AD-9 AC-3).
   void _onIconPicked(AddEntryIconPicked event, Emitter<AddEntryState> emit) => _update(
         emit,
         (EntryForm form) => form.copyWith(
-          step: form.iconFrom,
+          step: AddEntryStep.more,
           draftIcon: event.iconKey == CategoryIcon.forName(form.draftName) ? const Option<String>.none() : Option<String>.of(event.iconKey),
         ),
       );

@@ -2437,13 +2437,7 @@ abstract class AppLocalizations {
   /// **'Couldn\'t delete. Nothing changed. Try again.'**
   String get deleteAllFailed;
 
-  /// The dashed tile after the categories that makes a new one (FR-AD-9)
-  ///
-  /// In en, this message translates to:
-  /// **'New'**
-  String get newCategoryTile;
-
-  /// TalkBack label of the New tile
+  /// Stands in for the name in the icon step's question while no name is typed
   ///
   /// In en, this message translates to:
   /// **'New category'**
@@ -2461,7 +2455,7 @@ abstract class AppLocalizations {
   /// **'{max} of your own is the most. Hide one in Settings to make room.'**
   String ownCategoriesFull(int max);
 
-  /// The 12th tile in the Add tray once the user has more than 4 of their own (D225)
+  /// The last tile on the Add tray's Spent grid; opens the More sheet (D225, D227)
   ///
   /// In en, this message translates to:
   /// **'More'**
@@ -2470,7 +2464,7 @@ abstract class AppLocalizations {
   /// TalkBack label of the More tile
   ///
   /// In en, this message translates to:
-  /// **'More categories, {count} more'**
+  /// **'{count, plural, =0{More categories} other{More categories, {count} more}}'**
   String moreCategoriesLabel(int count);
 
   /// TalkBack label of Back on the More step (D225)
@@ -2598,12 +2592,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{group, select, food{Food and drink} habits{Treats and habits} around{Getting around} home{Home and family} care{Care and giving} other{Things and fun}}'**
   String categoryIconGroup(String group);
-
-  /// A name chip on the new-category name step
-  ///
-  /// In en, this message translates to:
-  /// **'{key, select, groceries{Groceries} kids{Kids} family{Family} pets{Pets} petrol{Petrol} other{Salon}}'**
-  String newCategorySuggestion(String key);
 
   /// Settings group heading, row and page title (FR-SE-2)
   ///
