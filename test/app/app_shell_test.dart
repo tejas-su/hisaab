@@ -271,13 +271,14 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey<String>('add-next')));
       await settle(tester);
-      await tester.ensureVisible(find.byKey(const ValueKey<String>('new-category')));
+      await tester.ensureVisible(find.byKey(const ValueKey<String>('more-categories')));
       await settle(tester);
-      await tester.tap(find.byKey(const ValueKey<String>('new-category')));
+      await tester.tap(find.byKey(const ValueKey<String>('more-categories')));
       await settle(tester);
-      await tester.enterText(find.byKey(const ValueKey<String>('new-category-name')), 'Gym');
+      // why: Gym is a ready-made word (D226), so typing it offers the word, which makes the category.
+      await tester.enterText(find.byKey(const ValueKey<String>('more-name')), 'Gym');
       await settle(tester);
-      await tester.tap(find.byKey(const ValueKey<String>('save-new-category')));
+      await tester.tap(find.byKey(const ValueKey<String>('word-gym')));
       await settle(tester);
 
       expect(find.text('Saved ₹50 to Gym'), findsOneWidget);

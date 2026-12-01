@@ -1732,11 +1732,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String savedInCategory(String name) {
-    return 'Saved in $name';
-  }
-
-  @override
   String get newCategoryQuestion => 'What\'s it called?';
 
   @override

@@ -9,6 +9,7 @@ import 'package:hisaab/split/presentation/widgets/saved_notice_listener.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/bloc_dispatch.dart';
+import '../../../helpers/fakes/fake_category_repository.dart';
 import '../../../helpers/fakes/fake_haptics.dart';
 import '../../../helpers/fakes/fake_ledger_repository.dart';
 import '../../../helpers/fixtures/habits/chai_habit.dart';
@@ -24,7 +25,11 @@ void main() {
 
   setUp(() {
     ledger = FakeLedgerRepository(<Entry>[saved]);
-    bloc = SavedNoticeBloc(deleteEntry: DeleteEntry(ledger: ledger), haptics: FakeHaptics());
+    bloc = SavedNoticeBloc(
+      deleteEntry: DeleteEntry(ledger: ledger),
+      setHidden: SetCategoryHidden(categories: FakeCategoryRepository(seedCategories)),
+      haptics: FakeHaptics(),
+    );
     splits = <Entry>[];
   });
 

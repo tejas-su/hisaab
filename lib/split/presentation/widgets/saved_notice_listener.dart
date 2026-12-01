@@ -14,7 +14,8 @@ import 'saved_notice.dart';
 /// Shows [SavedNotice] over [child] whenever the [SavedNoticeBloc] above it offers a new *Spent*
 /// save (SPEC FR-PO-1), on the nearest [HisaabSnackbarHost] above it.
 ///
-/// *Split* hands the entry to [onSplit]; *Undo* asks the bloc to delete it, then announces
+/// *Split* hands the entry to [onSplit]; *Undo* asks the bloc to delete it (and hide a category
+/// the save made, FR-AD-9 AC-8), then announces
 /// "Undone." or says "Couldn't save. Try again.".
 class SavedNoticeListener extends StatelessWidget {
   /// Wraps [child], the page the notice shows over; [onSplit] opens the split sheet.
@@ -35,14 +36,14 @@ class SavedNoticeListener extends StatelessWidget {
         HisaabSnackbarHost.of(context).show(HisaabSnackbar(message: strings.couldntSave));
       case SavedNoticeUndone():
         SemanticsService.sendAnnouncement(View.of(context), strings.undone, Directionality.of(context));
-      case SavedNoticeShown(:final Entry entry, :final Category category):
+      case SavedNoticeShown(:final Entry entry, :final Category category, :final bool made):
         final SavedNoticeBloc bloc = context.read<SavedNoticeBloc>();
         SavedNotice.show(
           context,
           entry: entry,
           category: category.labelIn(strings),
           onSplit: () => onSplit(entry),
-          onUndo: () => bloc.add(SavedNoticeUndoRequested(entry)),
+          onUndo: () => bloc.add(SavedNoticeUndoRequested(entry, made: made)),
         );
     }
   }

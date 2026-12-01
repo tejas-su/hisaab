@@ -2491,12 +2491,6 @@ abstract class AppLocalizations {
   /// **'{word} is in {category}'**
   String wordIsInCategory(String word, String category);
 
-  /// Snackbar after a tap on the More sheet made a category; carries Undo (D226)
-  ///
-  /// In en, this message translates to:
-  /// **'Saved in {name}'**
-  String savedInCategory(String name);
-
   /// Under the amount on the new-category name step
   ///
   /// In en, this message translates to:

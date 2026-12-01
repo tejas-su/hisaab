@@ -122,15 +122,6 @@ abstract final class AppRoutes {
           BlocProvider<AffordUndoBloc>(
             create: (BuildContext _) => AffordUndoBloc(undo: getIt<UndoStartSaving>(), haptics: getIt<Haptics>()),
           ),
-          // why: the tray's bloc closes with the tray; the Undo of a category the More sheet made
-          // outlives it on Home (FR-AD-9 AC-8, D226).
-          BlocProvider<MadeUndoBloc>(
-            create: (BuildContext _) => MadeUndoBloc(
-              deleteEntry: getIt<DeleteEntry>(),
-              setHidden: getIt<SetCategoryHidden>(),
-              haptics: getIt<Haptics>(),
-            ),
-          ),
           BlocProvider<HomeLinesBloc>(
             // why: a cold start is an evaluation point (D170); the bloc latches it until Home is ready.
             create: (BuildContext _) =>
@@ -168,7 +159,11 @@ abstract final class AppRoutes {
           ),
           // why: the tray's own bloc closes with the tray; the notice's Undo outlives it (FR-PO-1).
           BlocProvider<SavedNoticeBloc>(
-            create: (BuildContext _) => SavedNoticeBloc(deleteEntry: getIt<DeleteEntry>(), haptics: getIt<Haptics>()),
+            create: (BuildContext _) => SavedNoticeBloc(
+              deleteEntry: getIt<DeleteEntry>(),
+              setHidden: getIt<SetCategoryHidden>(),
+              haptics: getIt<Haptics>(),
+            ),
           ),
         ],
         child: Builder(
@@ -205,10 +200,7 @@ abstract final class AppRoutes {
                 assemble: assemble,
                 wrapPrimary: (Widget page) => UsualAddedNotice(
                   onSplit: (Entry entry) => openSplit(context, getIt, entry),
-                  child: SavedNoticeListener(
-                    onSplit: (Entry entry) => openSplit(context, getIt, entry),
-                    child: MadeUndoListener(child: page),
-                  ),
+                  child: SavedNoticeListener(onSplit: (Entry entry) => openSplit(context, getIt, entry), child: page),
                 ),
                 wrapSpends: (Widget page) => AffordUndoListener(child: page),
                 onAfford: () => openAfford(context, getIt),
@@ -868,13 +860,10 @@ abstract final class AppRoutes {
       case AddEntryFinished(added: Some<Entry>(value: final Entry entry)):
         usual.map((UsualSpend spend) => habitsBloc.add(HabitsUsualAdded(UsualAdd(entry: entry, category: spend.category))));
         return usual.isSome();
-      // why: a category the More sheet made gets its own notice, whose Undo also hides the category
-      // (D226), so the saved notice is not shown as well.
-      case AddEntryFinished(made: Some<(Category, Entry)>(value: final (Category, Entry) made)) when context.mounted:
-        context.read<MadeUndoBloc>().add(MadeUndoOffered(category: made.$1, entry: made.$2));
-      case AddEntryFinished(saved: Some<Entry>(value: final Entry entry)):
+      // why: a save that made its category on the More sheet says so, so Undo hides it again (FR-AD-9 AC-8).
+      case AddEntryFinished(saved: Some<Entry>(value: final Entry entry), :final Option<(Category, Entry)> made):
         return (await _categoryFor(getIt, categories, entry))
-            .map((Category category) => notices.add(SavedNoticeOffered(entry: entry, category: category)))
+            .map((Category category) => notices.add(SavedNoticeOffered(entry: entry, category: category, made: made.isSome())))
             .isSome();
       case AddEntryFinished(split: Some<Entry>(value: final Entry entry)) when context.mounted:
         await openSplit(context, getIt, entry);

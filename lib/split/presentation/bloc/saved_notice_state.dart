@@ -16,14 +16,16 @@ final class SavedNoticeIdle extends SavedNoticeState {
 }
 
 /// [entry] was saved in [category]: the page shows "Saved ₹2,400 to Food" with *Split* and *Undo*.
+/// [made] is true when the save made [category], so Undo hides it again (FR-AD-9 AC-8).
 final class SavedNoticeShown extends SavedNoticeState {
-  const SavedNoticeShown({required this.entry, required this.category});
+  const SavedNoticeShown({required this.entry, required this.category, this.made = false});
 
   final Entry entry;
   final Category category;
+  final bool made;
 
   @override
-  List<Object?> get props => <Object?>[entry, category];
+  List<Object?> get props => <Object?>[entry, category, made];
 }
 
 /// The entry was deleted by Undo: the page announces "Undone.".

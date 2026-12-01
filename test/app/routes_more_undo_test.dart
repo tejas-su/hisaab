@@ -23,7 +23,8 @@ Future<void> _closeTray(WidgetTester tester) async {
   }
 }
 
-/// FR-AD-9 AC-8, D226: a tap on the More sheet that made a category offers Undo on Home.
+/// FR-AD-9 AC-8, FR-PO-1: a tap on the More sheet that made a category shows the saved notice,
+/// whose Undo also hides that category.
 void main() {
   late FakeServices services;
 
@@ -60,7 +61,7 @@ void main() {
     await _settle(tester);
   }
 
-  testWidgets('a word tap that made Chai says "Saved in Chai"; Undo removes the entry and hides Chai', (WidgetTester tester) async {
+  testWidgets('a word tap that made Chai says "Saved ₹250 to Chai"; Undo removes the entry and hides Chai', (WidgetTester tester) async {
     await bootHomeWithFourOwn(tester);
     await onMore(tester);
     await tester.tap(find.byKey(const ValueKey<String>('word-chai')));
@@ -68,7 +69,8 @@ void main() {
 
     final Category chai = services.categories.categories.singleWhere((Category c) => c.customName == 'Chai');
     expect(services.ledger.entries.where((Entry e) => e.categoryId == chai.id), hasLength(1));
-    expect(find.text('Saved in Chai'), findsOneWidget);
+    expect(find.text('Saved ₹250 to Chai'), findsOneWidget);
+    expect(find.text('Split'), findsOneWidget);
 
     await tester.tap(find.text('Undo'));
     await _settle(tester);
@@ -77,12 +79,18 @@ void main() {
     expect(services.categories.categories.singleWhere((Category c) => c.id == chai.id).hidden, isTrue);
   });
 
-  testWidgets('a tap on a category the user already has shows no Saved notice', (WidgetTester tester) async {
+  testWidgets('Undo after a tap on a category the user already has keeps that category', (WidgetTester tester) async {
     await bootHomeWithFourOwn(tester);
     await onMore(tester);
-    await tester.tap(find.byKey(ValueKey<String>('tile-${services.categories.categories.last.key}')));
+    final Category gym = services.categories.categories.last;
+    await tester.tap(find.byKey(ValueKey<String>('tile-${gym.key}')));
     await _closeTray(tester);
 
-    expect(find.textContaining('Saved in'), findsNothing);
+    expect(find.text('Saved ₹250 to Gym'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await _settle(tester);
+
+    expect(services.ledger.entries.where((Entry e) => e.categoryId == gym.id), isEmpty);
+    expect(services.categories.categories.singleWhere((Category c) => c.id == gym.id).hidden, isFalse);
   });
 }

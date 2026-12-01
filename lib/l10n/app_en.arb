@@ -2219,8 +2219,6 @@
   "@moreNameLabel": {"description": "TalkBack label of the More sheet's name box (D226)"},
   "wordIsInCategory": "{word} is in {category}",
   "@wordIsInCategory": {"description": "Under the More sheet's results when a typed word belongs to a built-in, e.g. Cab is in Travel (D226)", "placeholders": {"word": {"type": "String"}, "category": {"type": "String"}}},
-  "savedInCategory": "Saved in {name}",
-  "@savedInCategory": {"description": "Snackbar after a tap on the More sheet made a category; carries Undo (D226)", "placeholders": {"name": {"type": "String"}}},
   "@backToCategories": {"description": "TalkBack label of Back on the More step (D225)"},
   "newCategoryQuestion": "What's it called?",
   "@newCategoryQuestion": {"description": "Under the amount on the new-category name step"},

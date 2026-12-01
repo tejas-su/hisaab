@@ -202,7 +202,7 @@ final class AddEntryFinished extends AddEntryState {
   final Option<Entry> split;
 
   /// The category this save made, or brought back from hidden, with the entry saved in it, so
-  /// Home can offer Undo (D226); [None] when it saved in a category already shown.
+  /// the saved notice's Undo hides it again (FR-AD-9 AC-8); [None] when it saved in a category already shown.
   final Option<(Category, Entry)> made;
 
   // why: each entry is listed only when there is one, so a finish without them compares exactly
