@@ -69,13 +69,14 @@ Tests should cite the ID they cover.
 | **Backup** | One file with everything in hisaab, made by *Back up* and saved where the user picks (BR-16). The verb is *back up*; a backup is never called an export or "saved" (that word means money put in) |
 | **Restore** | Replacing everything in hisaab with a backup file's contents (BR-16) |
 | **Delete everything** | Clearing all hisaab data on this phone and opening onboarding. It replaces *Reset app* (FR-SE-4) |
-| **Fix my number** | The act of telling hisaab how much of this month's money is left, so it can correct its own figure. "Number" is the Home figure. It adds one *Not logged* entry (BR-18, FR-FX; D165) |
+| **Fix my number** | The act of telling hisaab how much money the user has left to spend, old money included (BR-26), so it can correct its own figure. "Number" is the Home figure. It adds one *Not logged* entry (BR-18, FR-FX; D165) |
 | **Not logged** | The hidden category on the entry a fix adds: *Spent* when money is missing, *Got* when hisaab under-counted. It is pool-side like a bill on its day and is never today's spending (BR-18) |
-| **Held** (`H`) | What hisaab expects the user still holds of this cycle's money (BR-18). The word is never shown: the copy says "hisaab thought ₹17,430." |
+| **Held** (`H`) | What hisaab expects the user still holds: this cycle's money plus what carried in (`CF`, BR-26) (BR-18). The word is never shown: the copy says "hisaab thought ₹17,430." |
 | **Set aside** | Money put into a saving and not yet used. It is a computed total, never called a balance or a worth (BR-19) |
 | **Used from savings** | Paid a cost out of what a saving holds ("Used some of it" on the key). A fourth kind of entry that touches no number (BR-19). *Saved* still means only money put into a saving |
 | **Saving up to** | An optional amount a saving is working toward; never a balance. The saving stops putting in when set aside reaches it (BR-23) |
 | **Reached** | The word for set aside being at or above a saving's *Saving up to* amount. A fact in words, never a celebration (BR-23) |
+| **Carried in** (`CF`) | Last cycle's balance, left over or short, brought into this cycle's pool. It runs on from cycle to cycle and is computed, never stored. On Spends it reads "₹4,400 from September" or "₹3,100 short from September" (BR-26) |
 
 ---
 
@@ -114,11 +115,12 @@ Example: 26 Oct → 3 Nov gives `D = 9`.
 
 ### BR-3 Spendable pool at the start of today (`P`)
 ```
-P = I − K − B − S_prev − R_t − F_t
+P = CF + I − K − B − S_prev − R_t − F_t
 ```
 
 | Symbol | Meaning |
 |---|---|
+| `CF` | Carried in: the balance of every cycle from the carry start to the day before this cycle's start, counted as `H` counts it. In paise, and it may be negative. It is ₹0 in the cycle that holds the carry start and while no carry start is stored. It is fixed for the whole cycle (BR-26) |
 | `I` | All *Got* entries dated within the cycle, posted recurring income included, and a *Got* "Not logged" entry (BR-18) |
 | `K` | Set aside for savings, computed: `R + Sv_before + Sv_rule_today` (D120) |
 | `R` | Saving occurrences due in `(t, end]` and not yet posted |
@@ -423,15 +425,15 @@ Design: `docs/superpowers/specs/2026-11-18-daily-nudge-design.md`. It is BR-17's
 
 ### BR-18 Fix my number (D165–D168, D181)
 Design: `docs/features/fix-my-number/` (01 to 05), copy deck [41](design/mockups/41-fix-my-number-copy-deck.md), mockup [41](design/mockups/41-fix-my-number.html). The screens are FR-FX.
-- **Idea:** the user says how much of *this cycle's* money they still hold. hisaab compares it with its own figure `H` and adds one entry for the difference. It corrects the pool; it is never a day's spending.
+- **Idea:** the user says how much money they still hold to spend: bank and cash together, old money included, leaving out money they keep aside. hisaab compares it with its own figure `H`, which holds last cycle's balance too (`CF`, BR-26), and adds one entry for the difference. It corrects the pool; it is never a day's spending.
 - **Symbols:** `H` is what hisaab expects the user still holds, and `T` is the whole-rupee figure the user typed. (BR-7's `E` and BR-8's `X` keep their meanings.)
 ```
 H   = remaining + B + R
-    = I − (S_prev + R_t + F_t + S_today) − (Sv_before + Sv_rule_today + Sv_extra_today)
+    = CF + I − (S_prev + R_t + F_t + S_today) − (Sv_before + Sv_rule_today + Sv_extra_today)
 gap = H − T                       // in paise, from the unclamped H (which may be ≤ 0)
 n   = floor(|gap| / 100)          // the rupees posted; n = 0 is "equal"
 ```
-- `H` **keeps** the money earmarked for bills (`B`) and savings (`R`) still to come, because it is still in the account, and **drops** `Sv_before` and today's saves, because a *Saved* entry says the money left. So `H` is the figure the user can read off their bank and cash as "this month's money", with no subtraction on their part: the app does the sums (Tesler). Nothing is stored; `H` is recomputed from the ledger on every key and at the write.
+- `H` **keeps** the money earmarked for bills (`B`) and savings (`R`) still to come, because it is still in the account, and **drops** `Sv_before` and today's saves, because a *Saved* entry says the money left. So `H` is the figure the user can read off their bank and cash as the money they have to spend, old money included through `CF` (BR-26), with no subtraction on their part: the app does the sums (Tesler). Nothing is stored; `H` is recomputed from the ledger on every key and at the write.
 - **Posting:** `gap > 0` (money is missing) posts a *Spent* entry of `n` rupees; `gap < 0` (hisaab under-counted) posts a *Got* of `n`. Both are in the hidden `not logged` category (BR-11), dated today, noted "Not logged", with no `recurring_id`: one entry per *Fix it*. After either, `H = T` to within ₹1, and `remaining' = T − B − R`. There is no limit on fixes per day; a second compares with the ledger as it is, so straight after the first it reads "That matches".
 - **Compare states** (the preview, FR-FX-3):
 
@@ -447,7 +449,7 @@ n   = floor(|gap| / 100)          // the rupees posted; n = 0 is "equal"
 
   - **Per day:** `n_day = |A_after − A_before|`, with `A_after` computed as if the entry were posted. "about" goes on this figure only, because it is a floor; never on the gap, which is exact and is what is posted. When `n_day = 0` the line says "Each day stays about the same.". On the last day (`D = 1`) it says "Today takes all of it." (less) or "Today gets all of it." (more) instead.
   - **`H ≤ 0`** (the month was already overspent): the gap uses the unclamped `H`. Line 1 reads "hisaab thought nothing was left." when `H = 0` and "hisaab thought you were ₹X short." when `H < 0`, with `X = −H`. Only *higher*, *equal* and *close* can then occur, since `T ≥ 0`.
-- **The guard** (D167): when `gap < 0` and `−gap > I ÷ 10` (10% of the cycle's income, set by nothing), *Fix it* posts nothing yet and asks "Is all of it from this month?". *Yes, add {gap}* posts the *Got*; *No, some is older* clears the digits and asks again for this month's money. The threshold is the one number in the design that is derived from nothing; a buffer under it passes, is previewed first and can be undone. There is **no guard on a large lower gap** (D167): the preview says "₹45,000 less" in words before saving, and Undo reverts.
+- **The guard** (D167): when `gap < 0` and `−gap > I ÷ 10` (10% of the cycle's income, set by nothing), *Fix it* posts nothing yet and asks "Is all of it money you can spend?". *Yes, add {gap}* posts the *Got*; *No, some is kept aside* clears the digits and asks again for only the money they can spend. Since `H` already holds last cycle's balance (BR-26), a large higher gap is money hisaab never saw, most often an emergency fund or other money kept aside in the same account; the guard keeps it out of the number (D239). This is working copy; the pre-release content review may change the ARB strings, not behaviour. The threshold is the one number in the design that is derived from nothing; a buffer under it passes, is previewed first and can be undone. There is **no guard on a large lower gap** (D167): the preview says "₹45,000 less" in words before saving, and Undo reverts.
 - **Stale write:** the save recomputes `H` and the gap in its own write. If either differs from what the user saw (midnight, a bill posted while the sheet was open), nothing is saved, the preview refreshes and the slot says "Things changed. Check the new amount."
 - **Where a fix goes in the other rules:**
 
@@ -462,19 +464,19 @@ n   = floor(|gap| / 100)          // the rupees posted; n = 0 is "equal"
   | BR-17 | Not a learned entry; never forms or feeds a habit, never triggers the missed-log line |
   | FR-WG | The snapshot is rewritten after the write like any entry, so the widget shows the new hero |
 
-- **Edit and delete:** never edited in the tray (BR-10). Delete with Undo and the number reverts exactly (it was computed, never stored). A fix is dated today only; no date picker. A fix is never dated in the previous cycle; on day 1 of a cycle it is valid, and the user's account then holds last cycle's leftover, so a *higher* figure there is the buffer case the guard asks about.
-- **Worked example** (`I = 45,000`, `K = 0`, cycle 4 Oct to 3 Nov, `t` = Mon 26 Oct, `D = 9`, `B = 1,200`, `S_prev = 27,150`, ₹420 spent today). Before any fix: `P = 16,650`, `A = 1,850`, hero ₹1,430, `remaining = 16,230`, so `H = 16,230 + 1,200 = ₹17,430` (check: `45,000 − 27,150 − 420`). The guard line is `I ÷ 10 = 4,500`.
+- **Edit and delete:** never edited in the tray (BR-10). Delete with Undo and the number reverts exactly (it was computed, never stored). A fix is dated today only; no date picker. A fix is never dated in the previous cycle; on day 1 of a cycle it is valid. Last cycle's leftover is already in `H` through `CF` (BR-26), so an honest figure on day 1 reads *equal*, *close* or a small gap. In the cycle that holds the carry start `CF = 0`, so money left from before it reads *higher*, and above `I ÷ 10` the guard asks whether it is money to spend.
+- **Worked example** (`CF = 0`, `I = 45,000`, `K = 0`, cycle 4 Oct to 3 Nov, `t` = Mon 26 Oct, `D = 9`, `B = 1,200`, `S_prev = 27,150`, ₹420 spent today). Before any fix: `P = 16,650`, `A = 1,850`, hero ₹1,430, `remaining = 16,230`, so `H = 16,230 + 1,200 = ₹17,430` (check: `45,000 − 27,150 − 420`). The guard line is `I ÷ 10 = 4,500`.
 
   | Case | Types `T` | `gap` | Posts | `P` | `A` | Hero | `remaining` | Preview line 2 |
   |---|---|---|---|---|---|---|---|---|
   | 1 Forgot ₹4,200 | 13,230 | +4,200 | *Spent* 4,200 | 12,450 | `floor(12,450 / 9)` = 1,383 | `1,383 − 420` = **963** | 12,030 | "That's ₹4,200 less. Each day gets about ₹467 less." |
   | 2 Under-count ₹1,000 | 18,430 | −1,000 | *Got* 1,000 | 17,650 | `floor(17,650 / 9)` = 1,961 | `1,961 − 420` = **1,541** | 17,230 | "That's ₹1,000 more. Each day gets about ₹111 more." |
   | 3 ₹30,000 buffer, typed the total | 47,430 | −30,000, over 4,500 | the guard asks; *Yes* posts *Got* 30,000 | 46,650 | 5,183 | 4,763 | 46,230 | "That's ₹30,000 more. One question first." |
-  | 3, then *No* and this month's only | 17,430 | 0 | nothing | 16,650 | 1,850 | 1,430 | 16,230 | "That matches. Nothing to fix." |
+  | 3, then *No* and only money to spend | 17,430 | 0 | nothing | 16,650 | 1,850 | 1,430 | 16,230 | "That matches. Nothing to fix." |
   | Same, close | 17,400 | +30 | nothing (a rounded answer within ₹50) | | | | | "That's close enough. Nothing to fix." |
   | Short of what's still due | 1,000 | +16,430 | *Spent* 16,430 | 220 | 24 | ₹0 | −200 | "That's ₹16,430 less, and ₹200 short of what's still due." The over card says *Over by ₹200 this cycle* |
 
-  Case 3 *Yes* would have made every day ₹3,333 bigger (`30,000 / 9`) for money the pay never funded: the guard is why that path asks.
+  Case 3 *Yes* would have made every day ₹3,333 bigger (`30,000 / 9`) for money the user keeps aside: the guard is why that path asks.
 - **Mid-cycle install** (`I = 45,000`, `B = 1,200`, `S_prev = 0`, nothing spent today, `t` = 26 Oct; 36,000 was already spent before hisaab was installed): `P = 43,800`, `A = floor(43,800 / 9) = 4,866`, `H = 43,800 + 1,200 = 45,000`. The user types the ₹9,000 of this month's pay that is left: `gap = 36,000`, `F_t = 36,000`, `P = 7,800`, `A = 866`, hero ₹866, `remaining = 7,800 = 9,000 − 1,200`.
 - **Last day** (`D = 1`, `t` = 3 Nov, `I = 45,000`, `K = B = R = 0`, `S_prev = 43,150`, ₹420 spent today): `P = A = 1,850`, hero ₹1,430, `remaining = 1,430 = H`. The user types `T = 930`: `gap = 500`, `F_t = 500`, `P = A = 1,350`, hero `1,350 − 420 = 930`. Today falls by exactly the gap, so line 2 reads "That's ₹500 less. Today takes all of it."
 - **With a yearly saving** (BR-19's inputs: `K = 1,000`, so `P = 15,650`, `A = 1,738`, hero ₹1,318, `remaining = 15,230`): `H = 15,230 + 1,200 + 0 = ₹16,430` (check: `45,000 − (27,150 + 420) − 1,000`). The user types 12,230: `gap = 4,200`, `P = 15,650 − 4,200 = 11,450`, `A = floor(11,450 / 9) = 1,272`, hero `1,272 − 420 = ₹852` (each day about ₹466 less), `remaining = 11,030 = 12,230 − 1,200`. A *Used* entry afterwards moves none of these terms.
@@ -641,18 +643,23 @@ Design: `docs/superpowers/specs/2026-11-22-can-i-afford-design.md`, mockup [52](
   | `days` | The length of that next cycle |
   | `usual` | Average *Spent* a day over the last finished, fully tracked cycle, counted exactly as BR-7's `V_prev` (no rule-posted bills, no *Not logged*), floored to the rupee |
   | `floor` | `usual × 1.2` rounded **up** to ₹10: the breathing space |
+  | `carryNext` | The money likely to carry into the next cycle (BR-26): BR-7's spare at payday **before** its rounding to ₹100, `remaining − pace × (D − 1)`, floored to the paise, so it agrees with Home's range line. It may be negative. It is one-off money, never monthly. It is ₹0 while BR-7 is too early (`E < 3`) |
 
 - **Rule.**
   ```
-  spare = max(0, roundDown500(room − floor × days))   // card room after payday, and the most asked to save a month
-  need  = max(0, price − H)
+  carry⁺    = max(0, carryNext)
+  carry⁻    = min(0, carryNext)
+  spare     = max(0, roundDown500(room − floor × days))            // the most asked to save a month
+  spareCard = max(0, roundDown500(room + carry⁻ − floor × days))   // card room after payday
+  need      = max(0, price − H − carry⁺)
 
   need = 0          → Yes, you can.        (from savings; ₹0 to put in)
-  need ≤ spare      → Yes, without a loan. (H from savings, `need` on the card, paid in full)
+  need ≤ spareCard  → Yes, without a loan. (H from savings, `need` on the card, paid in full)
   spare > 0         → Not yet.             (save `spare` a month; n = ceil(need / spare) put-ins)
   spare = 0         → Not yet.             ("your usual days already use your monthly money")
   ```
-  The day amount after the card path is `floor((room − need) / days)`; while saving it is `floor((room − spare) / days)`. Both are at least `floor` by construction. *Not yet* leads to *Start saving* only when `spare > 0`.
+  The day amount after the card path is `floor((room + carry⁻ − need) / days)`; while saving it is `floor((room − spare) / days)`. Both are at least `floor` by construction. *Not yet* leads to *Start saving* only when `spare > 0`. With `carryNext = 0`, `spareCard = spare` and every rule reads as before.
+- **The likely carry (BR-26, D239).** `carryNext > 0` counts like money already put away: it lowers `need`, which *Yes, you can*, *Not yet*'s `n` and *Start saving*'s `T` all use. The monthly `spare` (and *Start saving*'s amount) stays from `room` alone, so it is sustainable. `carryNext < 0` shrinks only the card path, once, through `spareCard`; *Not yet*'s monthly `spare` is unchanged. The history gate is unchanged: with no finished, fully tracked cycle, a positive `carryNext` still counts toward *Yes, you can*. Step 2's hint says the money put away is money *outside hisaab*, so a leftover already in the app isn't typed in twice (FR-SP-9 AC-3).
 - **Card timing (D219).** The card part is planned against the *next* cycle, because the bill is paid from that cycle's income. The *Yes, without a loan* answer tells the user to log the card part on the day they pay the card bill: "Add ₹17,000 when you pay the card bill." This is a deliberate exception to D123's "a card purchase counts the day it is made", for this one purchase. `H` is not recorded, since it sits outside the app; money set aside in a hisaab saving is recorded only as *Used* (BR-19), on the day it is spent.
 - **Done by (*Not yet*).** BR-23's estimate: the calendar month of the `n`-th put-in from the new saving's first `next_due`, so the answer and the Savings row never disagree. With `n > 120` it reads BR-23's *far* state ("over 10 years to go") and still offers *Start saving*.
 - **History gate.** "Not enough history" means no finished, fully tracked cycle, or `usual = 0` (so the floor is never ₹0), or *It changes* income with no finished cycle. Then the card path and *Not yet* are not computed and the answer reads "Ask again after payday"; *Yes, you can* (`need = 0`) still works, since it needs no history.
@@ -660,7 +667,7 @@ Design: `docs/superpowers/specs/2026-11-22-can-i-afford-design.md`, mockup [52](
 - **Start saving (D220).** Creates one *Saved* rule: name = the item's name, monthly amount = `spare`, day = the day after payday, target `T = need` (`H` is outside the app, so it is not in `T`), starting at `S = 0`. It reuses BR-23's `target_minor`; no new column and no schema change. Like any saving it lowers today's share from its first put-in (D120), and it stops by itself at `T` (D213). On a re-check (D221) the saving keeps what it holds, so `T = price − H + S` (= `need + S`; with step 2 prefilled `H = S`, that is the price; after *Nothing yet*, `price + S`) and BR-23's gap equals `need`, so the Savings row's date matches the answer's (D222).
 - **Re-checking by name (D221).** If an active saving has the same name as the item (case-insensitive), step 2 is prefilled with that saving's `S`, that saving is left out of `room`, and *Start saving* changes that saving's amount and target instead of making a second one. `H` is never added to `S`.
 - **Determinism and tests.** A pure domain function of its inputs, TDD with `FakeClock`: `need = 0`, `need = spare`, `need = spare + 1`, `spare = 0`, the 9-digit cap, 28 to 31-day and weekly cycles, *It changes* income, a reached and a partly done saving in `room`.
-- **Worked example** (the owner's numbers, mockup 52). Income ₹45,000, bills ₹13,000, no savings in the next cycle: `room = 32,000`, `usual = 750`, `floor = 900`, `days = 30` → `spare = roundDown500(32,000 − 27,000) = 5,000`. `price = 1,27,000`, `H = 60,000` → `need = 67,000 > 5,000` → **Not yet.** "Save ₹5,000 a month and it's yours by Dec 2027" (`n = 14`, put-ins from Nov 2026); "That's about ₹900 a day for now, instead of ₹1,066." With `H = 1,27,000` the answer is *Yes, you can*; with `price = 1,00,000` and `H = 95,000` (`need = 5,000 = spare`) it is *Yes, without a loan*: "Add ₹5,000 when you pay the card bill."
+- **Worked example** (the owner's numbers, mockup 52). Income ₹45,000, bills ₹13,000, no savings in the next cycle: `room = 32,000`, `usual = 750`, `floor = 900`, `days = 30` → `spare = roundDown500(32,000 − 27,000) = 5,000`. `price = 1,27,000`, `H = 60,000` → `need = 67,000 > 5,000` → **Not yet.** "Save ₹5,000 a month and it's yours by Dec 2027" (`n = 14`, put-ins from Nov 2026); "That's about ₹900 a day for now, instead of ₹1,066." With `H = 1,27,000` the answer is *Yes, you can*; with `price = 1,00,000` and `H = 95,000` (`need = 5,000 = spare`) it is *Yes, without a loan*: "Add ₹5,000 when you pay the card bill." **With a carry** (`carryNext = 4,400`): the first case's `need = 62,600`, still *Not yet* with `spare = 5,000`, and `n = 13` (14 without it); `price = 64,400` with `H = 60,000` gives `need = 0`, *Yes, you can*. With `carryNext = −1,000`, `spareCard = roundDown500(32,000 − 1,000 − 27,000) = 4,000`, so `price = 1,00,000` and `H = 95,000` is *Not yet*, saving ₹5,000 a month (`spare` is unchanged); with `H = 97,000` (`need = 3,000`) it is *Yes, without a loan* and the day amount is `floor((32,000 − 1,000 − 3,000) / 30) = ₹933`.
 - **Privacy:** nothing typed here is logged; the item name and amounts leave the device only as a saving the user chose to start (and then only in a backup or the Ask AI export they trigger).
 
 ### BR-25 Paid for others (D225 to D232)
@@ -727,6 +734,52 @@ The next day the dinner's full ₹2,400 is in `S_prev`, and `G` keeps Rahul's �
 #### Data (schema v8)
 Three new tables, `people`, `entry_shares` and `paybacks`, with no change to existing rows. `Entry.amount` becomes your part; `Entry.shares` and `Entry.paid` (= amount + others' part) are new, and `Entry.draft` uses `paid`, so every spending reader stays correct untouched. Backup already dumps every table, and restore of an older file migrates it.
 
+### BR-26 Carry forward (D237 to D239)
+Design `docs/superpowers/specs/2026-12-01-carry-forward-design.md`. No schema change and no migration.
+
+- **What it is.** Last cycle's balance, left over or short, joins the next cycle's pool, and it runs on from cycle to cycle the way the user's account does. A leftover raises the next cycle and a shortfall lowers it, so no monthly fix is needed (D237).
+- **Symbol.** `CF` is the money carried into this cycle, in paise. It may be negative.
+  ```
+  P = CF + I − K − B − S_prev − R_t − F_t                // BR-3
+  P = CF + I + G − K − B − S_prev − R_t − F_t − O_t      // with BR-25's terms
+  ```
+- **Definition.** `CF` for a cycle is `H` (BR-18) as it stood at the end of the previous cycle's last day, with the ledger as it is now. That `H` includes the previous cycle's own `CF`, so the balance runs on. Equivalently, `CF` is the sum of every entry dated from the **carry start** up to the day before this cycle's start, counted as `H` counts them:
+
+  | Entry | Counts |
+  |---|---|
+  | *Got*, including a *Not logged* *Got* | Plus |
+  | *Spent* | Minus the cash that left (`paid`), others' parts included, as `S_prev` counts it (D226) |
+  | *Saved* (a rule's or *Put in extra*) | Minus |
+  | *Got back* (BR-25 paybacks) | Plus |
+  | *Used* (BR-19), and a card bill paid (D123) | Nothing: the money left when it was saved, or was counted when the card was used |
+
+  The build reuses `H`'s own counting (one sum over `[carry start, cycle start)`), so the two never disagree. `CF` is computed from the ledger on every load and never stored, so an edit or a back-dated entry in an earlier cycle corrects the current number at once (E6). It is fixed for the whole of a cycle.
+- **Carry start.** The `settings` key `carry_start` (`YYYY-MM-DD`); no new column and no backup schema bump. `CF` counts only from it and is ₹0 for the cycle that holds it. While it is unset, `CF = 0`. Home's load pins it once, after a good summary and never before, and never overwrites it. It is resolved from the first entry ever saved (`MIN(created_at)`, the D39 rule) and the current cycle (`CarryStart.resolve`, D238):
+  - **First entry saved on or before the current cycle's start:** the current cycle's start. This is the **upgrader** from a version without carry. Nothing changes until the next payday, so the hero doesn't jump. A fix in this cycle with old money in it *is* the true balance, so carrying it from here on is right; fixes in earlier cycles (old money typed in again) are never counted twice (E186).
+  - **Otherwise** (no entries yet, or the first saved inside the current cycle): the next cycle's start, the next payday. This is the **fresh install**: the install cycle never carries, since onboarding back-posts the whole salary and spending before the install was never logged, so its balance is unknown.
+  - **Restore** of a backup without the key leaves it unset, so `CF = 0` until Home's next load pins it by the same rule; for a backup of a used app that is the cycle current at restore, as for an upgrade. A backup with the key restores it (BR-16; E189).
+  - ***Delete everything*** clears it; Home's first load after onboarding sets it again.
+  - **A carry start that falls mid-cycle** (after a payday change, BR-1a) is rounded down to the start of the cycle that holds it (E193).
+- **Worked example** (the owner's September, BR-20 page 2; payday on the 4th). September is the carry-start cycle, so its `CF = 0`. September's balance: `I = 45,000`, *Spent* `39,600`, *Saved* `1,000`, so its `H` at the end is `4,400`. October's `CF = ₹4,400`, and on a 31-day October every day gets about ₹141 more (`A = floor(P / D)`). Had September ended "₹3,100 more than came in", October's `CF = −₹3,100`: about ₹100 less a day. If October then ends ₹2,000 short on its own, November's `CF = 4,400 − 2,000 = ₹2,400`: the balance runs on.
+- **Where it goes:**
+
+  | Rule | Effect |
+  |---|---|
+  | BR-4 to BR-7, BR-6a, BR-8 | They follow `P`. A rebuilt past day (yesterday's note, the week bars) uses the same `CF`, since the carry is fixed for the cycle. The saved-yesterday note still never shows on day 1 |
+  | BR-5 | A shortfall bigger than the new cycle's money is *Over for the cycle* from day 1, and "Over by ₹X" includes the carried part (E188). *No income* (state 1) is unchanged: a carry alone doesn't switch the app on |
+  | BR-18 | `H` includes `CF`. The user types the money they hold to spend, old money included. The guard stays, reworded for money kept aside (D239) |
+  | FR-HO-5 | The over card never says the money starts again on payday, since a shortfall carries |
+  | BR-20, BR-21 | The Month story, the split card's answer and *Last 5 months* keep scoring each cycle on its own result; `L` stays `I − B − E − NL − Sv` for that cycle alone |
+  | FR-SP-4b | One line names the carry: "₹4,400 from September" or "₹3,100 short from September", hidden at `CF = 0` |
+  | BR-24 | *Can I afford it?* counts the likely carry into the next cycle, `carryNext` (D239) |
+  | BR-15 | The Ask AI prompt states the carried amount for the cycle when `CF ≠ 0` |
+  | FR-WG-5 | The widget runs the same summary on its projection, given the totals since the carry start, so it carries across payday with no logic of its own. Rows after payday assume nothing more is spent this cycle (E191) |
+  | BR-16 | The carry start travels in `settings`; there is no schema bump |
+  | FR-AD | No change to the Add flow |
+
+- **A forgotten log now stays.** The old reset at payday corrected a forgotten log (one reason D169 closed Q6). With a running balance it stays until the user fixes it. This is accepted: the install cycle is kept out, and *Fix my number* is the one correction. A stronger pointer to Fix is out of scope.
+- **Not here:** no new entry type, no stored per-cycle balance and no rollover setting (PLAN §2).
+
 ---
 
 ## 4. Functional requirements
@@ -792,7 +845,7 @@ Acceptance criteria are written as Given / When / Then. Copy in quotes is the En
   - Empty state: "Nothing spent today. Tap Add when you do."
 - **FR-HO-5** **Over states** (BR-5 #2 and #3) show a calm card with one next step, *See where it went*, which opens Spends.
   - Over today: "It happens. The ₹220 is spread across the next 3 days, so each one is a little smaller." (with one day after today: "comes out of tomorrow"). On the last day `A = P`, so any overspend is over for the cycle.
-  - Over for the cycle: "It happens. This month's money is used up. It starts again on payday, 4 Nov." A weekly cycle says "This week's money"; a month-end cycle drops "payday": "…It starts again on 1 Nov." (D116)
+  - Over for the cycle: "It happens. This month's money is used up. Payday is 4 Nov." A weekly cycle says "This week's money"; a month-end cycle names the new month instead of payday: "…The new month starts 1 Nov." (D116). It never says the money starts again, because a shortfall carries into the next cycle (BR-26). This is working copy; the pre-release content review may change the ARB strings, not behaviour.
   - The step is hidden when Spends is already beside Home in two panes (DECISIONS D54).
 - **FR-HO-6** The dock offers Home · **Add** · Spends. Add opens the tray (FR-AD).
 - **FR-HO-7** The hero card is announced as one TalkBack node (UI_DESIGN §9).
@@ -892,6 +945,7 @@ Acceptance criteria are written as Given / When / Then. Copy in quotes is the En
   - **Title:** "Money in ₹45,000".
   - **The answer, biggest:** "₹16,430 not spent yet" while the cycle runs, or "₹4,400 left over" once it is finished. It reads "₹3,100 more than came in" past what came in, and "All of it is spent or saved." or "Nothing left over." at exactly ₹0.
   - **The line under it:** "And ₹1,000 saved.". Past what came in, it reads "That includes ₹1,000 saved.". It is left out at ₹0.
+  - **The carried line** (BR-26, D237): when the cycle shown has `CF ≠ 0`, one line under the answer says where the extra or missing money came from, naming the cycle before as the switcher does (FR-SP-1): "₹4,400 from September" or "₹3,100 short from September". It is hidden at `CF = 0`. The answer and the bar stay the cycle's own result (BR-21); the carry is never added to them. Direction is a word ("from", "short"), never a sign or colour. TalkBack reads it in the card's node after the answer, with spoken amounts: "4,400 rupees from September." / "3,100 rupees short from September.". This is working copy; the pre-release content review may change the ARB strings, not behaviour.
   - **The bar** is the month story's bar (one shared painter), on `surface`.
     - In order: Bills in `ink`; Saved as an outline at least 12dp wide, left out at ₹0; Everyday and Not logged in `fillSoft` (D197); then the `sunk` track with a 1dp `ink2` edge.
     - Past what came in, the end of the bar is striped after an `ink` mark.
@@ -939,7 +993,7 @@ Acceptance criteria are written as Given / When / Then. Copy in quotes is the En
 - **FR-SP-9** **Can I afford it?** (BR-24, D217 to D221, mockup [52](design/mockups/52-can-i-afford.html)). Layout is tested at the `TestWindows` sizes.
   - **AC-1** **The card** sits beside the Ask AI card: "Can I afford it?" with "Check a big buy" below, one button for TalkBack. It shows whenever income is set up, on any cycle shown; it opens the sheet. No income: hidden.
   - **AC-2** **Step 1, "What do you want to buy?":** a name field and the price on the shared keypad (9-digit cap, no paise). The marigold *Next* is off until the name has a letter or digit and the price is above ₹0. The name is at most 40 characters, as a saving's name is.
-  - **AC-3** **Step 2, "Saved anything for it already?":** chips *Nothing yet* (the default) and *Yes*. *Yes* shows the keypad for `H`, hint "Money you've put away for this, in any account". Re-checking a saving of the same name (BR-24) preselects *Yes* with its `S`. The marigold key is *See the answer*.
+  - **AC-3** **Step 2, "Saved anything for it already?":** chips *Nothing yet* (the default) and *Yes*. *Yes* shows the keypad for `H`, hint "Money you've put away for this, outside hisaab" (working copy), so a leftover already counted as `carryNext` isn't typed in twice (BR-24, BR-26). Re-checking a saving of the same name (BR-24) preselects *Yes* with its `S`. The marigold key is *See the answer*.
   - **AC-4** **The answer:** the verdict (Anek, large), one or two sentences, and one or two day-amount lines drawn in words and ink only; never marigold, red or green, and no progress bar. *Other ways* is collapsed under it.
     - *Yes, you can:* "Yes, you can. Pay it from the ₹1,27,000 you've saved." A quiet *Okay* closes the sheet.
     - *Yes, without a loan:* "Yes, without a loan. Use your ₹95,000 and put ₹5,000 on the card. Add ₹5,000 when you pay the card bill." Then "Your days stay at about ₹X". A quiet *Okay*.
@@ -1112,7 +1166,7 @@ Maths in BR-18; strings in the [copy deck](design/mockups/41-fix-my-number-copy-
   - **AC-1** Three doors open the same sheet in the bill sheet's route and close back to where they started: the Home foot row (FR-HO-9), Settings › Money (FR-SE-1) and the install line (FR-HO-3). The over card never offers it, onboarding never asks it (Q6), and *No income* has none.
   - **AC-2** The tap path from Home is the foot row, the digits, then *Fix it*: 7 taps for a 5-digit figure. The Add path (Add, digits, Next, tile) gains nothing and moves nothing.
 - **FR-FX-2** **The sheet.**
-  - **AC-1** The title is "How much of this month's money is left?" ("this week's" for a weekly cycle) and the helper "Bank and cash together. Leave out money from before this month." It never promises to "take out your bills and savings": the typed figure is compared with money that still holds the bills' share (BR-18). This is the working copy; the pre-release user test may change the ARB strings, not behaviour (D164).
+  - **AC-1** The title is "How much money do you have left?" and the helper "Bank and cash together. Leave out money you keep aside." Money from before this cycle is in the figure, since last cycle's balance carries (BR-26); money kept aside (an emergency fund, say) is not. It never promises to "take out your bills and savings": the typed figure is compared with money that still holds the bills' share (BR-18). This is the working copy; the pre-release user test and content review may change the ARB strings, not behaviour (D164, D239).
   - **AC-2** The amount is **empty** at open (₹0 shown): nothing is prefilled and hisaab's figure is hidden until the first key, so the user reads their bank first and isn't anchored. The keypad is the shared one (`1–9`, `00 · 0 · ⌫`, never reordered) with a full-width marigold *Fix it* under it (FR-KS-1). There are no quick chips: they add amounts, and this is a total. Backspacing to empty brings the helper back.
   - **AC-3** Amounts on the sheet use full Indian grouping (`₹1,25,000`), never compact, because `₹1.25L` would hide a ₹500 gap. "hisaab" is lower case at the start of a sentence.
   - **AC-4** Typed 0 is valid ("I have none of it left"); empty is not. If `H` is still loading the helper stays and *Fix it* is off; if it failed, the slot reads "Couldn't check your number." with a 48dp *Try again* text key and *Fix it* is off.
@@ -1132,15 +1186,15 @@ Maths in BR-18; strings in the [copy deck](design/mockups/41-fix-my-number-copy-
   | `H = 0` | "hisaab thought nothing was left." | as Higher or Equal | by state |
   | `H < 0` | "hisaab thought you were ₹300 short." | as Higher or Equal | by state |
   | Ledger changed | "Things changed. Check the new amount." replaces line 1 until the next key | as the live state | On if a gap remains |
-  | After *No* | "Count only this month's money." over ₹0, until the first key | none | Off |
+  | After *No* | "Count only money you can spend." over ₹0, until the first key | none | Off |
   | Save failed | "Couldn't save. Try again." until the next key | | On, digits kept |
 
   - A zero per-day figure reads "Each day stays about the same."; "about" is on the per-day figure only.
   - *Fix it* stays enabled for a large higher gap and the guard opens on the press, not live: swapping the keypad under a thumb mid-typing (a 6-digit total crosses the threshold as it is typed) would be a hidden mode change. The slot warns first.
 - **FR-FX-4** **The guard.** *Fix it* in the *Large* state posts nothing and replaces the keypad and action key with an answer panel, in the same sheet. The amount and slot stay; **the sheet shortens** to fit, since an unchanged height would leave a hole under two keys (D168).
-  - **AC-1** The slot's line 2 becomes "That's ₹30,000 more. Is all of it from this month?" and the panel holds two equal-weight 56dp full-width keys, stacked, neither marigold: **"No, some is older"** first (the safe answer for a typed total, first in reading and focus order) and **"Yes, add ₹30,000"** second.
+  - **AC-1** The slot's line 2 becomes "That's ₹30,000 more. Is all of it money you can spend?" (working copy, D239) and the panel holds two equal-weight 56dp full-width keys, stacked, neither marigold: **"No, some is kept aside"** first (the safe answer for a typed total, first in reading and focus order) and **"Yes, add ₹30,000"** second.
   - **AC-2** Both keys ignore input for about 300 ms after the swap (the 150 ms crossfade runs inside it). The stack ends where *Fix it* was, so a quick second tap or a late finger lift would otherwise land on *Yes* and post a large *Got*; the single-event guard of the save (`droppable()`) can't stop that, since it is a different event. There is no visible mode.
-  - **AC-3** *No, some is older* returns to the keypad step with the digits **cleared** (nothing to keep: the typed total was wrong) and the notice "Count only this month's money." over ₹0; focus goes to that notice, which is read once and is not also a live region. *Yes* posts the *Got* (FR-FX-5).
+  - **AC-3** *No, some is kept aside* returns to the keypad step with the digits **cleared** (nothing to keep: the typed total was wrong) and the notice "Count only money you can spend." over ₹0; focus goes to that notice, which is read once and is not also a live region. *Yes* posts the *Got* (FR-FX-5).
   - **AC-4** Back, system back, Escape and the scrim are *No* (they step back); swipe down and the handle close the whole sheet with nothing posted. A second Back, on the keypad step, closes it. While a save runs Back closes the sheet and the save still lands.
   - **AC-5** If `H` changes while the guard is open, the panel stays; the save re-checks (BR-18) and, if the gap differs, posts nothing, returns to the keypad step and shows "Things changed. Check the new amount."
   - **AC-6** TalkBack: the question is a focusable `Focus` and `Semantics` node, and focus is requested in the frame the panel is built, so it isn't lost when the pressed key disappears; it is read once, then *No*, then *Yes*. If a device shows TalkBack doesn't follow, use a live region and focus *No*. A device check is mandatory before the build is called done.
@@ -1195,7 +1249,7 @@ Maths in BR-25; design `docs/superpowers/specs/2026-11-27-paid-for-others-design
 | E3 | Cycle crosses the year (payday on the 25th, 25 Dec → 24 Jan) | Correct `D`, and the chart spans both months |
 | E4 | `P ≤ 0` at the start of the day | `A = 0`; state is Over for the cycle or Slow down; never a negative hero |
 | E5 | A bill bigger than all remaining money | `B` makes `P` negative, so Over for the cycle, naming the bill in the card |
-| E6 | Back-dated entry into the previous cycle | That cycle's Spends updates; today's `A` doesn't change unless the entry is in the current cycle |
+| E6 | Back-dated entry into the previous cycle | That cycle's Spends updates, and `CF` and today's `A` change at once (BR-26). The only exception is an entry dated before the carry start, which is in no `CF`, so today's `A` doesn't change |
 | E7 | App closed for 6 weeks | Recurring engine catches up, each occurrence posted exactly once (BR-9) |
 | E8 | Two app launches race the engine | The unique index prevents duplicates |
 | E9 | Device date moved backwards | No crash; no un-posting; `next_due` is never moved back |
@@ -1266,9 +1320,9 @@ Maths in BR-25; design `docs/superpowers/specs/2026-11-27-paid-for-others-design
 | E74 | Fix: typed 0 | Valid, "I have none of it left": `gap = H`. The hero is ₹0 and *Over for the cycle* only when `T < B + R`. Empty and typed 0 are different keypad states |
 | E75 | Fix: the lower `A` falls below what was already spent today (`P` becomes 2,000, so `A = 222`, with ₹420 spent) | State 3 applies as it does when a bill is entered today: hero ₹0, "₹198 over today", the calm card. It is BR-4's arithmetic, not spending: the fix is not in `S_today`. The preview's per-day line shows the drop before saving |
 | E76 | Fix: lower, and `T < B + R` | Saves; hero ₹0; the over card reads "Over by ₹X this cycle"; the preview says "₹m short of what's still due". It informs and never blocks |
-| E77 | Fix: higher by more than `I ÷ 10` | The guard (FR-FX-4). *Yes* posts the *Got*; *No*, Back and the scrim clear the digits and return; swipe and the handle close the sheet with nothing posted. A buffer under `I ÷ 10` passes, previewed and undoable |
+| E77 | Fix: higher by more than `I ÷ 10` | The guard asks "Is all of it money you can spend?" (FR-FX-4, D239). Last cycle's balance is already in `H` (BR-26), so the gap is money hisaab never saw, most often money kept aside. *Yes* posts the *Got*; *No, some is kept aside*, Back and the scrim clear the digits and return with "Count only money you can spend."; swipe and the handle close the sheet with nothing posted. A gap under `I ÷ 10` passes, previewed and undoable |
 | E78 | Fix: `H ≤ 0` (the month was already overspent) | The gap uses the unclamped `H`. Line 1 reads "hisaab thought nothing was left." or "hisaab thought you were ₹X short."; only *higher*, *equal* or *close* can occur (BR-18) |
-| E79 | Fix: day 1 of a cycle, or payday with the pay not yet arrived | Day 1 is valid, and the leftover is the buffer case the guard asks about. If the pay hasn't arrived and the user truthfully says none is left, a large *Spent* posts: no guard on a lower gap (D167); the preview says it in words and Undo reverts |
+| E79 | Fix: day 1 of a cycle, or payday with the pay not yet arrived | Day 1 is valid. Last cycle's leftover is in `H` through `CF` (BR-26), so an honest figure reads *equal* or a small gap; in the carry-start cycle (`CF = 0`) a leftover reads *higher* and the guard asks about it above `I ÷ 10`. If the pay hasn't arrived and the user truthfully says none is left, a large *Spent* posts: no guard on a lower gap (D167); the preview says it in words and Undo reverts |
 | E80 | Fix: installed mid-cycle | The user types what is left of this month's pay; the lower branch posts the spending from before install (BR-18's example). The install line points here once |
 | E81 | Fix: the last day (`D = 1`) | Today's hero falls by exactly the gap; line 2 reads "Today takes all of it." |
 | E82 | Fix, then logging the item the user had forgotten | It counts twice, since the pool falls again. The row's line "Added when you fixed your number." is the cue; recovery is deleting the *Not logged* row. No matching on notes |
@@ -1278,7 +1332,7 @@ Maths in BR-25; design `docs/superpowers/specs/2026-11-27-paid-for-others-design
 | E86 | The Fix write fails, or Back while it writes | A failure keeps the sheet and the digits ("Couldn't save. Try again."). Back while writing closes the sheet and the save still ends with its Undo on the parent |
 | E87 | A fix made yesterday, seen today | Today it is in `S_prev`; `A_yesterday` is rebuilt with it as pool, so the morning note neither credits nor blames it (BR-8) |
 | E88 | The user owes a credit-card bill, or logged a *Saved* entry whose money is still in the bank | Their honest figure reads "higher" by that amount. The guard catches a large gap; a small one inflates the hero. A known limit, watched in the pre-release test (D164) |
-| E89 | A weekly cycle, or a bridge cycle after a payday change (BR-1a) | `H` uses the current cycle; the words say "this week's" for a weekly one |
+| E89 | A weekly cycle, or a bridge cycle after a payday change (BR-1a) | `H` uses the current cycle and its `CF` (BR-26); the sheet's words name no period, so they are the same for a weekly one |
 | E90 | *No income*, or Home still loading or failed | No foot row and no sheet; the Settings row is hidden in *No income* |
 | E91 | Restore, *Undo restore* or *Delete everything* with fixes present | A fix and the hidden rows travel with the backup; *Delete everything* removes them and the install line's *seen* flag (BR-16) |
 | E92 | A user with both a fix and a yearly saving | BR-18's combined example: `H = 16,430`; a *Used* entry moves none of its terms |
@@ -1379,6 +1433,15 @@ Maths in BR-25; design `docs/superpowers/specs/2026-11-27-paid-for-others-design
 | E183 | 2× text at 320dp on the split sheet with 9 people | The body scrolls, and the Done key stays pinned and in the window |
 | E184 | Restore a v7 backup | Migrates; no shares, people or paybacks |
 | E185 | A name of 21+ characters | The field stops at 20 |
+| E186 | Carry: an upgrader, mid-cycle, with *Not logged* *Got* fixes (old money) in earlier cycles | The carry start is pinned to the current cycle's start, so `CF = 0` and the hero doesn't move this cycle; the old fixes are before the carry start and never counted again. From the next payday `CF` is this cycle's balance (BR-26, D238) |
+| E187 | Carry: payday changed (BR-1a bridge) | `CF` is every entry from the carry start to the day before the bridge cycle's start; the bridge keeps its start, so `CF` doesn't change. Changing back restores it exactly (E48) |
+| E188 | Carry: a shortfall larger than the new cycle's money (`I = 45,000`, `CF = −50,000`, nothing else) | `P = −5,000`, so *Over for the cycle* from day 1 with "Over by ₹5,000 this cycle", the carried part included; the hero is ₹0, never negative (BR-5, E4) |
+| E189 | Carry: restore of an older backup with no `carry_start` | `CF = 0` until Home's next load pins it by `CarryStart.resolve` (BR-26). A backup with the key keeps it |
+| E190 | Carry: a changing bill still *waiting* at a cycle's end | `H` keeps its estimate (it is in `B`, never posted), so the carry holds that money. If the bill is answered later, back-dated into that cycle, the *Spent* entry lowers `CF` at once (E6, E24) |
+| E191 | Carry: the widget's rows after payday (FR-WG-5) | Each runs the same summary on the projection, with the totals since the carry start, so the first row after payday carries the rest of this cycle's money, assuming nothing more is spent. A known limit, as for the rows before payday; the next app open writes a new snapshot (D239) |
+| E192 | Carry: weekly and month-end cycles | The same rule: `CF` is everything from the carry start to the day before the cycle's start |
+| E193 | Carry: a carry start that falls mid-cycle after a payday change | It is rounded down to the start of the cycle that holds it; that cycle's `CF = 0` (BR-26) |
+| E194 | Carry: the 9-digit cap, or a large negative `CF` | No special case: amounts stay `int` paise, and the hero is never negative (E4) |
 
 ---
 

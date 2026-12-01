@@ -401,6 +401,7 @@ Two tabs and one action. No hamburger menu, and settings are at most one level d
   - **Comparison line:** `bodyMedium` `ink`, with an `ink2` arrow glyph before it that TalkBack never reads.
   - **Split card:**
     - The title is `titleMedium`. The answer is in `displaySmall`, with its line under it in `bodyMedium` `ink2`.
+    - **The carried line** (BR-26, FR-SP-4b): when the cycle shown has a carry, one more `bodyMedium` `ink2` line under the answer, "₹4,400 from September" or "₹3,100 short from September". Words carry the direction, never colour or a sign; hidden when nothing carried. Working copy.
     - The bar is 28dp, the same painter as the story's, with Everyday in `fillSoft`.
     - The key has two rows (Bills, Everyday) with 14dp swatches, then one `bodySmall` note.
   - ***Where it went* rows:**
@@ -428,7 +429,7 @@ Two tabs and one action. No hamburger menu, and settings are at most one level d
 - **The card:** beside the Ask AI card, the same near-white card with no border, with a Hugeicons "ask" glyph through `AppIcon`. "Can I afford it?" in `bodyLarge`, "Check a big buy" in `bodySmall` `ink2`; TalkBack reads both as one button. Beside Ask AI on 600dp and wider windows, stacked below it on narrower ones. The glyph's well is not marigold: the marigold key is on the act inside the sheet (D66 reserves the well for the AI handoff).
 - **The sheet:** full height over Spends, a back arrow and the title "Can I afford it?" (the item's name and price once step 1 is done), the keypad pinned, content in `AdaptiveSplit.readableWidth`; tabletop and two-pane as other sheets. The draft is dropped on close.
 - **Step 1:** "What do you want to buy?" as the heading, a name field (laptop glyph, or the generic shopping glyph), the price in Anek on the shared keypad with the label "How much it costs", and one marigold *Next*.
-- **Step 2:** "Saved anything for it already?", chips *Nothing yet* / *Yes* in the picked-chip look; *Yes* shows the keypad amount and the hint "Money you've put away for this, in any account"; one marigold *See the answer*.
+- **Step 2:** "Saved anything for it already?", chips *Nothing yet* / *Yes* in the picked-chip look; *Yes* shows the keypad amount and the hint "Money you've put away for this, outside hisaab" (working copy, BR-26); one marigold *See the answer*.
 - **The answer:**
   - The verdict in `displayMedium` Anek with tabular figures, then one or two `bodyLarge` sentences.
   - Under it one or two day-amount lines: an outline for "usually" and a fill for "with this", with a tick at the floor and the caption "The line is your breathing space: usual ₹750 a day + 20%". Ink only: never marigold, red or green. There is no progress bar and no percentage (words only; the mockup's bar is dropped).
@@ -442,7 +443,7 @@ Two tabs and one action. No hamburger menu, and settings are at most one level d
   |---|---|
   | Card | "Can I afford it?" / "Check a big buy" |
   | Step 1 | "What do you want to buy?" / "How much it costs" / *Next* |
-  | Step 2 | "Saved anything for it already?" / *Nothing yet* / *Yes* / "Money you've put away for this, in any account" / *See the answer* |
+  | Step 2 | "Saved anything for it already?" / *Nothing yet* / *Yes* / "Money you've put away for this, outside hisaab" / *See the answer* |
   | Yes, you can | "Yes, you can." / "Pay it from the ₹1,27,000 you've saved." / *Okay* |
   | Yes, without a loan | "Yes, without a loan." / "Use your ₹95,000 and put ₹5,000 on the card. Add ₹5,000 when you pay the card bill." / "Your days stay at about ₹900." |
   | Not yet | "Not yet." / "Save ₹5,000 a month and it's yours by Dec 2027." / "That's about ₹900 a day for now, instead of ₹1,066." / *Start saving ₹5,000 a month* |
@@ -517,7 +518,7 @@ Both are questions in the bill sheet's route, built from the Add step 1 anatomy:
 - **Layout:** the keypad, its full-width action key and the typed amount are pinned; the title and slot scroll between them. Stacked below about 560dp wide; side by side only at 560dp or more and short, and in a tabletop. Keys are 56dp (48dp in a short window), the action key 56dp. The pinned bottom padding is the gutter plus the system bottom inset. The sheet's drag handle (48dp) is not drawn when the window is under 600dp tall; swipe down, the scrim and Back still close it (D180). The sheet sits in one sub-screen of a fold, never across it.
 - **Action key:** *Fix it* and *Save* are a full-width marigold `SignalKey` with an `onSignal` label and a 1.5dp edge, as *Next* is in the Add tray (marigold means act). Disabled is a hatch or outline with a TalkBack hint, never colour alone.
 - **The slot:** two lines; every state is a child of one `IndexedStack`, so the slot never resizes between states (the guard shortens the whole sheet once). Line 1 anchors ("hisaab thought ₹17,430."); line 2 says the gap and its effect. Digit changes swap text instantly; a change of state class crossfades 150 ms. No red, no green: direction is the words "less" and "more".
-- **The guard (FR-FX-4):** the keypad and action key give way to two equal-weight outlined 56dp full-width keys, stacked, *No, some is older* first, neither marigold. The sheet shortens to fit. The question line is a focusable node.
+- **The guard (FR-FX-4):** the keypad and action key give way to two equal-weight outlined 56dp full-width keys, stacked, *No, some is kept aside* first, neither marigold. The title is "How much money do you have left?" with the helper "Bank and cash together. Leave out money you keep aside.", and the guard asks "Is all of it money you can spend?" (working copy, BR-26, D239). The sheet shortens to fit. The question line is a focusable node.
 - ***All of it*** (the *Used* question): a 48dp chip beside the amount (below it at large text), resting `hairline`, filling `ink2` while the amount equals the set-aside amount (D89), `selected` in semantics. A second tap clears the amount.
 - **The cap (FR-KS-2):** a 10th digit gets the shake and a 2dp ring held on the amount until the next accepted key. No words are drawn.
 - **Amounts** on the Fix sheet use full Indian grouping, never the compact form.
