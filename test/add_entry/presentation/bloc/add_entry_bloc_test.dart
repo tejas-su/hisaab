@@ -416,7 +416,7 @@ void main() {
         final List<Category> all = categories ?? <Category>[...seedCategories, ...ownCategories(4)];
         categoryRepository = FakeCategoryRepository(all);
         final AddEntryBloc bloc = AddEntryBloc(
-          saveEntry: SaveEntry(ledger: ledger, recurring: FakeRecurringRepository(WorkedExample.rules), clock: clock),
+          saveEntry: SaveEntry(ledger: ledger, recurring: FakeRecurringRepository(WorkedExample.rules), shares: FakeSharesRepository(ledger: ledger), clock: clock),
           deleteEntry: DeleteEntry(ledger: ledger),
           addOwnCategory: AddOwnCategory(categories: categoryRepository),
           haptics: haptics,
@@ -465,7 +465,7 @@ void main() {
         final List<Category> all = <Category>[...seedCategories, ...ownCategories(4)];
         categoryRepository = FakeCategoryRepository(all);
         final AddEntryBloc bloc = AddEntryBloc(
-          saveEntry: SaveEntry(ledger: ledger, recurring: FakeRecurringRepository(WorkedExample.rules), clock: clock),
+          saveEntry: SaveEntry(ledger: ledger, recurring: FakeRecurringRepository(WorkedExample.rules), shares: FakeSharesRepository(ledger: ledger), clock: clock),
           deleteEntry: DeleteEntry(ledger: ledger),
           addOwnCategory: AddOwnCategory(categories: categoryRepository),
           haptics: haptics,
@@ -867,9 +867,9 @@ void main() {
       expect((deleted.state as AddEntryFinished).saved, const Option<Entry>.none());
     });
 
-    test('Save in {name} of a new Spent entry finishes with saved too', () async {
+    test('Save in {name} on the More sheet of a new Spent entry finishes with saved too', () async {
       final AddEntryBloc bloc = await onTiles('60');
-      await bloc.dispatch(const AddEntryNewCategoryOpened());
+      await bloc.dispatch(const AddEntryMoreOpened());
       await bloc.dispatch(const AddEntryNewCategoryNameChanged('Gym'));
       await bloc.dispatch(const AddEntryNewCategorySaved(<int, String>{}));
       expect((bloc.state as AddEntryFinished).saved, Option<Entry>.of(ledger.entries.last));
