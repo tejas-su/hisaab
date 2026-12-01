@@ -20,6 +20,7 @@ final class ProjectedBook {
     required this.firstLogged,
     required List<PaidBack> paidBack,
     this._savingBaseline,
+    this._carryBaseline = Money.zero,
   }) : _entries = <Entry>[...entries],
        _rules = <RecurringRule>[...rules],
        _skips = <BillSkip>[...skips],
@@ -33,6 +34,11 @@ final class ProjectedBook {
   // why: the copy holds only a window of entries, so the real lifetime totals are the baseline and
   // only what the projection posts itself is added; without one, the copied entries are summed.
   final SavingTotals? _savingBaseline;
+
+  // why: the copy holds entries and paybacks only from its window's start, so this is the ledger's
+  // balance over `[carry start, window start)` (BR-26), read once when the copy is made; the copy's
+  // own entries are counted on top. ₹0 when the carry start is unset or falls inside the window.
+  final Money _carryBaseline;
   final List<Entry> _posted = <Entry>[];
 
   /// The settings as stored when the copy was made.
@@ -155,6 +161,31 @@ final class ProjectedBook {
     );
   }
 
+  // why: `GetCycleSummary` always asks from the rounded carry start (the [_carryBaseline]'s start)
+  // up to a cycle start in the window. Every copied entry and payback is dated on or after the
+  // window's start, so counting the copy over `[from, before)` adds only what the baseline lacks:
+  // the window's part, and any post the engine made here for an older day (a catch-up), which the
+  // database didn't hold when the baseline was read. Counted as BR-18's `H` counts.
+  Money _balanceBetween(CalendarDate from, CalendarDate before) {
+    if (!before.isAfter(from)) {
+      return Money.zero;
+    }
+    bool inRange(CalendarDate day) => !day.isBefore(from) && day.isBefore(before);
+    final Money entries = _entries
+        .where((Entry e) => inRange(e.date))
+        .fold(_carryBaseline, _afterEntry);
+    return _paidBack
+        .where((PaidBack p) => inRange(p.date))
+        .fold(entries, (Money held, PaidBack p) => held + p.amount);
+  }
+
+  static Money _afterEntry(Money held, Entry entry) => switch (entry.kind) {
+    EntryKind.got => held + entry.amount,
+    EntryKind.spent => held - entry.paid,
+    EntryKind.saved => held - entry.amount,
+    EntryKind.used || EntryKind.cardPaid => held,
+  };
+
   bool _answered(Occurrence occurrence) {
     bool same(int? ruleId, CalendarDate date) =>
         ruleId == occurrence.rule.id && date == occurrence.date;
@@ -182,10 +213,9 @@ final class _ProjectedLedger implements LedgerRepository {
         _book.firstLogged.alt(_book._earliestSaved),
       );
 
-  // why: a later task (the widget projection) replaces this; until then a projected day carries nothing.
   @override
   TaskEither<Failure, Money> balanceBetween(CalendarDate from, CalendarDate before) =>
-      TaskEither<Failure, Money>.right(Money.zero);
+      TaskEither<Failure, Money>.right(_book._balanceBetween(from, before));
 
   @override
   Stream<void> get changes => const Stream<void>.empty();

@@ -219,4 +219,83 @@ void main() {
     expect(totals.anyUse, isTrue);
   });
 
+  group('a projected ledger\'s balance (BR-26, FR-WG-5)', () {
+    Entry entry(int id, EntryKind kind, int rupees, CalendarDate date, {List<EntryShare> shares = const <EntryShare>[]}) => Entry(
+          id: id,
+          amount: Money.fromMajor(rupees),
+          kind: kind,
+          categoryId: 11,
+          date: date,
+          createdAt: DateTime(2026, 10, 1),
+          shares: shares,
+        );
+    // why: a copy whose window starts on 1 Oct, carrying ₹20,000 from before it.
+    ProjectedBook carried() => ProjectedBook(
+          entries: <Entry>[
+            entry(1, EntryKind.got, 45000, const CalendarDate(2026, 10, 4)),
+            entry(2, EntryKind.spent, 1000, const CalendarDate(2026, 10, 6),
+                shares: <EntryShare>[EntryShare(personId: 1, amount: Money.fromMajor(500))]),
+            entry(3, EntryKind.saved, 5000, const CalendarDate(2026, 10, 10)),
+            entry(4, EntryKind.used, 2000, const CalendarDate(2026, 10, 12)),
+            entry(5, EntryKind.cardPaid, 9000, const CalendarDate(2026, 10, 30)),
+            entry(6, EntryKind.spent, 300, const CalendarDate(2026, 11, 4)),
+          ],
+          rules: <RecurringRule>[WorkedExample.salary],
+          skips: const <BillSkip>[],
+          settings: const BudgetSettings(),
+          firstLogged: const Option<CalendarDate>.none(),
+          paidBack: <PaidBack>[
+            PaidBack(date: const CalendarDate(2026, 10, 20), amount: Money.fromMajor(600)),
+            PaidBack(date: const CalendarDate(2026, 11, 4), amount: Money.fromMajor(700)),
+          ],
+          carryBaseline: Money.fromMajor(20000),
+        );
+
+    Future<Money> balance(ProjectedBook book, CalendarDate from, CalendarDate before) async =>
+        right(await book.ledger.balanceBetween(from, before).run());
+
+    test('is the baseline plus the window, counted as H counts, up to the day before', () async {
+      // why: 20,000 + 45,000 − 1,500 paid − 5,000 saved + 600 back; Used and the card bill count
+      // nothing, and 4 Nov is the end, so its spend and payback are left out.
+      expect(await balance(carried(), const CalendarDate(2026, 8, 4), const CalendarDate(2026, 11, 4)), Money.fromMajor(59100));
+    });
+
+    test('is the baseline alone up to the window\'s start', () async {
+      expect(await balance(carried(), const CalendarDate(2026, 8, 4), const CalendarDate(2026, 10, 1)), Money.fromMajor(20000));
+    });
+
+    test('is ₹0 when the range is empty', () async {
+      expect(await balance(carried(), const CalendarDate(2026, 11, 4), const CalendarDate(2026, 11, 4)), Money.zero);
+      expect(await balance(carried(), const CalendarDate(2026, 11, 4), const CalendarDate(2026, 10, 4)), Money.zero);
+    });
+
+    test('with no baseline, a carry start inside the window counts only the copy from it', () async {
+      final ProjectedBook inside = ProjectedBook(
+        entries: <Entry>[
+          entry(1, EntryKind.got, 45000, const CalendarDate(2026, 10, 4)),
+          entry(2, EntryKind.spent, 400, const CalendarDate(2026, 10, 3)),
+        ],
+        rules: const <RecurringRule>[],
+        skips: const <BillSkip>[],
+        settings: const BudgetSettings(),
+        firstLogged: const Option<CalendarDate>.none(),
+        paidBack: const <PaidBack>[],
+      );
+
+      expect(await balance(inside, const CalendarDate(2026, 10, 4), const CalendarDate(2026, 11, 4)), Money.fromMajor(45000));
+    });
+
+    test('counts an engine post dated before the window, which the baseline never saw', () async {
+      final ProjectedBook book = carried()..runningOn = const CalendarDate(2026, 10, 26);
+      right(await book.recurring
+          .post(RecurringPosting(
+            occurrences: <Occurrence>[Occurrence(rule: WorkedExample.salary, date: const CalendarDate(2026, 9, 4))],
+            nextDueByRuleId: const <int, CalendarDate>{},
+          ))
+          .run());
+
+      expect(await balance(book, const CalendarDate(2026, 8, 4), const CalendarDate(2026, 10, 1)),
+          Money.fromMajor(20000) + WorkedExample.salary.amount);
+    });
+  });
 }

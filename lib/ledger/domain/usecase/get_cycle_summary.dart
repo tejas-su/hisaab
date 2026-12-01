@@ -104,7 +104,14 @@ final class GetCycleSummary implements UseCase<CycleSummary, NoParams> {
       monthStart: settings.monthStart,
       switches: switches,
     );
-    return _carriedIn(settings.carryStart.map(cycleStartOf), cycle).flatMap(
+    final Option<CalendarDate> carryStart = CarryStart.roundedDown(
+      settings.carryStart,
+      periods: _periods,
+      rule: payRule,
+      monthStart: settings.monthStart,
+      switches: switches,
+    );
+    return _carriedIn(carryStart, cycle).flatMap(
       (Money carriedIn) => _read((
         day: _DayTotals(
           cycle: cycle,

@@ -255,6 +255,50 @@ void main() {
       expect(days[1].summary.pool, Money.fromMajor(16830));
     });
   });
+  group('ProjectWidgetDays with a carry (FR-WG-5, BR-26, E191)', () {
+    late _RealLedger real;
+
+    setUp(() async {
+      final AppDatabase database = await openTestDatabase();
+      real = _RealLedger(database, FakeClock(DateTime(2026, 10, 26, 21)));
+      await real.rule('Salary', 45000, EntryKind.got, _monthly(const CalendarDate(2026, 8, 4)), income: true, category: SeedCategoryIds.salary);
+    });
+
+    test('projected rows equal Home\'s summary on every day, with a carry', () async {
+      await real.spend(30000, const CalendarDate(2026, 8, 6));
+      await real.spend(40000, const CalendarDate(2026, 9, 10));
+      // why: two cycles back and mid-cycle, so it rounds down to 4 Aug and the 6 Aug spend counts (E193).
+      _right(await real.settings.pinCarryStart(const CalendarDate(2026, 8, 10)).run());
+
+      final List<ProjectedDay> days = await _expectParity(real);
+
+      // why: August 45,000 − 30,000 and September 45,000 − 40,000; the salaries of August and
+      // September are posted by the engine on the copy, older than its read window.
+      expect(days.first.summary.carriedIn, Money.fromMajor(20000));
+      // why: P = 20,000 + 45,000 = 65,000 over the 9 days to 3 Nov.
+      expect(days.first.summary.todayShare, Money.fromMajor(7222));
+      final ProjectedDay payday = days.firstWhere((ProjectedDay d) => d.summary.today == const CalendarDate(2026, 11, 4));
+      expect(payday.summary.carriedIn, Money.fromMajor(65000));
+    });
+
+    test('the first row after payday carries this cycle\'s unspent money', () async {
+      await real.rule('Rent', 8200, EntryKind.spent, _monthly(const CalendarDate(2026, 8, 5)), category: SeedCategoryIds.home);
+      await real.rule('RD', 5000, EntryKind.saved, _monthly(const CalendarDate(2026, 8, 30)), category: SeedCategoryIds.saved);
+      _right(await real.settings.pinCarryStart(const CalendarDate(2026, 10, 4)).run());
+      await real.spend(18950, const CalendarDate(2026, 10, 20));
+      await real.spend(420, const CalendarDate(2026, 10, 26));
+
+      final List<ProjectedDay> days = await _expectParity(real);
+
+      final ProjectedDay today = days.first;
+      final ProjectedDay payday = days.firstWhere((ProjectedDay d) => d.summary.today == const CalendarDate(2026, 11, 4));
+      expect(today.summary.carriedIn, Money.zero);
+      // why: today's remaining 12,430 + B 0 + R 5,000, less the RD posted on 30 Oct: 12,430.
+      expect(payday.summary.carriedIn, Money.fromMajor(12430));
+      // why: P = 12,430 + 45,000 − K 5,000 − B 8,200 = 44,230 over the 30 days to 3 Dec.
+      expect(payday.summary.todayShare, Money.fromMajor(1474));
+    });
+  });
   group('ProjectWidgetDays with a Used entry (FR-WG-5, BR-19, U7)', () {
     test('the snapshot after a used entry has the same hero for today and every later day', () async {
       final AppDatabase database = await openTestDatabase();

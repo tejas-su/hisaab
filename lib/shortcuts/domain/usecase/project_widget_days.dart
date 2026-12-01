@@ -1,8 +1,10 @@
 import 'package:fpdart/fpdart.dart';
 
 import '../../../core/errors/failure.dart';
+import '../../../core/money/money.dart';
 import '../../../core/time/calendar_date.dart';
 import '../../../core/time/clock.dart';
+import '../../../core/time/pay_rule.dart';
 import '../../../core/time/period_calculator.dart';
 import '../../../core/usecases/use_case.dart';
 import '../../../ledger/ledger.dart';
@@ -53,16 +55,19 @@ final class ProjectWidgetDays implements UseCase<List<ProjectedDay>, NoParams> {
                     (List<Entry> entries) => _recurring.skipsBetween(from, to).flatMap(
                           (List<BillSkip> skips) => _ledger.firstLoggedOn().flatMap(
                                 (Option<CalendarDate> firstLogged) => _ledger.savingTotals().flatMap(
-                                      (SavingTotals totals) => _ledger.paidBackBetween(from, to).map(
-                                            (List<PaidBack> paidBack) => ProjectedBook(
-                                              entries: entries,
-                                              rules: rules,
-                                              skips: skips,
-                                              settings: settings,
-                                              firstLogged: firstLogged,
-                                              savingBaseline: totals,
-                                              paidBack: paidBack,
-                                            ),
+                                      (SavingTotals totals) => _ledger.paidBackBetween(from, to).flatMap(
+                                            (List<PaidBack> paidBack) => _carryBaseline(settings, rules, from).map(
+                                                  (Money carried) => ProjectedBook(
+                                                    entries: entries,
+                                                    rules: rules,
+                                                    skips: skips,
+                                                    settings: settings,
+                                                    firstLogged: firstLogged,
+                                                    savingBaseline: totals,
+                                                    paidBack: paidBack,
+                                                    carryBaseline: carried,
+                                                  ),
+                                                ),
                                           ),
                                     ),
                               ),
@@ -70,6 +75,29 @@ final class ProjectWidgetDays implements UseCase<List<ProjectedDay>, NoParams> {
                   ),
             ),
       );
+
+  // why: the copy reads only from [windowStart], so the balance from the carry start up to it is
+  // read here, from the start rounded as `GetCycleSummary` rounds it, the one it will ask the copy
+  // from (BR-26, E193). A carry start inside the window needs none: the copy holds all of it.
+  TaskEither<Failure, Money> _carryBaseline(
+    BudgetSettings settings,
+    List<RecurringRule> rules,
+    CalendarDate windowStart,
+  ) {
+    final PayRule rule = PayRuleSchedule.payRuleOf(
+      Option<RecurringRule>.fromNullable(rules.where((RecurringRule r) => r.isIncomeSource).firstOrNull),
+    );
+    return CarryStart.roundedDown(
+      settings.carryStart,
+      periods: _periods,
+      rule: rule,
+      monthStart: settings.monthStart,
+      switches: settings.paySwitches,
+    ).filter((CalendarDate start) => start.isBefore(windowStart)).match(
+          () => TaskEither<Failure, Money>.right(Money.zero),
+          (CalendarDate start) => _ledger.balanceBetween(start, windowStart),
+        );
+  }
 
   /// Projects [day] and every day after it, up to [windowEnd] once the next cycle is known.
   TaskEither<Failure, List<ProjectedDay>> _days(
