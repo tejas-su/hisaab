@@ -1,5 +1,7 @@
 # Carry forward: last cycle's balance joins the next cycle
 
+> **Note (2026-12-01):** SPEC BR-26 is the authority; where this design differs, BR-26 wins. The carry start is pinned on Home's load (`PinCarryStart`), not by a migration or by onboarding. A mid-cycle carry start rounds up, as D241 sets out.
+
 Status: draft for the owner's review. Date: 2026-12-01.
 
 ## Why

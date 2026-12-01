@@ -281,6 +281,28 @@ void main() {
       expect(payday.summary.carriedIn, Money.fromMajor(65000));
     });
 
+    test('projected rows equal Home\'s summary on every day, with a weekly carry (E192)', () async {
+      // why: paid every Monday from 14 Sep; the carry spans several earlier weeks, some before the
+      // copy's window (1 Oct) and some inside it, so both the baseline and the copy count.
+      final AppDatabase database = await openTestDatabase();
+      final _RealLedger weekly = _RealLedger(database, FakeClock(DateTime(2026, 10, 26, 21)));
+      await weekly.rule('Salary', 10000, EntryKind.got, Schedule(frequency: Frequency.weekly, anchor: const CalendarDate(2026, 9, 14)),
+          income: true, category: SeedCategoryIds.salary);
+      await weekly.spend(3000, const CalendarDate(2026, 9, 16));
+      await weekly.spend(4000, const CalendarDate(2026, 10, 7));
+      await weekly.spend(2000, const CalendarDate(2026, 10, 20));
+      _right(await weekly.settings.pinCarryStart(const CalendarDate(2026, 9, 14)).run());
+
+      final List<ProjectedDay> days = await _expectParity(weekly);
+
+      // why: six Monday salaries, 14 Sep to 19 Oct, less 9,000 spent.
+      expect(days.first.summary.carriedIn, Money.fromMajor(51000));
+      final ProjectedDay payday = days.firstWhere((ProjectedDay d) => d.summary.today == const CalendarDate(2026, 11, 2));
+      // why: this week's 10,000 salary joins it, with nothing more spent.
+      expect(payday.summary.carriedIn, Money.fromMajor(61000));
+      expect(days.last.summary.today, const CalendarDate(2026, 11, 8));
+    });
+
     test('the first row after payday carries this cycle\'s unspent money', () async {
       await real.rule('Rent', 8200, EntryKind.spent, _monthly(const CalendarDate(2026, 8, 5)), category: SeedCategoryIds.home);
       await real.rule('RD', 5000, EntryKind.saved, _monthly(const CalendarDate(2026, 8, 30)), category: SeedCategoryIds.saved);

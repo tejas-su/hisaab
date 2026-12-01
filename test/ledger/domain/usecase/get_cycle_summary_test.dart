@@ -811,6 +811,53 @@ void main() {
       expect(december.carriedIn, Money.fromMajor(39000), reason: '45,000 − 5,000 − 1,000 over [15 Nov, 15 Dec)');
     });
 
+    test('a weekly cycle carries every earlier week since the carry start (E192)', () async {
+      // why: paid every Monday from 12 Oct; Mon 26 Oct's week carries in the two weeks before it.
+      ledger.entries.clear();
+      addEntry(10000, const CalendarDate(2026, 10, 12), kind: EntryKind.got, recurringId: 1);
+      addEntry(3000, const CalendarDate(2026, 10, 14));
+      addEntry(10000, const CalendarDate(2026, 10, 19), kind: EntryKind.got, recurringId: 1);
+      addEntry(4000, const CalendarDate(2026, 10, 21));
+      addEntry(500, const CalendarDate(2026, 10, 22), kind: EntryKind.saved);
+      addEntry(1000, const CalendarDate(2026, 10, 26));
+      recurring.rules = <RecurringRule>[
+        WorkedExample.salary.copyWith(
+          amount: Money.fromMajor(10000),
+          schedule: const Schedule(frequency: Frequency.weekly, anchor: CalendarDate(2026, 10, 12)),
+          nextDue: const CalendarDate(2026, 11, 2),
+        ),
+      ];
+      carryFrom(const CalendarDate(2026, 10, 12));
+      setToday(const CalendarDate(2026, 10, 26));
+
+      final CycleSummary week = await summary();
+      expect(week.cycle, const PayCycle(start: CalendarDate(2026, 10, 26), end: CalendarDate(2026, 11, 1)));
+      expect(week.carriedIn, Money.fromMajor(12500), reason: '20,000 − 3,000 − 4,000 − 500 over [12 Oct, 26 Oct)');
+    });
+
+    test('a month-end cycle carries across a short February (E192)', () async {
+      // why: paid on the last day of the month; 31 Jan – 27 Feb is the carry-start cycle, and
+      // 28 Feb – 30 Mar carries in its balance. The 28 Feb salary is the next cycle's own.
+      ledger.entries.clear();
+      addEntry(40000, const CalendarDate(2027, 1, 31), kind: EntryKind.got, recurringId: 1);
+      addEntry(25000, const CalendarDate(2027, 2, 10));
+      addEntry(1000, const CalendarDate(2027, 2, 27));
+      addEntry(40000, const CalendarDate(2027, 2, 28), kind: EntryKind.got, recurringId: 1);
+      recurring.rules = <RecurringRule>[
+        WorkedExample.salary.copyWith(
+          amount: Money.fromMajor(40000),
+          schedule: const Schedule(frequency: Frequency.monthly, anchor: CalendarDate(2027, 1, 31), lastDayOfMonth: true),
+          nextDue: const CalendarDate(2027, 3, 31),
+        ),
+      ];
+      carryFrom(const CalendarDate(2027, 1, 31));
+      setToday(const CalendarDate(2027, 3, 1));
+
+      final CycleSummary march = await summary();
+      expect(march.cycle, const PayCycle(start: CalendarDate(2027, 2, 28), end: CalendarDate(2027, 3, 30)));
+      expect(march.carriedIn, Money.fromMajor(14000), reason: '40,000 − 25,000 − 1,000 over [31 Jan, 28 Feb)');
+    });
+
     test('a back-dated Spent into the previous cycle lowers today\'s share at once (E6)', () async {
       addSeptember();
       carryFrom(const CalendarDate(2026, 9, 4));

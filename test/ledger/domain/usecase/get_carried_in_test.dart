@@ -99,6 +99,18 @@ void main() {
       );
     });
 
+    test('a query with no switches given uses the stored ones, so it equals one given them', () {
+      final BudgetSettings settings = BudgetSettings(
+        paySwitches: const <PaySwitch>[PaySwitch(on: CalendarDate(2026, 9, 20), from: MonthlyOnDay(15))],
+        carryStart: Option<CalendarDate>.of(const CalendarDate(2026, 9, 4)),
+      );
+      CarryQuery query({List<PaySwitch>? switches}) =>
+          CarryQuery(before: const CalendarDate(2026, 10, 4), settings: settings, rule: const MonthlyOnDay(4), switches: switches);
+
+      expect(query(), query(switches: settings.paySwitches));
+      expect(query(), isNot(query(switches: const <PaySwitch>[])));
+    });
+
     test('returns the read\'s DatabaseFailure', () async {
       ledger.failure = DatabaseFailure('read');
       final Either<Failure, Money> result = await getCarriedIn(

@@ -178,6 +178,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     }, (HomeReady ready) => _shown(ready.copyWith(installDue: installDue, reachedLine: reachedLine))));
   }
 
+  // why: it runs on every load, and that is safe: `PinCarryStart` is idempotent, writing the carry
+  // start once and never overwriting a stored one (BR-26, D238).
   Future<void> _pin(PayCycle cycle) async {
     final PinCarryStart? pin = _pinCarryStart;
     if (pin == null) {
