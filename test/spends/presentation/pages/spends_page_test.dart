@@ -425,4 +425,55 @@ void main() {
       expect(find.textContaining('Saved'), findsNothing);
     });
   });
+
+  group('SpendsPage carried line (FR-SP-4b, BR-26)', () {
+    // why: September left ₹4,400 (Got 45,000, Spent 40,600), carried into October from 4 Sep.
+    void carryFromSeptember() {
+      services.settings.settings = BudgetSettings(carryStart: Option<CalendarDate>.of(const CalendarDate(2026, 9, 4)));
+      for (final (int id, int rupees, int category, EntryKind kind, CalendarDate date) in <(int, int, int, EntryKind, CalendarDate)>[
+        (201, 45000, SeedCategoryIds.salary, EntryKind.got, const CalendarDate(2026, 9, 4)),
+        (202, 40600, SeedCategoryIds.food, EntryKind.spent, const CalendarDate(2026, 9, 10)),
+      ]) {
+        services.ledger.entries.add(
+          Entry(id: id, amount: Money.fromMajor(rupees), kind: kind, categoryId: category, date: date, createdAt: DateTime(2026, 9, 4)),
+        );
+      }
+    }
+
+    testWidgets('the split card names what September carried in', (WidgetTester tester) async {
+      carryFromSeptember();
+      await pump(tester);
+      expect(
+        find.descendant(of: find.byKey(const ValueKey<String>('split-card')), matching: find.text('₹4,400 carried in from September.')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('nothing spent yet: the line stands alone in the card, under the sentence', (WidgetTester tester) async {
+      carryFromSeptember();
+      services.ledger.entries.removeWhere((Entry e) => e.kind == EntryKind.spent && e.date.month == 10);
+      await pump(tester);
+      final Finder line = find.descendant(of: find.byType(SpendsCard), matching: find.text('₹4,400 carried in from September.'));
+      expect(line, findsOneWidget);
+      expect(tester.getTopLeft(line).dy, greaterThan(tester.getTopLeft(find.text('Nothing spent in October yet.')).dy));
+    });
+
+    testWidgets('nothing carried: no line', (WidgetTester tester) async {
+      await pump(tester);
+      expect(find.textContaining('carried in'), findsNothing);
+    });
+
+    for (final (String name, Size size, double scale) in <(String, Size, double)>[
+      ('a 320dp phone at 2× text', TestWindows.smallPhone, 2),
+      ('a phone in landscape', TestWindows.phoneLandscape, 1.5),
+      ('a tablet', TestWindows.tablet, 1),
+    ]) {
+      testWidgets('nothing spent with a carry lays out without overflow on $name', (WidgetTester tester) async {
+        carryFromSeptember();
+        services.ledger.entries.removeWhere((Entry e) => e.kind == EntryKind.spent && e.date.month == 10);
+        await pump(tester, size: size, textScale: scale);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
 }

@@ -61,6 +61,7 @@ abstract final class Affordability {
         cardPerDay: const None(),
         savingPerDay: const None(),
         putIns: const None(),
+        spareAtPayday: Money(carryIn),
       );
     }
 
@@ -91,6 +92,7 @@ abstract final class Affordability {
       putIns: verdict == AffordVerdict.saveUp
           ? Some<int>((need + spare - 1) ~/ spare)
           : const None(),
+      spareAtPayday: Money(carryIn),
     );
   }
 

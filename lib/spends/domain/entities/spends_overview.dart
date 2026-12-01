@@ -32,6 +32,7 @@ final class SpendsOverview extends Equatable {
     this.comparison = const Option<SpendsComparison>.none(),
     this.details = const <int, CategoryDetail>{},
     this.strip = const Option<MonthsStrip>.none(),
+    this.carriedIn = Money.zero,
   });
 
   final PayCycle cycle;
@@ -87,6 +88,10 @@ final class SpendsOverview extends Equatable {
   /// The months strip (FR-SP-8); [None] until BR-21 shows it.
   final Option<MonthsStrip> strip;
 
+  /// `CF`: the balance carried into [cycle] from the cycles before it, below zero when short;
+  /// ₹0 when nothing carries (BR-26, FR-SP-4b).
+  final Money carriedIn;
+
   /// The current cycle has no Next.
   bool get isCurrent => cyclesBack == 0;
 
@@ -94,5 +99,5 @@ final class SpendsOverview extends Equatable {
   bool get isEmpty => rows.isEmpty;
 
   @override
-  List<Object?> get props => <Object?>[cycle, previous, cyclesBack, canGoBack, spent, budget, saved, notLogged, pace, rows, insights, story, showsStoryRow, split, comparison, details, strip];
+  List<Object?> get props => <Object?>[cycle, previous, cyclesBack, canGoBack, spent, budget, saved, notLogged, pace, rows, insights, story, showsStoryRow, split, comparison, details, strip, carriedIn];
 }

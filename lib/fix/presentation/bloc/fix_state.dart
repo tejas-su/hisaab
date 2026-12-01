@@ -45,7 +45,7 @@ enum FixNotice {
   /// "Things changed. Check the new amount." (the save was refused, or the ledger moved).
   changed,
 
-  /// "Count only this month's money." after the guard's *No*.
+  /// "Type it again without money you set aside." after the guard's *No*.
   countOnly,
 
   /// "Couldn't save. Try again."

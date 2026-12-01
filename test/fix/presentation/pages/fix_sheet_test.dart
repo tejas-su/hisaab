@@ -78,8 +78,8 @@ void main() {
     testWidgets('title, helper, empty amount, keypad 1-9, 00 0 backspace, no chips, Fix it off', (WidgetTester tester) async {
       await open(tester);
 
-      expect(find.text("How much of this month's money is left?"), findsOneWidget);
-      expect(find.text('Bank and cash together. Leave out money from before this month.'), findsOneWidget);
+      expect(find.text("How much money do you have left?"), findsOneWidget);
+      expect(find.text('Bank and cash together. Leave out money you set aside.'), findsOneWidget);
       expect(find.text('₹0'), findsOneWidget);
       for (final String key in <String>['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0']) {
         expect(find.byKey(ValueKey<String>('keypad-$key')), findsOneWidget);
@@ -93,7 +93,7 @@ void main() {
       final SemanticsHandle handle = tester.ensureSemantics();
       await open(tester);
 
-      expect(tester.getSemantics(find.text("How much of this month's money is left?")).getSemanticsData().flagsCollection.isHeader, isTrue);
+      expect(tester.getSemantics(find.text("How much money do you have left?")).getSemanticsData().flagsCollection.isHeader, isTrue);
       handle.dispose();
     });
 
@@ -108,7 +108,7 @@ void main() {
       await tester.settle();
 
       expect(find.text("Couldn't check your number."), findsNothing);
-      expect(find.text('Bank and cash together. Leave out money from before this month.'), findsOneWidget);
+      expect(find.text('Bank and cash together. Leave out money you set aside.'), findsOneWidget);
     });
   });
 
@@ -134,7 +134,7 @@ void main() {
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
-      final double question = tester.getTopLeft(find.text("That's ₹30,000 more. Is all of it from this month?")).dy;
+      final double question = tester.getTopLeft(find.text("That's ₹30,000 more. Is all of it money you can spend?")).dy;
       final double no = tester.getTopLeft(find.byKey(const ValueKey<String>('fix-guard-no'))).dy;
       final double yes = tester.getTopLeft(find.byKey(const ValueKey<String>('fix-guard-yes'))).dy;
       expect(question < no && no < yes, isTrue);
@@ -146,7 +146,7 @@ void main() {
       await open(tester);
 
       final List<double> tops = <double>[
-        tester.getTopLeft(find.text("How much of this month's money is left?")).dy,
+        tester.getTopLeft(find.text("How much money do you have left?")).dy,
         tester.getTopLeft(find.byType(AmountDisplay)).dy,
         tester.getTopLeft(find.byKey(const ValueKey<String>('keypad-1'))).dy,
         tester.getTopLeft(find.byKey(const ValueKey<String>('fix-action'))).dy,
@@ -275,11 +275,11 @@ void main() {
 
       await tapFix(tester);
 
-      expect(find.text("That's ₹30,000 more. Is all of it from this month?"), findsOneWidget);
+      expect(find.text("That's ₹30,000 more. Is all of it money you can spend?"), findsOneWidget);
       final Offset no = tester.getTopLeft(find.byKey(const ValueKey<String>('fix-guard-no')));
       final Offset yes = tester.getTopLeft(find.byKey(const ValueKey<String>('fix-guard-yes')));
       expect(no.dy < yes.dy, isTrue);
-      expect(find.text('No, some is older'), findsOneWidget);
+      expect(find.text('No, some is set aside'), findsOneWidget);
       expect(find.text('Yes, add ₹30,000'), findsOneWidget);
       expect(find.byType(Keypad), findsNothing);
       expect(find.byKey(const ValueKey<String>('fix-action')), findsNothing);
@@ -312,7 +312,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey<String>('fix-guard-no')));
       await tester.settle();
 
-      expect(find.text("Count only this month's money."), findsOneWidget);
+      expect(find.text("Type it again without money you set aside."), findsOneWidget);
       expect(find.text('₹0'), findsOneWidget);
       expect(find.byType(Keypad), findsOneWidget);
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'fix-slot');

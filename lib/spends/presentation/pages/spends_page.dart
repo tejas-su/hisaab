@@ -34,6 +34,7 @@ import '../widgets/pace_card.dart';
 import '../widgets/spends_card.dart';
 import '../widgets/spends_empty_illustration.dart';
 import '../widgets/months_strip_card.dart';
+import '../widgets/spends_carried_line.dart';
 import '../widgets/spends_split_card.dart';
 import '../widgets/where_it_went_card.dart';
 
@@ -121,6 +122,8 @@ class SpendsPage extends StatelessWidget {
               isRunning: overview.isCurrent,
               cycleLabel: _label(context, overview.cycle),
               isWeekly: overview.cycle.isWeek,
+              carriedIn: overview.carriedIn,
+              previousLabel: _label(context, overview.previous),
               onAddIncome: onAddIncome,
             ),
             const SizedBox(height: HisaabSpacing.m),
@@ -222,13 +225,23 @@ class SpendsPage extends StatelessWidget {
     return door == null ? const <Widget>[] : <Widget>[const SizedBox(height: HisaabSpacing.m), door];
   }
 
-  /// The empty state: one sentence in one card, with no link (D151).
+  /// The empty state: one sentence in one card, with no link (D151); the carried line under it
+  /// when the cycle carried something in, since the split card is not shown (FR-SP-4b).
   Widget _nothingSpent(BuildContext context, SpendsOverview overview) {
     final AppLocalizations strings = AppLocalizations.of(context);
     return SpendsCard(
-      child: Text(
-        strings.nothingSpentIn(_label(context, overview.cycle), overview.isCurrent ? 'current' : 'past'),
-        style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.colors.ink2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            strings.nothingSpentIn(_label(context, overview.cycle), overview.isCurrent ? 'current' : 'past'),
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: context.colors.ink2),
+          ),
+          if (!overview.carriedIn.isZero) ...<Widget>[
+            const SizedBox(height: HisaabSpacing.s),
+            SpendsCarriedLine(carriedIn: overview.carriedIn, from: _label(context, overview.previous)),
+          ],
+        ],
       ),
     );
   }

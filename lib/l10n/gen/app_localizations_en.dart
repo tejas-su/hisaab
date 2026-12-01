@@ -207,17 +207,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String overCycleCard(String date) {
-    return 'It happens. This month\'s money is used up. It starts again on payday, $date.';
+    return 'It happens. This month\'s money is used up. From payday, $date, each day is smaller to cover it.';
   }
 
   @override
   String overCycleCardMonthEnd(String date) {
-    return 'It happens. This month\'s money is used up. It starts again on $date.';
+    return 'It happens. This month\'s money is used up. From the new month, $date, each day is smaller to cover it.';
   }
 
   @override
   String overCycleCardWeek(String date) {
-    return 'It happens. This week\'s money is used up. It starts again on payday, $date.';
+    return 'It happens. This week\'s money is used up. From payday, $date, each day is smaller to cover it.';
   }
 
   @override
@@ -2165,22 +2165,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String fixTitle(String period) {
-    String _temp0 = intl.Intl.selectLogic(period, {
-      'week': 'this week\'s',
-      'other': 'this month\'s',
-    });
-    return 'How much of $_temp0 money is left?';
-  }
+  String get fixTitle => 'How much money do you have left?';
 
   @override
-  String fixHelper(String period) {
-    String _temp0 = intl.Intl.selectLogic(period, {
-      'week': 'this week',
-      'other': 'this month',
-    });
-    return 'Bank and cash together. Leave out money from before $_temp0.';
-  }
+  String get fixHelper =>
+      'Bank and cash together. Leave out money you set aside.';
 
   @override
   String fixPreviewBase(String amount) {
@@ -2274,16 +2263,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fixNoticeChanged => 'Things changed. Check the new amount.';
 
   @override
-  String fixGuardQuestion(String gap, String period) {
-    String _temp0 = intl.Intl.selectLogic(period, {
-      'week': 'this week',
-      'other': 'this month',
-    });
-    return 'That\'s $gap more. Is all of it from $_temp0?';
+  String fixGuardQuestion(String gap) {
+    return 'That\'s $gap more. Is all of it money you can spend?';
   }
 
   @override
-  String get fixGuardNo => 'No, some is older';
+  String get fixGuardNo => 'No, some is set aside';
 
   @override
   String fixGuardYes(String gap) {
@@ -2291,13 +2276,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String fixNoticeCountOnly(String period) {
-    String _temp0 = intl.Intl.selectLogic(period, {
-      'week': 'this week\'s',
-      'other': 'this month\'s',
-    });
-    return 'Count only $_temp0 money.';
-  }
+  String get fixNoticeCountOnly => 'Type it again without money you set aside.';
 
   @override
   String fixDone(String amount) {
@@ -2596,6 +2575,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String spendsSplitIncludesSaved(String amount) {
     return 'That includes $amount saved.';
+  }
+
+  @override
+  String spendsCarriedIn(String amount, String cycle) {
+    return '$amount carried in from $cycle.';
+  }
+
+  @override
+  String spendsCarriedShort(String amount, String cycle) {
+    return '$amount short, carried in from $cycle.';
   }
 
   @override
@@ -2949,7 +2938,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get affordHaveHint =>
-      'Money you\'ve put away for this, in any account';
+      'Money set aside for this. hisaab counts what\'s spare at payday.';
 
   @override
   String get affordSeeAnswer => 'See the answer';
@@ -2960,6 +2949,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String affordFromSavingsLine(String have) {
     return 'Pay it from the $have you\'ve saved.';
+  }
+
+  @override
+  String affordFromCarryLine(String kind, String have, String rest) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'none': 'Pay it from what\'s spare at payday, at this pace.',
+      'other':
+          'Use your $have and $rest from what\'s spare at payday, at this pace.',
+    });
+    return '$_temp0';
   }
 
   @override
@@ -3052,8 +3051,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String affordWayShort(String have, String need) {
-    return '$have saved. Short by $need.';
+  String affordWayCoveredWithSpare(String rest) {
+    return 'Covered, with $rest spare at payday.';
+  }
+
+  @override
+  String affordWayShort(String have, String need, String spare) {
+    String _temp0 = intl.Intl.selectLogic(spare, {
+      'yes': ', after what\'s spare at payday',
+      'other': '',
+    });
+    return '$have saved. Short by $need$_temp0.';
   }
 
   @override

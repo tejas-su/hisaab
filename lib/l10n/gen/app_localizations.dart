@@ -373,22 +373,22 @@ abstract class AppLocalizations {
   /// **'{days, plural, =1{It happens. The {amount} comes out of tomorrow, so it\'s a little smaller.} other{It happens. The {amount} is spread across the next {days} days, so each one is a little smaller.}}'**
   String overTodayCard(String amount, int days);
 
-  /// Calm card under the hero when the whole cycle is overspent (SPEC FR-HO-5)
+  /// Calm card under the hero when the whole cycle is overspent. What's over carries into the next cycle, so it says what happens then, without blame (FR-HO-5, BR-26)
   ///
   /// In en, this message translates to:
-  /// **'It happens. This month\'s money is used up. It starts again on payday, {date}.'**
+  /// **'It happens. This month\'s money is used up. From payday, {date}, each day is smaller to cover it.'**
   String overCycleCard(String date);
 
-  /// Over-cycle card for a calendar-month cycle, which has no payday; date is the 1st of the next month (D116)
+  /// Over-cycle card for a calendar-month cycle, which has no payday; date is the 1st of the next month (FR-HO-5, D116, BR-26)
   ///
   /// In en, this message translates to:
-  /// **'It happens. This month\'s money is used up. It starts again on {date}.'**
+  /// **'It happens. This month\'s money is used up. From the new month, {date}, each day is smaller to cover it.'**
   String overCycleCardMonthEnd(String date);
 
-  /// Over-cycle card for a weekly pay cycle (D116)
+  /// Over-cycle card for a weekly pay cycle (FR-HO-5, D116, BR-26)
   ///
   /// In en, this message translates to:
-  /// **'It happens. This week\'s money is used up. It starts again on payday, {date}.'**
+  /// **'It happens. This week\'s money is used up. From payday, {date}, each day is smaller to cover it.'**
   String overCycleCardWeek(String date);
 
   /// No description provided for @safeToSpendThisWeek.
@@ -3013,17 +3013,17 @@ abstract class AppLocalizations {
   /// **'Already spent some {period, select, week{this week} other{this month}}?'**
   String fixInstallTitle(String period);
 
-  /// Fix my number sheet title: the one question, scoped to this cycle's money (FR-FX-2)
+  /// Fix my number sheet title: the one question. Old money counts, since last cycle's balance carries in (FR-FX-2, BR-26)
   ///
   /// In en, this message translates to:
-  /// **'How much of {period, select, week{this week\'s} other{this month\'s}} money is left?'**
-  String fixTitle(String period);
+  /// **'How much money do you have left?'**
+  String get fixTitle;
 
-  /// The sheet's helper line before the first digit: what to count and what to leave out (FR-FX-2)
+  /// Helper under the empty amount: what to count and what to leave out. Set-aside money (an emergency fund, a saving's pot) is not in the number (FR-FX-2, D239)
   ///
   /// In en, this message translates to:
-  /// **'Bank and cash together. Leave out money from before {period, select, week{this week} other{this month}}.'**
-  String fixHelper(String period);
+  /// **'Bank and cash together. Leave out money you set aside.'**
+  String get fixHelper;
 
   /// Line 1 of the preview after the first key: what hisaab expected, shown after typing so the user is not anchored
   ///
@@ -3139,16 +3139,16 @@ abstract class AppLocalizations {
   /// **'Things changed. Check the new amount.'**
   String get fixNoticeChanged;
 
-  /// Slot line 2 once the guard panel replaces the keypad: asks before a large Got is posted
+  /// Slot line 2 once the guard panel replaces the keypad. Asked before a large Got is posted, to keep set-aside money out of the number (FR-FX-4, D239)
   ///
   /// In en, this message translates to:
-  /// **'That\'s {gap} more. Is all of it from {period, select, week{this week} other{this month}}?'**
-  String fixGuardQuestion(String gap, String period);
+  /// **'That\'s {gap} more. Is all of it money you can spend?'**
+  String fixGuardQuestion(String gap);
 
-  /// First guard key: back to the keypad with the digits cleared
+  /// First guard key (the safe answer): back to the keypad with the digits cleared (FR-FX-4 AC-3)
   ///
   /// In en, this message translates to:
-  /// **'No, some is older'**
+  /// **'No, some is set aside'**
   String get fixGuardNo;
 
   /// Second guard key: posts a Got entry for the gap
@@ -3157,11 +3157,11 @@ abstract class AppLocalizations {
   /// **'Yes, add {gap}'**
   String fixGuardYes(String gap);
 
-  /// Notice over the cleared amount after the guard's No, until the first key
+  /// Notice over the cleared amount after the guard's No, until the first key. It gets focus and is read once (FR-FX-4 AC-3)
   ///
   /// In en, this message translates to:
-  /// **'Count only {period, select, week{this week\'s} other{this month\'s}} money.'**
-  String fixNoticeCountOnly(String period);
+  /// **'Type it again without money you set aside.'**
+  String get fixNoticeCountOnly;
 
   /// Snackbar after Fix it, with Undo: repeats the hero's own title so the user links it to the number that just changed
   ///
@@ -3528,6 +3528,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That includes {amount} saved.'**
   String spendsSplitIncludesSaved(String amount);
+
+  /// Spends line when the previous cycle's balance was above zero: money carried into the cycle shown. cycle is the earlier cycle, named as the switcher names it; amount is drawn (₹4,400) or spoken (4,400 rupees) (FR-SP-4b, BR-26)
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} carried in from {cycle}.'**
+  String spendsCarriedIn(String amount, String cycle);
+
+  /// Spends line when the previous cycle's balance was below zero: the shortfall carried into the cycle shown. "short" gives the direction, never a sign or colour (FR-SP-4b, BR-26)
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} short, carried in from {cycle}.'**
+  String spendsCarriedShort(String amount, String cycle);
 
   /// One line under the split card's key, defining Everyday
   ///
@@ -3955,10 +3967,10 @@ abstract class AppLocalizations {
   /// **'Yes'**
   String get affordHaveYes;
 
-  /// Caption under the saved amount on step 2 after Yes (AC-3). This money is outside the app and never recorded.
+  /// Caption under the amount on step 2 after Yes. It asks only for money set aside for this item; hisaab already counts the money likely left at payday, so it must not be typed in twice (FR-SP-9 AC-3, BR-24, BR-26)
   ///
   /// In en, this message translates to:
-  /// **'Money you\'ve put away for this, in any account'**
+  /// **'Money set aside for this. hisaab counts what\'s spare at payday.'**
   String get affordHaveHint;
 
   /// The marigold key on step 2 (AC-3).
@@ -3978,6 +3990,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pay it from the {have} you\'ve saved.'**
   String affordFromSavingsLine(String have);
+
+  /// Sentence under 'Yes, you can.' when the money likely left at payday covers part or all of the price (BR-24 carryNext). kind is none after Nothing yet, else have; have is what was typed on step 2; rest is price minus have
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, none{Pay it from what\'s spare at payday, at this pace.} other{Use your {have} and {rest} from what\'s spare at payday, at this pace.}}'**
+  String affordFromCarryLine(String kind, String have, String rest);
 
   /// Verdict when the rest fits on the card and is paid in full from the next pay (BR-24, D219). The only place the word loan may appear.
   ///
@@ -4111,11 +4129,17 @@ abstract class AppLocalizations {
   /// **'Covered. {have} saved for it.'**
   String affordWayCovered(String have);
 
-  /// From savings line when the saved money is not enough.
+  /// From savings line when the money likely left at payday covers what the saved money doesn't; rest is price minus what was typed on step 2 (BR-24 carryNext, BR-26).
   ///
   /// In en, this message translates to:
-  /// **'{have} saved. Short by {need}.'**
-  String affordWayShort(String have, String need);
+  /// **'Covered, with {rest} spare at payday.'**
+  String affordWayCoveredWithSpare(String rest);
+
+  /// From savings line when the saved money is not enough. spare is yes when the money likely left at payday was counted first, so need is what is still missing after it (BR-24 carryNext, BR-26).
+  ///
+  /// In en, this message translates to:
+  /// **'{have} saved. Short by {need}{spare, select, yes{, after what\'s spare at payday} other{}}.'**
+  String affordWayShort(String have, String need, String spare);
 
   /// From savings line after Nothing yet.
   ///

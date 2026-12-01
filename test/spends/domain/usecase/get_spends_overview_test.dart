@@ -311,4 +311,52 @@ void main() {
       });
     }
   });
+
+  group('GetSpendsOverview carried in (BR-26, FR-SP-4b)', () {
+    void carryFrom(CalendarDate start) =>
+        settings.settings = BudgetSettings(paySwitches: settings.settings.paySwitches, carryStart: Option<CalendarDate>.of(start));
+
+    // why: September left ₹4,400 (Got 45,000, Spent 40,600) or ₹3,100 short (Spent 48,100).
+    void addSeptember({required int spent}) {
+      addEntry(45000, SeedCategoryIds.salary, _september.start, kind: EntryKind.got);
+      addEntry(spent, SeedCategoryIds.food, const CalendarDate(2026, 9, 15));
+    }
+
+    test('October carries in ₹4,400 left from September', () async {
+      carryFrom(_september.start);
+      addSeptember(spent: 40600);
+      expect((await overview()).carriedIn, Money.fromMajor(4400));
+    });
+
+    test('October carries in a ₹3,100 shortfall from September', () async {
+      carryFrom(_september.start);
+      addSeptember(spent: 48100);
+      expect((await overview()).carriedIn, Money.fromMajor(-3100));
+    });
+
+    test('nothing carries while no carry start is stored', () async {
+      addSeptember(spent: 40600);
+      expect((await overview()).carriedIn, Money.zero);
+    });
+
+    test('the cycle that holds the carry start carries nothing in', () async {
+      carryFrom(_september.start);
+      addSeptember(spent: 40600);
+      expect((await overview(1)).carriedIn, Money.zero);
+    });
+
+    test('a carry start mid-cycle counts from that cycle\'s start (E193)', () async {
+      carryFrom(const CalendarDate(2026, 9, 20));
+      addSeptember(spent: 40600);
+      expect((await overview()).carriedIn, Money.fromMajor(4400));
+    });
+
+    test('a past cycle carries in what was left before it', () async {
+      carryFrom(const CalendarDate(2026, 8, 4));
+      addEntry(45000, SeedCategoryIds.salary, const CalendarDate(2026, 8, 4), kind: EntryKind.got);
+      addEntry(42000, SeedCategoryIds.food, const CalendarDate(2026, 8, 10));
+      addSeptember(spent: 40600);
+      expect((await overview(1)).carriedIn, Money.fromMajor(3000));
+    });
+  });
 }

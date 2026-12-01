@@ -20,10 +20,10 @@ FixReady _ready(int? typed, {FixNotice notice = FixNotice.none, bool guard = fal
           : const Option<FixGuard>.none(),
     );
 
-Future<void> _pump(WidgetTester tester, FixState state, {Size size = TestWindows.smallPhone, double textScale = 1, String period = 'month'}) =>
+Future<void> _pump(WidgetTester tester, FixState state, {Size size = TestWindows.smallPhone, double textScale = 1}) =>
     pumpApp(
       tester,
-      Scaffold(body: Padding(padding: const EdgeInsets.all(16), child: FixPreviewSlot(state: state, period: period, onRetry: () {}, debounce: Duration.zero))),
+      Scaffold(body: Padding(padding: const EdgeInsets.all(16), child: FixPreviewSlot(state: state, onRetry: () {}, debounce: Duration.zero))),
       size: size,
       textScale: textScale,
     );
@@ -38,7 +38,7 @@ void main() {
     'equal': (_ready(17430), 'hisaab thought ₹17,430.', 'That matches. Nothing to fix.'),
     'close': (_ready(17400), 'hisaab thought ₹17,430.', "That's close enough. Nothing to fix."),
     'large': (_ready(47430), 'hisaab thought ₹17,430.', "That's ₹30,000 more. One question first."),
-    'guard': (_ready(47430, guard: true), 'hisaab thought ₹17,430.', "That's ₹30,000 more. Is all of it from this month?"),
+    'guard': (_ready(47430, guard: true), 'hisaab thought ₹17,430.', "That's ₹30,000 more. Is all of it money you can spend?"),
     'changed': (_ready(13230, notice: FixNotice.changed), 'Things changed. Check the new amount.', "That's ₹4,200 less. Each day gets about ₹467 less."),
     'save failed': (_ready(13230, notice: FixNotice.saveFailed), "Couldn't save. Try again.", "That's ₹4,200 less. Each day gets about ₹467 less."),
     'zero amount': (_ready(1000, spentBefore: 45000, spentToday: 0, bills: 0), 'hisaab thought nothing was left.', "That's ₹1,000 more. Each day gets about ₹111 more."),
@@ -61,14 +61,14 @@ void main() {
     testWidgets('empty shows the helper alone, with this month', (WidgetTester tester) async {
       await _pump(tester, _ready(null));
 
-      expect(find.text("Bank and cash together. Leave out money from before this month."), findsOneWidget);
+      expect(find.text("Bank and cash together. Leave out money you set aside."), findsOneWidget);
       expect(find.textContaining('hisaab thought'), findsNothing);
     });
 
     testWidgets('a weekly cycle says this week in the helper', (WidgetTester tester) async {
-      await _pump(tester, _ready(null), period: 'week');
+      await _pump(tester, _ready(null));
 
-      expect(find.text("Bank and cash together. Leave out money from before this week."), findsOneWidget);
+      expect(find.text("Bank and cash together. Leave out money you set aside."), findsOneWidget);
     });
 
     testWidgets('loading keeps the helper', (WidgetTester tester) async {
@@ -80,7 +80,7 @@ void main() {
     testWidgets('after No: the count-only notice over nothing else', (WidgetTester tester) async {
       await _pump(tester, _ready(null, notice: FixNotice.countOnly));
 
-      expect(find.text("Count only this month's money."), findsOneWidget);
+      expect(find.text("Type it again without money you set aside."), findsOneWidget);
       expect(find.textContaining('hisaab thought'), findsNothing);
     });
 
@@ -140,7 +140,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
       final SemanticsHandle handle = tester.ensureSemantics();
       Widget slot(FixState state) =>
-          Scaffold(body: FixPreviewSlot(state: state, period: 'month', onRetry: () {}));
+          Scaffold(body: FixPreviewSlot(state: state, onRetry: () {}));
       await pumpApp(tester, slot(_ready(13230)));
       expect(find.bySemanticsLabel('4,200 rupees less.'), findsOneWidget);
 

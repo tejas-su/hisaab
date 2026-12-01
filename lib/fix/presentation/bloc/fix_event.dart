@@ -38,7 +38,7 @@ final class FixSavePressed extends FixEvent {
   const FixSavePressed();
 }
 
-/// The guard's answer: *Yes, add …* when [yes], *No, some is older* otherwise.
+/// The guard's answer: *Yes, add …* when [yes], *No, some is set aside* otherwise.
 final class FixGuardAnswered extends FixEvent {
   const FixGuardAnswered({required this.yes});
 

@@ -549,7 +549,7 @@ void main() {
             .add(EntryDraft(amount: Money.fromMajor(17000), kind: EntryKind.spent, categoryId: 3, date: WorkedExample.today))
             .run();
         await pump(tester);
-        expect(find.text("It happens. This month's money is used up. It starts again on payday, 4 Nov."), findsOneWidget);
+        expect(find.text("It happens. This month's money is used up. From payday, 4 Nov, each day is smaller to cover it."), findsOneWidget);
         expect(find.byKey(const ValueKey<String>('see-where-it-went')), findsNothing, reason: 'no link was given');
       });
 

@@ -31,7 +31,7 @@ void main() {
           onSeeWhereItWent: null,
         ),
       );
-      expect(find.text("It happens. This month's money is used up. It starts again on payday, 4 Nov."), findsOneWidget);
+      expect(find.text("It happens. This month's money is used up. From payday, 4 Nov, each day is smaller to cover it."), findsOneWidget);
     });
 
     testWidgets('a calendar-month cycle starts again on the 1st, without "payday"', (WidgetTester tester) async {
@@ -45,7 +45,7 @@ void main() {
           onSeeWhereItWent: null,
         ),
       );
-      expect(find.text("It happens. This month's money is used up. It starts again on 1 Nov."), findsOneWidget);
+      expect(find.text("It happens. This month's money is used up. From the new month, 1 Nov, each day is smaller to cover it."), findsOneWidget);
     });
 
     testWidgets('a weekly cycle says this week, not this month', (WidgetTester tester) async {
@@ -56,7 +56,7 @@ void main() {
           onSeeWhereItWent: null,
         ),
       );
-      expect(find.text("It happens. This week's money is used up. It starts again on payday, 30 Oct."), findsOneWidget);
+      expect(find.text("It happens. This week's money is used up. From payday, 30 Oct, each day is smaller to cover it."), findsOneWidget);
     });
   });
 }

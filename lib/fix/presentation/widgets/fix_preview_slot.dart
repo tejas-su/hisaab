@@ -19,20 +19,17 @@ import '../fix_slot_copy.dart';
 /// and at once on a change of state; the guard's question and the count-only notice are plain
 /// focusable text instead, read once (FR-FX-4 AC-3, AC-6).
 ///
-/// [focusNode] takes focus on the guard question or the count-only notice. [period] is `week` for a
-/// weekly cycle, otherwise `month`.
+/// [focusNode] takes focus on the guard question or the count-only notice.
 class FixPreviewSlot extends StatelessWidget {
   const FixPreviewSlot({
     super.key,
     required this.state,
-    required this.period,
     required this.onRetry,
     this.focusNode,
     this.debounce = PolitePreviewSlot.defaultDebounce,
   });
 
   final FixState state;
-  final String period;
 
   /// *Try again* on a failed read.
   final VoidCallback onRetry;
@@ -50,8 +47,8 @@ class FixPreviewSlot extends StatelessWidget {
     return switch (state) {
       FixFailed() => _failed(context, strings),
       FixDone() => const SizedBox.shrink(),
-      FixReady() => _lines(context, FixSlotCopy.of(strings, state as FixReady, period: period, amount: _shown(context)), strings),
-      FixLoading() => _lines(context, FixSlotLines(stateClass: FixSlotIdle.helper, line1: strings.fixHelper(period)), strings),
+      FixReady() => _lines(context, FixSlotCopy.of(strings, state as FixReady, amount: _shown(context)), strings),
+      FixLoading() => _lines(context, FixSlotLines(stateClass: FixSlotIdle.helper, line1: strings.fixHelper), strings),
     };
   }
 
@@ -62,7 +59,7 @@ class FixPreviewSlot extends StatelessWidget {
 
   Widget _lines(BuildContext context, FixSlotLines shown, AppLocalizations strings) {
     final FixSlotLines spoken = state is FixReady
-        ? FixSlotCopy.of(strings, state as FixReady, period: period, amount: _spoken(context, strings))
+        ? FixSlotCopy.of(strings, state as FixReady, amount: _spoken(context, strings))
         : shown;
     final Widget slot = AnimatedSwitcher(
       duration: HisaabMotion.reducedCrossfade,

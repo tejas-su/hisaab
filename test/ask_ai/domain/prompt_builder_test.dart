@@ -259,6 +259,30 @@ void main() {
         );
       });
 
+      String contextLine(Money carriedIn) => _lines(
+        PromptBuilder.build(
+          workedPromptInput(summary: Option<CycleSummary>.of(workedSummary(carriedIn: carriedIn))),
+          const PromptChoice(),
+          nameOf: englishName,
+        ),
+      ).firstWhere((String line) => line.startsWith('Context: '));
+
+      test('prompt context states the carry (BR-26)', () {
+        expect(
+          contextLine(Money.fromMajor(4400)),
+          'Context: income ₹45,000/month (payday 4th), currency INR, period 2026-10-04..2026-11-03, today 2026-10-26, '
+          'carried in +₹4,400 from earlier periods.',
+        );
+      });
+
+      test('prompt context states a carried shortfall with a minus', () {
+        expect(contextLine(Money.fromMajor(-3100)), endsWith('today 2026-10-26, carried in -₹3,100 from earlier periods.'));
+      });
+
+      test('prompt context omits it at zero', () {
+        expect(contextLine(Money.zero), endsWith('today 2026-10-26.'));
+      });
+
       test('no income on Home means no facts line', () {
         expect(lines(summary: Option<CycleSummary>.of(workedSummary(state: const NoIncome())))[4], startsWith('Spent '));
       });

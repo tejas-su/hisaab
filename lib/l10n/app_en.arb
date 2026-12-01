@@ -255,27 +255,27 @@
       }
     }
   },
-  "overCycleCard": "It happens. This month's money is used up. It starts again on payday, {date}.",
+  "overCycleCard": "It happens. This month's money is used up. From payday, {date}, each day is smaller to cover it.",
   "@overCycleCard": {
-    "description": "Calm card under the hero when the whole cycle is overspent (SPEC FR-HO-5)",
+    "description": "Calm card under the hero when the whole cycle is overspent. What's over carries into the next cycle, so it says what happens then, without blame (FR-HO-5, BR-26)",
     "placeholders": {
       "date": {
         "type": "String"
       }
     }
   },
-  "overCycleCardMonthEnd": "It happens. This month's money is used up. It starts again on {date}.",
+  "overCycleCardMonthEnd": "It happens. This month's money is used up. From the new month, {date}, each day is smaller to cover it.",
   "@overCycleCardMonthEnd": {
-    "description": "Over-cycle card for a calendar-month cycle, which has no payday; date is the 1st of the next month (D116)",
+    "description": "Over-cycle card for a calendar-month cycle, which has no payday; date is the 1st of the next month (FR-HO-5, D116, BR-26)",
     "placeholders": {
       "date": {
         "type": "String"
       }
     }
   },
-  "overCycleCardWeek": "It happens. This week's money is used up. It starts again on payday, {date}.",
+  "overCycleCardWeek": "It happens. This week's money is used up. From payday, {date}, each day is smaller to cover it.",
   "@overCycleCardWeek": {
-    "description": "Over-cycle card for a weekly pay cycle (D116)",
+    "description": "Over-cycle card for a weekly pay cycle (FR-HO-5, D116, BR-26)",
     "placeholders": {
       "date": {
         "type": "String"
@@ -2403,10 +2403,10 @@
   "@fixSettingsDetail": {"description":"Settings row second line, under Fix my number: says when to use it"},
   "fixInstallTitle": "Already spent some {period, select, week{this week} other{this month}}?",
   "@fixInstallTitle": {"description":"First line of the one-time Home line for a mid-cycle install; the second line is Fix my number (FR-HO-3)","placeholders":{"period":{"type":"String"}}},
-  "fixTitle": "How much of {period, select, week{this week's} other{this month's}} money is left?",
-  "@fixTitle": {"description":"Fix my number sheet title: the one question, scoped to this cycle's money (FR-FX-2)","placeholders":{"period":{"type":"String"}}},
-  "fixHelper": "Bank and cash together. Leave out money from before {period, select, week{this week} other{this month}}.",
-  "@fixHelper": {"description":"The sheet's helper line before the first digit: what to count and what to leave out (FR-FX-2)","placeholders":{"period":{"type":"String"}}},
+  "fixTitle": "How much money do you have left?",
+  "@fixTitle": {"description":"Fix my number sheet title: the one question. Old money counts, since last cycle's balance carries in (FR-FX-2, BR-26)"},
+  "fixHelper": "Bank and cash together. Leave out money you set aside.",
+  "@fixHelper": {"description":"Helper under the empty amount: what to count and what to leave out. Set-aside money (an emergency fund, a saving's pot) is not in the number (FR-FX-2, D239)"},
   "fixPreviewBase": "hisaab thought {amount}.",
   "@fixPreviewBase": {"description":"Line 1 of the preview after the first key: what hisaab expected, shown after typing so the user is not anchored","placeholders":{"amount":{"type":"String"}}},
   "fixPreviewBaseNothing": "hisaab thought nothing was left.",
@@ -2445,14 +2445,14 @@
   "@fixLoadFailed": {"description":"Shown in the preview slot when hisaab's figure could not be read, with Try again"},
   "fixNoticeChanged": "Things changed. Check the new amount.",
   "@fixNoticeChanged": {"description":"Replaces line 1 when the save was refused because the ledger moved behind the sheet"},
-  "fixGuardQuestion": "That's {gap} more. Is all of it from {period, select, week{this week} other{this month}}?",
-  "@fixGuardQuestion": {"description":"Slot line 2 once the guard panel replaces the keypad: asks before a large Got is posted","placeholders":{"gap":{"type":"String"},"period":{"type":"String"}}},
-  "fixGuardNo": "No, some is older",
-  "@fixGuardNo": {"description":"First guard key: back to the keypad with the digits cleared"},
+  "fixGuardQuestion": "That's {gap} more. Is all of it money you can spend?",
+  "@fixGuardQuestion": {"description":"Slot line 2 once the guard panel replaces the keypad. Asked before a large Got is posted, to keep set-aside money out of the number (FR-FX-4, D239)","placeholders":{"gap":{"type":"String"}}},
+  "fixGuardNo": "No, some is set aside",
+  "@fixGuardNo": {"description":"First guard key (the safe answer): back to the keypad with the digits cleared (FR-FX-4 AC-3)"},
   "fixGuardYes": "Yes, add {gap}",
   "@fixGuardYes": {"description":"Second guard key: posts a Got entry for the gap","placeholders":{"gap":{"type":"String"}}},
-  "fixNoticeCountOnly": "Count only {period, select, week{this week's} other{this month's}} money.",
-  "@fixNoticeCountOnly": {"description":"Notice over the cleared amount after the guard's No, until the first key","placeholders":{"period":{"type":"String"}}},
+  "fixNoticeCountOnly": "Type it again without money you set aside.",
+  "@fixNoticeCountOnly": {"description":"Notice over the cleared amount after the guard's No, until the first key. It gets focus and is read once (FR-FX-4 AC-3)"},
   "fixDone": "Fixed. Safe to spend today: {amount}.",
   "@fixDone": {"description":"Snackbar after Fix it, with Undo: repeats the hero's own title so the user links it to the number that just changed","placeholders":{"amount":{"type":"String"}}},
   "undone": "Undone.",
@@ -2575,6 +2575,10 @@
   "@spendsSplitSaved": {"description": "Line under the split card's answer when something was saved", "placeholders": {"amount": {"type": "String"}}},
   "spendsSplitIncludesSaved": "That includes {amount} saved.",
   "@spendsSplitIncludesSaved": {"description": "Line under the split card's answer past the money in, when something was saved", "placeholders": {"amount": {"type": "String"}}},
+  "spendsCarriedIn": "{amount} carried in from {cycle}.",
+  "@spendsCarriedIn": {"description": "Spends line when the previous cycle's balance was above zero: money carried into the cycle shown. cycle is the earlier cycle, named as the switcher names it; amount is drawn (₹4,400) or spoken (4,400 rupees) (FR-SP-4b, BR-26)", "placeholders": {"amount": {"type": "String"}, "cycle": {"type": "String"}}},
+  "spendsCarriedShort": "{amount} short, carried in from {cycle}.",
+  "@spendsCarriedShort": {"description": "Spends line when the previous cycle's balance was below zero: the shortfall carried into the cycle shown. \"short\" gives the direction, never a sign or colour (FR-SP-4b, BR-26)", "placeholders": {"amount": {"type": "String"}, "cycle": {"type": "String"}}},
   "spendsSplitNote": "Everyday is all spending except bills.",
   "@spendsSplitNote": {"description": "One line under the split card's key, defining Everyday"},
   "spendsSplitNoteNotLogged": "Everyday is all spending except bills, including {amount} not logged.",
@@ -2717,14 +2721,16 @@
   "@affordNothingYet": {"description": "Chip on step 2, the default: nothing is put away for this item (AC-3)."},
   "affordHaveYes": "Yes",
   "@affordHaveYes": {"description": "Chip on step 2: shows the keypad for the money already put away (AC-3)."},
-  "affordHaveHint": "Money you've put away for this, in any account",
-  "@affordHaveHint": {"description": "Caption under the saved amount on step 2 after Yes (AC-3). This money is outside the app and never recorded."},
+  "affordHaveHint": "Money set aside for this. hisaab counts what's spare at payday.",
+  "@affordHaveHint": {"description": "Caption under the amount on step 2 after Yes. It asks only for money set aside for this item; hisaab already counts the money likely left at payday, so it must not be typed in twice (FR-SP-9 AC-3, BR-24, BR-26)"},
   "affordSeeAnswer": "See the answer",
   "@affordSeeAnswer": {"description": "The marigold key on step 2 (AC-3)."},
   "affordFromSavingsVerdict": "Yes, you can.",
   "@affordFromSavingsVerdict": {"description": "Verdict when the money put away covers the price (BR-24 need = 0)."},
   "affordFromSavingsLine": "Pay it from the {have} you've saved.",
   "@affordFromSavingsLine": {"description": "Sentence under 'Yes, you can.'; have is what the user typed on step 2.", "placeholders": {"have": {"type": "String"}}},
+  "affordFromCarryLine": "{kind, select, none{Pay it from what's spare at payday, at this pace.} other{Use your {have} and {rest} from what's spare at payday, at this pace.}}",
+  "@affordFromCarryLine": {"description": "Sentence under 'Yes, you can.' when the money likely left at payday covers part or all of the price (BR-24 carryNext). kind is none after Nothing yet, else have; have is what was typed on step 2; rest is price minus have", "placeholders": {"kind": {"type": "String"}, "have": {"type": "String"}, "rest": {"type": "String"}}},
   "affordWithCardVerdict": "Yes, without a loan.",
   "@affordWithCardVerdict": {"description": "Verdict when the rest fits on the card and is paid in full from the next pay (BR-24, D219). The only place the word loan may appear."},
   "affordWithCardLine": "Use your {have} and put {need} on the card. Add {need} when you pay the card bill.",
@@ -2769,8 +2775,10 @@
   "@affordWaySuggested": {"description": "The suggested Other ways row's title (AC-5); way is that row's title. A no-break space comes before the middle dot.", "placeholders": {"way": {"type": "String"}}},
   "affordWayCovered": "Covered. {have} saved for it.",
   "@affordWayCovered": {"description": "From savings line when the saved money covers the price.", "placeholders": {"have": {"type": "String"}}},
-  "affordWayShort": "{have} saved. Short by {need}.",
-  "@affordWayShort": {"description": "From savings line when the saved money is not enough.", "placeholders": {"have": {"type": "String"}, "need": {"type": "String"}}},
+  "affordWayCoveredWithSpare": "Covered, with {rest} spare at payday.",
+  "@affordWayCoveredWithSpare": {"description": "From savings line when the money likely left at payday covers what the saved money doesn't; rest is price minus what was typed on step 2 (BR-24 carryNext, BR-26).", "placeholders": {"rest": {"type": "String"}}},
+  "affordWayShort": "{have} saved. Short by {need}{spare, select, yes{, after what's spare at payday} other{}}.",
+  "@affordWayShort": {"description": "From savings line when the saved money is not enough. spare is yes when the money likely left at payday was counted first, so need is what is still missing after it (BR-24 carryNext, BR-26).", "placeholders": {"have": {"type": "String"}, "need": {"type": "String"}, "spare": {"type": "String"}}},
   "affordWayNothingSaved": "Nothing saved yet. Short by {need}.",
   "@affordWayNothingSaved": {"description": "From savings line after Nothing yet.", "placeholders": {"need": {"type": "String"}}},
   "affordWayCardFits": "{need} on the card. After payday about {perDay} a day.",

@@ -32,6 +32,7 @@ final class AffordAnswer extends Equatable {
     required this.cardPerDay,
     required this.savingPerDay,
     required this.putIns,
+    this.spareAtPayday = Money.zero,
   });
 
   final AffordVerdict verdict;
@@ -58,6 +59,10 @@ final class AffordAnswer extends Equatable {
   /// Put-ins to reach [need] at [spare] a month; set for [AffordVerdict.saveUp].
   final Option<int> putIns;
 
+  /// The money likely left at payday that was counted toward the price: `max(0, carryNext)`
+  /// (BR-24, BR-26).
+  final Money spareAtPayday;
+
   @override
   List<Object?> get props => <Object?>[
     verdict,
@@ -68,5 +73,6 @@ final class AffordAnswer extends Equatable {
     cardPerDay,
     savingPerDay,
     putIns,
+    spareAtPayday,
   ];
 }

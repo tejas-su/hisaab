@@ -91,4 +91,83 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('SpendsSplitCard carried line (FR-SP-4b, BR-26)', () {
+    Future<void> pumpOctober(WidgetTester tester, int carried, {MoneySplit? split, Size size = TestWindows.phone, double textScale = 1}) => pumpApp(
+          tester,
+          Scaffold(
+            body: ListView(
+              children: <Widget>[
+                SpendsSplitCard(
+                  split: split ?? _split(),
+                  isRunning: true,
+                  cycleLabel: 'October',
+                  isWeekly: false,
+                  carriedIn: _r(carried),
+                  previousLabel: 'September',
+                  onAddIncome: () {},
+                ),
+              ],
+            ),
+          ),
+          size: size,
+          textScale: textScale,
+        );
+
+    testWidgets('Spends shows "₹4,400 carried in from September." for October', (WidgetTester tester) async {
+      await pumpOctober(tester, 4400);
+      expect(find.text('₹4,400 carried in from September.'), findsOneWidget);
+    });
+
+    testWidgets('Spends shows "₹3,100 short, carried in from September."', (WidgetTester tester) async {
+      await pumpOctober(tester, -3100);
+      expect(find.text('₹3,100 short, carried in from September.'), findsOneWidget);
+    });
+
+    testWidgets('the line is hidden when nothing carried', (WidgetTester tester) async {
+      await pumpOctober(tester, 0);
+      expect(find.textContaining('carried in'), findsNothing);
+    });
+
+    testWidgets('the line sits under the saved line, which finishes the answer', (WidgetTester tester) async {
+      await pumpOctober(tester, 4400);
+      expect(
+        tester.getTopLeft(find.text('₹4,400 carried in from September.')).dy,
+        greaterThan(tester.getTopLeft(find.text('And ₹1,000 saved.')).dy),
+      );
+    });
+
+    testWidgets('TalkBack reads it in the card\'s node, after the answer, with the spoken amount', (WidgetTester tester) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      await pumpOctober(tester, 4400);
+      expect(
+        find.bySemanticsLabel(
+          '16,430 rupees not spent yet of 45,000 rupees. 4,400 rupees carried in from September. '
+          'Bills 8,200 rupees. Saved 1,000 rupees. Everyday 19,370 rupees.',
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('with no money in, the line still shows under the prompt', (WidgetTester tester) async {
+      await pumpOctober(tester, -3100, split: _split(income: 0));
+      expect(find.text('₹3,100 short, carried in from September.'), findsOneWidget);
+    });
+
+    for (final (String name, Size size) in <(String, Size)>[
+      ('smallPhone', TestWindows.smallPhone),
+      ('phone', TestWindows.phone),
+      ('phoneLandscape', TestWindows.phoneLandscape),
+      ('foldableUnfolded', TestWindows.foldableUnfolded),
+      ('tablet', TestWindows.tablet),
+    ]) {
+      for (final double scale in <double>[1.5, 2]) {
+        testWidgets('holds with the line on $name at ${scale}x text', (WidgetTester tester) async {
+          await pumpOctober(tester, -125000, size: size, textScale: scale);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  });
 }

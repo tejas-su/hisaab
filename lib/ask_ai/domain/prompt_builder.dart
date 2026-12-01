@@ -105,8 +105,18 @@ abstract final class PromptBuilder {
           '${_money.format(rule.amount)}/${_per(rule.schedule.frequency)} (${_payday(input.payRule)})',
     );
     return 'Context: income $income, currency ${Money.zero.currency.code}, period ${period.start.toIso()}..${period.end.toIso()}, '
-        'today ${input.today.toIso()}.';
+        'today ${input.today.toIso()}${_carried(input)}.';
   }
+
+  // why: Home's number includes the balance carried in (BR-26), so the AI is told it, or its
+  // sums from this period's entries alone would not match. Only a summary of today carries it.
+  static String _carried(PromptInput input) => input.summary
+      .map((CycleSummary summary) => summary.carriedIn)
+      .filter((Money carried) => !carried.isZero)
+      .match(
+        () => '',
+        (Money carried) => ', carried in ${carried.isNegative ? '' : '+'}${_money.format(carried)} from earlier periods',
+      );
 
   // why: the AI is told Home's own numbers as fact, so its answer can't contradict the hero
   // (SPEC BR-15). Home shows no hero without income, so neither does the prompt.

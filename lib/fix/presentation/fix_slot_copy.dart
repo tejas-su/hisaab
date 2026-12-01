@@ -33,21 +33,21 @@ enum FixSlotIdle {
   /// The helper before the first digit.
   helper,
 
-  /// "Count only this month's money." after the guard's No.
+  /// "Type it again without money you set aside." after the guard's No.
   countOnly,
 }
 
 /// Builds the slot's text for a [FixReady]. [amount] writes a sum: the display form (`₹4,200`) or
 /// the spoken form (`4,200 rupees`), so the same templates serve the eye and the ear (X28).
 abstract final class FixSlotCopy {
-  /// The lines for [ready] in a cycle of [period] (`week` or `month`).
-  static FixSlotLines of(AppLocalizations strings, FixReady ready, {required String period, required String Function(Money) amount}) {
+  /// The lines for [ready].
+  static FixSlotLines of(AppLocalizations strings, FixReady ready, {required String Function(Money) amount}) {
     final FixPreview preview = ready.preview;
     if (ready.typed.isNone()) {
-      return _idle(strings, ready, period);
+      return _idle(strings, ready);
     }
     final bool guarded = ready.guard.isSome();
-    final String line2 = _line2(strings, preview, period: period, amount: amount, guarded: guarded);
+    final String line2 = _line2(strings, preview, amount: amount, guarded: guarded);
     return FixSlotLines(
       stateClass: guarded ? 'guard' : preview.runtimeType,
       line1: _line1(strings, ready, preview, amount),
@@ -56,9 +56,9 @@ abstract final class FixSlotCopy {
     );
   }
 
-  static FixSlotLines _idle(AppLocalizations strings, FixReady ready, String period) => ready.notice == FixNotice.countOnly
-      ? FixSlotLines(stateClass: FixSlotIdle.countOnly, line1: strings.fixNoticeCountOnly(period))
-      : FixSlotLines(stateClass: FixSlotIdle.helper, line1: strings.fixHelper(period));
+  static FixSlotLines _idle(AppLocalizations strings, FixReady ready) => ready.notice == FixNotice.countOnly
+      ? FixSlotLines(stateClass: FixSlotIdle.countOnly, line1: strings.fixNoticeCountOnly)
+      : FixSlotLines(stateClass: FixSlotIdle.helper, line1: strings.fixHelper);
 
   static String _line1(AppLocalizations strings, FixReady ready, FixPreview preview, String Function(Money) amount) =>
       switch (ready.notice) {
@@ -74,7 +74,6 @@ abstract final class FixSlotCopy {
   static String _line2(
     AppLocalizations strings,
     FixPreview preview, {
-    required String period,
     required String Function(Money) amount,
     required bool guarded,
   }) =>
@@ -89,7 +88,7 @@ abstract final class FixSlotCopy {
         FixHigher(:final Money gap, lastDay: true) => strings.fixPreviewMoreLastDay(amount(gap)),
         FixHigher(:final Money gap, :final Money perDay) => strings.fixPreviewMore(amount(gap), perDay.floorMajor, amount(perDay)),
         FixLarge(:final Money gap) =>
-          guarded ? strings.fixGuardQuestion(amount(gap), period) : strings.fixPreviewBig(amount(gap)),
+          guarded ? strings.fixGuardQuestion(amount(gap)) : strings.fixPreviewBig(amount(gap)),
       };
 
   // why: a screen reader hears the gap and its direction once, not the whole two-line sentence on

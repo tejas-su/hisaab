@@ -165,7 +165,7 @@ void main() {
       expect(find.byKey(const ValueKey<String>('keypad-5')), findsNothing);
 
       await tapKey(tester, 'afford-yes');
-      expect(find.text("Money you've put away for this, in any account"), findsOneWidget);
+      expect(find.text("Money set aside for this. hisaab counts what's spare at payday."), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('keypad-5')), findsOneWidget);
     });
 

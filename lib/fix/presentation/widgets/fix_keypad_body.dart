@@ -97,15 +97,13 @@ class _FixKeypadBodyState extends State<FixKeypadBody> {
     final AppLocalizations strings = AppLocalizations.of(context);
     final FixBloc bloc = context.read<FixBloc>();
     final FixState state = widget.state;
-    final bool isWeek = state is FixReady && state.summary.cycle.isWeek;
-    final String period = isWeek ? 'week' : 'month';
     return PinnedKeypadBody(
       lead: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Semantics(header: true, child: Text(strings.fixTitle(period), style: Theme.of(context).textTheme.titleLarge)),
+          Semantics(header: true, child: Text(strings.fixTitle, style: Theme.of(context).textTheme.titleLarge)),
           const SizedBox(height: HisaabSpacing.m),
-          FixPreviewSlot(state: state, period: period, focusNode: _slotFocus, onRetry: () => bloc.add(const FixLoadRequested())),
+          FixPreviewSlot(state: state, focusNode: _slotFocus, onRetry: () => bloc.add(const FixLoadRequested())),
           Semantics(container: true, liveRegion: true, label: _speakSaving ? strings.fixSavingSpoken : '', child: const SizedBox(width: 1, height: 1)),
           const SizedBox(height: HisaabSpacing.m),
         ],

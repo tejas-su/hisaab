@@ -188,4 +188,23 @@ void main() {
       expect(a.cardPerDay, Some<Money>(_r(900)));
     });
   });
+
+  group('Affordability.answer spareAtPayday (BR-24, BR-26)', () {
+    test('a likely leftover is what was counted toward the price', () {
+      expect(_ask(room: 32000, usual: 750, price: 64400, have: 60000, carryNext: 4400).spareAtPayday, _r(4400));
+      expect(_ask(room: 32000, price: 64400, have: 60000, carryNext: 4400).spareAtPayday, _r(4400));
+    });
+
+    test('a likely shortfall or none counts ₹0', () {
+      expect(_ask(room: 32000, usual: 750, price: 100000, have: 95000, carryNext: -1000).spareAtPayday, Money.zero);
+      expect(_ask(room: 32000, usual: 750, price: 100000, have: 95000).spareAtPayday, Money.zero);
+    });
+
+    test('spareAtPayday is part of the answer\'s value', () {
+      expect(
+        _ask(room: 32000, price: 64400, have: 60000, carryNext: 4400),
+        isNot(_ask(room: 32000, price: 64400, have: 60000, carryNext: 4401)),
+      );
+    });
+  });
 }

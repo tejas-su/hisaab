@@ -8,13 +8,24 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../domain/entities/money_split.dart';
 import '../month_story_copy.dart';
 import 'spends_card.dart';
+import 'spends_carried_line.dart';
 import 'split_bar_painter.dart';
 
 /// The split card (SPEC FR-SP-4b, BR-21): money in, then the answer ("₹16,430 not spent yet"), the
 /// bar and a two-row key. With nothing in, only the prompt and *Add money coming in*, since the pace
-/// card above already says what was spent. One TalkBack node, the answer first.
+/// card above already says what was spent. One TalkBack node, the answer first. Under the answer,
+/// the carried line when [carriedIn] is not ₹0 (BR-26).
 class SpendsSplitCard extends StatelessWidget {
-  const SpendsSplitCard({super.key, required this.split, required this.isRunning, required this.cycleLabel, required this.isWeekly, this.onAddIncome});
+  const SpendsSplitCard({
+    super.key,
+    required this.split,
+    required this.isRunning,
+    required this.cycleLabel,
+    required this.isWeekly,
+    this.carriedIn = Money.zero,
+    this.previousLabel = '',
+    this.onAddIncome,
+  });
 
   final MoneySplit split;
 
@@ -24,6 +35,12 @@ class SpendsSplitCard extends StatelessWidget {
   /// The cycle as the switcher names it, for the no-income title.
   final String cycleLabel;
   final bool isWeekly;
+
+  /// `CF` carried into the cycle, below zero when short (BR-26).
+  final Money carriedIn;
+
+  /// The cycle before, as the switcher names it, for the carried line.
+  final String previousLabel;
 
   /// Opens Settings at *Money coming in*; without it the chip is left out.
   final VoidCallback? onAddIncome;
@@ -52,6 +69,7 @@ class SpendsSplitCard extends StatelessWidget {
           const SizedBox(height: HisaabSpacing.s),
           Text(_answer(strings, shown), style: type.displaySmall),
           if (savedLine != null) Text(savedLine, style: type.bodyMedium?.copyWith(color: context.colors.ink2)),
+          SpendsCarriedLine(carriedIn: carriedIn, from: previousLabel),
           const SizedBox(height: HisaabSpacing.l),
           SizedBox(height: _barHeight, child: CustomPaint(painter: SplitBarPainter(amounts: _amounts, colours: _colours(context)))),
           const SizedBox(height: HisaabSpacing.m),
@@ -76,6 +94,10 @@ class SpendsSplitCard extends StatelessWidget {
         if (add != null) ...<Widget>[
           const SizedBox(height: HisaabSpacing.m),
           HisaabChip(key: const ValueKey<String>('add-money-in'), label: strings.spendsSplitNoIncomeAction, onPressed: add),
+        ],
+        if (!carriedIn.isZero) ...<Widget>[
+          const SizedBox(height: HisaabSpacing.m),
+          SpendsCarriedLine(carriedIn: carriedIn, from: previousLabel),
         ],
       ],
     );
@@ -104,6 +126,7 @@ class SpendsSplitCard extends StatelessWidget {
 
   String _spoken(AppLocalizations strings, AmountWriter amount) => <String>[
         strings.spendsSplitSpokenOf(_answer(strings, amount).replaceAll(RegExp(r'\.$'), ''), amount(split.income)),
+        ?SpendsCarriedLine.sentence(strings, amount, carriedIn, previousLabel),
         if (!split.bills.isZero) strings.spendsSpokenPart(strings.storyKeyBills, amount(split.bills)),
         if (!split.saved.isZero) strings.spendsSpokenPart(strings.storyKeySaved, amount(split.saved)),
         strings.spendsSpokenPart(strings.storyKeyEveryday, amount(split.everyday + split.notLogged)),

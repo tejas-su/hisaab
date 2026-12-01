@@ -51,10 +51,11 @@ final class GetSpendsOverview implements UseCase<SpendsOverview, int> {
       (BudgetSettings settings) => _recurring.activeRules().flatMap(
         (List<RecurringRule> rules) =>
             _ledger.savingTotals().flatMap((SavingTotals totals) {
+              final PayRule payRule = _payRuleOf(rules);
               final List<PayCycle> cycles = _cyclesBack(
                 today,
                 settings,
-                rules,
+                payRule,
                 params + SpendsBreakdown.stripCycles,
               );
               final _Viewed viewed = _Viewed(
@@ -71,20 +72,24 @@ final class GetSpendsOverview implements UseCase<SpendsOverview, int> {
                     (cycle: cycles[back], cyclesBack: back),
                 ],
               );
-              return _overview(viewed, (
-                savings: _savingsDue(viewed, rules, totals),
-                bills: _billsDue(viewed, rules),
-              ));
+              return _carriedIn(settings, payRule, viewed.cycle).flatMap(
+                (Money carriedIn) => _overview(viewed, (
+                  savings: _savingsDue(viewed, rules, totals),
+                  bills: _billsDue(viewed, rules),
+                  carriedIn: carriedIn,
+                )),
+              );
             }),
       ),
     );
   }
 
+  static PayRule _payRuleOf(List<RecurringRule> rules) => PayRuleSchedule.payRuleOf(
+        Option<RecurringRule>.fromNullable(rules.where((RecurringRule r) => r.isIncomeSource).firstOrNull),
+      );
+
   /// The current cycle and the [count] before it, newest first.
-  List<PayCycle> _cyclesBack(CalendarDate today, BudgetSettings settings, List<RecurringRule> rules, int count) {
-    final PayRule rule = PayRuleSchedule.payRuleOf(
-      Option<RecurringRule>.fromNullable(rules.where((RecurringRule r) => r.isIncomeSource).firstOrNull),
-    );
+  List<PayCycle> _cyclesBack(CalendarDate today, BudgetSettings settings, PayRule rule, int count) {
     PayCycle cycleOf(CalendarDate day) =>
         _periods.cycleFor(today: day, rule: rule, monthStart: settings.monthStart, switches: settings.paySwitches);
     return Iterable<int>.generate(count).fold(
@@ -92,6 +97,22 @@ final class GetSpendsOverview implements UseCase<SpendsOverview, int> {
       (List<PayCycle> cycles, int _) => <PayCycle>[...cycles, cycleOf(cycles.last.start.addDays(-1))],
     );
   }
+
+  // why: `CF` for the cycle shown, by Home's own rule (GetCycleSummary): from the start of the
+  // cycle that holds the carry start (E193), and ₹0 in that cycle or with none stored (BR-26).
+  TaskEither<Failure, Money> _carriedIn(BudgetSettings settings, PayRule rule, PayCycle cycle) => CarryStart.countsFrom(
+        CarryStart.roundedDown(
+          settings.carryStart,
+          periods: _periods,
+          rule: rule,
+          monthStart: settings.monthStart,
+          switches: settings.paySwitches,
+        ),
+        cycle,
+      ).match(
+        () => TaskEither<Failure, Money>.right(Money.zero),
+        (CalendarDate start) => _ledger.balanceBetween(start, cycle.start),
+      );
 
   // why: `K` is computed (D120): a saving still to come this cycle is reserved like a bill. A past
   // cycle has nothing still to come.
@@ -186,6 +207,7 @@ final class GetSpendsOverview implements UseCase<SpendsOverview, int> {
       comparison: previousWindow.flatMap((InsightWindow before) => SpendsBreakdown.comparison(currentWindow, before)),
       details: SpendsBreakdown.details(currentWindow, previous: previousWindow),
       strip: SpendsBreakdown.strip(viewed.strip, entries: entries, today: viewed.today, firstLogged: firstLogged),
+      carriedIn: due.carriedIn,
       showsStoryRow: viewed.cyclesBack == 0 &&
           MonthStoryRules.showsRow(viewed.cycle, today: viewed.today) &&
           MonthStoryRules.hasStory(viewed.previous, today: viewed.today, entryCount: previous.length),
@@ -201,8 +223,9 @@ final class GetSpendsOverview implements UseCase<SpendsOverview, int> {
   static Money _sum(Iterable<Entry> entries) => entries.fold(Money.zero, (Money total, Entry e) => total + e.amount);
 }
 
-/// What rules still have to post in the cycle: savings (`R`, D120) and bills on their days (D129).
-typedef _Due = ({Money savings, List<DatedAmount> bills});
+/// What rules still have to post in the cycle: savings (`R`, D120) and bills on their days (D129),
+/// with the balance carried in (`CF`, BR-26).
+typedef _Due = ({Money savings, List<DatedAmount> bills, Money carriedIn});
 
 /// The cycle being looked at, the one before it, and the day it is seen from.
 final class _Viewed {

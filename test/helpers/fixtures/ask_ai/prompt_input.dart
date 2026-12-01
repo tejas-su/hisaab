@@ -45,6 +45,7 @@ CycleSummary workedSummary({
   CycleState state = const OnTrack(),
   RangeForecast forecast = const LastsTillPayday(Money(930000)),
   bool endsAtMonthEnd = false,
+  Money carriedIn = Money.zero,
 }) =>
     CycleSummary(
       cycle: workedCycles.first,
@@ -57,6 +58,7 @@ CycleSummary workedSummary({
       forecast: forecast,
       earliestEntryDate: workedCycles[1].start,
       endsAtMonthEnd: endsAtMonthEnd,
+      carriedIn: carriedIn,
     );
 
 /// The English seed names, as `AppLocalizations.categoryName` gives them.

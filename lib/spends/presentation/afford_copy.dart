@@ -46,7 +46,7 @@ abstract final class AffordCopy {
     final String have = words.amount(state.draft.haveMoney);
     final String need = words.amount(answer.need);
     return switch (answer.verdict) {
-      AffordVerdict.fromSavings => <String>[strings.affordFromSavingsLine(have)],
+      AffordVerdict.fromSavings => <String>[_fromSavingsSentence(state, strings, words)],
       AffordVerdict.withCard => <String>[
           state.draft.haveMoney.isZero ? strings.affordCardOnlyLine(need) : strings.affordWithCardLine(have, need),
           strings.affordWithCardDays(words.amount(_perDay(answer.cardPerDay))),
@@ -58,6 +58,17 @@ abstract final class AffordCopy {
       AffordVerdict.daysFull => <String>[strings.affordDaysFullLine],
       AffordVerdict.tooEarly => const <String>[],
     };
+  }
+
+  // why: when the saved money doesn't reach the price, what's spare at payday pays the rest, so
+  // naming only the saved money would be wrong; the spare is a forecast, hence "at this pace".
+  static String _fromSavingsSentence(AffordAnswered state, AppLocalizations strings, AffordWords words) {
+    final Money have = state.draft.haveMoney;
+    final Money price = state.draft.priceMoney;
+    if (have < price) {
+      return strings.affordFromCarryLine(have.isZero ? 'none' : 'have', words.amount(have), words.amount(price - have));
+    }
+    return strings.affordFromSavingsLine(words.amount(have));
   }
 
   static String _saveUpLine(AffordAnswered state, AppLocalizations strings, AffordWords words) {
@@ -107,12 +118,13 @@ abstract final class AffordCopy {
 
   static String _fromSavingsLine(AffordAnswered state, AppLocalizations strings, AffordWords words) {
     final Money have = state.draft.haveMoney;
+    final Money price = state.draft.priceMoney;
     if (state.answer.need.isZero) {
-      return strings.affordWayCovered(words.amount(have));
+      return have < price ? strings.affordWayCoveredWithSpare(words.amount(price - have)) : strings.affordWayCovered(words.amount(have));
     }
     return have.isZero
         ? strings.affordWayNothingSaved(words.amount(state.answer.need))
-        : strings.affordWayShort(words.amount(have), words.amount(state.answer.need));
+        : strings.affordWayShort(words.amount(have), words.amount(state.answer.need), state.answer.spareAtPayday.isZero ? 'no' : 'yes');
   }
 
   // why: the card's day amount is clamped at ₹0 when the room is smaller than the need, so below
