@@ -2906,5 +2906,9 @@
   "comingBackOpensHint": "Opens Coming back.",
   "@comingBackOpensHint": {"description": "TalkBack hint on the Home coming-back line (FR-PO-4)"},
   "owedLineClearedSpoken": "{item}, {amount}, paid back",
-  "@owedLineClearedSpoken": {"description": "Screen-reader label of a struck-through line on the person slip: that entry's share is paid back; amount is spoken, e.g. 600 rupees (FR-PO-6)", "placeholders": {"item": {"type": "String"}, "amount": {"type": "String"}}}
+  "@owedLineClearedSpoken": {"description": "Screen-reader label of a struck-through line on the person slip: that entry's share is paid back; amount is spoken, e.g. 600 rupees (FR-PO-6)", "placeholders": {"item": {"type": "String"}, "amount": {"type": "String"}}},
+  "updateReady": "A new version is ready.",
+  "@updateReady": {"description": "Notice on Home once Google Play has downloaded a newer build of the app (D248)"},
+  "updateRestart": "Restart",
+  "@updateRestart": {"description": "Action on the updateReady notice: installs the new build and reopens the app (D248)"}
 }

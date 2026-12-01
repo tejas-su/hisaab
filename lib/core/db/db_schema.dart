@@ -217,6 +217,10 @@ abstract final class SettingKeys {
   /// When that restore ran, an ISO instant comparable with entries' `created_at`.
   static const String restoredAt = 'restored_at';
 
+  /// App-shell-owned, and local to this phone: the Play build the user said *No thanks* to, so
+  /// Play's update dialog shows once per build (D248).
+  static const String updateDeclined = 'update_declined';
+
   /// Whether the one-time install line was shown: '1' once seen. Carried by a backup (schema v5).
   static const String installLineSeen = 'install_line_seen';
 }

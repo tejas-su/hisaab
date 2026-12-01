@@ -59,4 +59,15 @@ abstract interface class AppPreferencesRepository {
   ///
   /// Returns [Right] with [unit], or [Left] with `DatabaseFailure`.
   TaskEither<Failure, Unit> saveThemeChoice(ThemeChoice choice);
+
+  /// The Play build whose update the user declined (D248).
+  ///
+  /// Returns [Right] with [Some] version code, or [None] when no update was ever declined; or
+  /// [Left] with `DatabaseFailure`.
+  TaskEither<Failure, Option<int>> declinedUpdate();
+
+  /// Remembers that the update to [versionCode] was declined, replacing any earlier one.
+  ///
+  /// Returns [Right] with [unit], or [Left] with `DatabaseFailure`.
+  TaskEither<Failure, Unit> saveDeclinedUpdate(int versionCode);
 }

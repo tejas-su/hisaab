@@ -1,3 +1,4 @@
+import 'package:hisaab/backup/data/datasource/backup_local_data_source.dart';
 import 'package:hisaab/core/db/app_database.dart';
 import 'package:hisaab/core/db/db_schema.dart';
 import 'package:hisaab/core/errors/failure.dart';
@@ -74,6 +75,26 @@ void main() {
     test('an unknown stored look falls back to matching the phone', () async {
       await SqflitePreferencesLocalDataSource(database).write(SettingKeys.themeMode, 'sepia');
       expect(await repository.themeChoice().run(), Either<Failure, ThemeChoice>.right(ThemeChoice.matchPhone));
+    });
+
+    test('no update was declined on a fresh install (D248)', () async {
+      expect(await repository.declinedUpdate().run(), Either<Failure, Option<int>>.right(const Option<int>.none()));
+    });
+
+    test('remembers the declined build, and the last one wins', () async {
+      expect(await repository.saveDeclinedUpdate(5).run(), Either<Failure, Unit>.right(unit));
+      expect(await repository.declinedUpdate().run(), Either<Failure, Option<int>>.right(const Option<int>.of(5)));
+      await repository.saveDeclinedUpdate(6).run();
+      expect(await repository.declinedUpdate().run(), Either<Failure, Option<int>>.right(const Option<int>.of(6)));
+    });
+
+    test('a declined build that is not a number reads as none', () async {
+      await SqflitePreferencesLocalDataSource(database).write(SettingKeys.updateDeclined, 'five');
+      expect(await repository.declinedUpdate().run(), Either<Failure, Option<int>>.right(const Option<int>.none()));
+    });
+
+    test('the declined build stays on this phone and is not backed up (D248)', () {
+      expect(SqfliteBackupLocalDataSource.localSettings, contains(SettingKeys.updateDeclined));
     });
 
     test('an unreadable stored value becomes InvalidDataFailure', () async {

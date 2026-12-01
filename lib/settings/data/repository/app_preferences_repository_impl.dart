@@ -64,6 +64,16 @@ final class AppPreferencesRepositoryImpl implements AppPreferencesRepository {
         return unit;
       });
 
+  @override
+  TaskEither<Failure, Option<int>> declinedUpdate() => dbTask(() => _preferences.read(SettingKeys.updateDeclined))
+      .map((String? stored) => Option<String>.fromNullable(stored).flatMap((String value) => Option<int>.fromNullable(int.tryParse(value))));
+
+  @override
+  TaskEither<Failure, Unit> saveDeclinedUpdate(int versionCode) => dbTask(() async {
+        await _preferences.write(SettingKeys.updateDeclined, '$versionCode');
+        return unit;
+      });
+
   static const String _yes = '1';
   static const String _no = '0';
 }

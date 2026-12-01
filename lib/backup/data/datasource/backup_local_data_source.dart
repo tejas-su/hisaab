@@ -53,6 +53,7 @@ final class SqfliteBackupLocalDataSource implements BackupLocalDataSource {
     SettingKeys.lastBackup,
     SettingKeys.restoreSnapshot,
     SettingKeys.restoredAt,
+    SettingKeys.updateDeclined,
   };
 
   @override

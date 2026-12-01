@@ -3364,6 +3364,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String owedLineClearedSpoken(String item, String amount) {
     return '$item, $amount, paid back';
   }
+
+  @override
+  String get updateReady => 'A new version is ready.';
+
+  @override
+  String get updateRestart => 'Restart';
 }
 
 /// The translations for English, as used in India (`en_IN`).

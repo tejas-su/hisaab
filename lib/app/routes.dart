@@ -14,6 +14,7 @@ import '../core/notifications/bill_reminders.dart';
 import '../core/time/calendar_date.dart';
 import '../core/time/clock.dart';
 import '../core/time/pay_cycle.dart';
+import '../core/update/app_updater.dart';
 import '../core/usecases/use_case.dart';
 import '../core/widgets/hisaab_snackbar_host.dart';
 import '../fix/fix.dart';
@@ -29,12 +30,15 @@ import '../split/split.dart';
 import 'bloc/reminders_bloc.dart';
 import 'bloc/reminders_event.dart';
 import 'bloc/reminders_state.dart';
+import 'bloc/update_bloc.dart';
+import 'bloc/update_event.dart';
 import 'main_screen.dart';
 import 'shell_destination.dart';
 import 'widgets/shell_destination_host.dart';
 import 'widgets/shortcut_launch_listener.dart';
 import 'widgets/midnight_listener.dart';
 import 'widgets/resume_listener.dart';
+import 'widgets/update_ready_listener.dart';
 
 /// Builds every screen with its Bloc and dependencies: the app's composition root for UI.
 abstract final class AppRoutes {
@@ -158,6 +162,12 @@ abstract final class AppRoutes {
               haptics: getIt<Haptics>(),
             )..add(const ComingBackLoadRequested()),
           ),
+          // why: not lazy, so Play is asked on each cold start past onboarding, not on a first tap (D248).
+          BlocProvider<UpdateBloc>(
+            lazy: false,
+            create: (BuildContext _) =>
+                UpdateBloc(updater: getIt<AppUpdater>(), preferences: getIt<AppPreferencesRepository>())..add(const UpdateStarted()),
+          ),
           // why: the tray's own bloc closes with the tray; the notice's Undo outlives it (FR-PO-1).
           BlocProvider<SavedNoticeBloc>(
             create: (BuildContext _) => SavedNoticeBloc(
@@ -201,7 +211,10 @@ abstract final class AppRoutes {
                 assemble: assemble,
                 wrapPrimary: (Widget page) => UsualAddedNotice(
                   onSplit: (Entry entry) => openSplit(context, getIt, entry),
-                  child: SavedNoticeListener(onSplit: (Entry entry) => openSplit(context, getIt, entry), child: page),
+                  child: SavedNoticeListener(
+                    onSplit: (Entry entry) => openSplit(context, getIt, entry),
+                    child: UpdateReadyListener(child: page),
+                  ),
                 ),
                 wrapSpends: (Widget page) => AffordUndoListener(child: page),
                 onAfford: () => openAfford(context, getIt),

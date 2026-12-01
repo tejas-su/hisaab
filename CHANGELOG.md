@@ -4,6 +4,36 @@ All notable changes to **hisaab•** are recorded here. The format follows [Keep
 
 The app is Android-only and built for Indian users (INR). Dates are `YYYY-MM-DD`. Versions are `pubspec.yaml` versions (`name+build`).
 
+## [0.1.2+4] - 2026-12-01
+
+Database schema **v8**; backups are v8 too. Older backups restore as before.
+
+### Added
+- **Paid for others** (BR-25, FR-PO, D225 to D236). Split a *Spent* entry with friends and track what is coming back.
+  - Every new *Spent* save shows "Saved ₹50 to Chai" with *Split* and *Undo* (D229). An entry can also be split from the edit tray.
+  - The split sheet shares the amount evenly or by typed shares. You count as one of the heads, every head needs at least ₹1, and a share typed to ₹0 drops that person (D233). An edit that leaves too little for everyone clears the split (D234).
+  - People are typed first names, unique ignoring case. No contacts and no permission (D231).
+  - Money owed stays out of today's share until it comes back, so the number stays safe if a friend never pays (D226). Spending totals count only your part (D227).
+  - **Coming back** shows who owes what and since when, with a person slip per friend: *Got it back* records a payback and *Won't pay* writes it off. Paybacks are not income (D228, D230, D235).
+  - A *Coming back* line on Home sits below the other nudge-slot lines, and a Settings row is always there (D232).
+  - A person can be renamed from their slip; a name someone else already has is refused (D247).
+  - New tables `people`, `entry_shares` and `paybacks` (migration 008).
+- **Carry forward** (BR-26, D237 to D242). Last cycle's balance, left over or short, now joins the next cycle, so you no longer retype it through *Fix my number* each month.
+  - Worked out from the ledger on every load, never stored as an entry. Spends says "₹4,400 carried in from September." or "₹3,100 short, carried in from September." (D240).
+  - Counted on Home, Spends, Ask AI, the widget's projection and *Can I afford it?*, which can use what's spare at payday (D239).
+  - It starts from the first fully tracked cycle, so an upgrade does not move today's number and a fresh install's partial first cycle is never carried (D238, D241, D242).
+  - The Month story and *Last 5 months* still score each cycle on its own result.
+- **In-app updates** through Google Play (D199, D248). On a cold start, a newer Play build opens Play's *Update available* dialog and downloads in the background; Home then says "A new version is ready." with *Restart*. A *No thanks* is remembered for that build, so only a newer one asks again. The first prompt appears for the release after this one, as only builds with this code can ask.
+- **Up to 12 categories of your own** (BR-11, D243 to D246). The grid's last tile is always *More*. It opens the whole catalogue: your own categories past the grid, then ready-made categories that save in one tap and are made on first use. A name box narrows the list, and a name nothing matches gets *Save in "…"*. Undo after a save that made a category hides it again.
+
+### Changed
+- **Fix my number** copy: "How much money do you have left?", with *No, some is set aside* for money kept aside (D240).
+- The dashed *New* tile and its name step on the Add tray are gone; categories are made from *More*. Settings' *Add a category* is unchanged (D245).
+- The *Can I afford it?* sheet rises on `surface` so it reads as its own layer in dark mode (D224).
+
+### Fixed
+- The split sheet's name field and *Done* stay above the keyboard (D247).
+
 ## [0.1.1+3] - 2026-11-26
 
 Database schema **v7**; backups are v7 too. Older backups restore as before.
@@ -31,7 +61,7 @@ Database schema **v7**; backups are v7 too. Older backups restore as before.
   - Off until you say yes. The question is asked once, right after your first tap on Home's missed-log line, and never again. It is skipped that time if it would cover the 4-second Undo of a one-tap add (D203).
   - **Settings › Reminders › Daily nudge** switch, under its own *Reminders* heading (D206). It reads off, with a line saying where to allow notifications, when the phone's permission is off. Opening Settings never shows Android's permission prompt.
   - New `nudge_state` table (schema v6). *Delete everything* clears it.
-- **In-app updates** through Google Play (D199).
+- The `in_app_update` package for Google Play in-app updates (D199). The code that uses it came in 0.1.2+4 (D248); this build shows no update prompt.
 - **Month story line art and motion** (D210, mockup 53): each page sits over its own hand-drawn pattern, lines appear one after another (still when reduced motion is on), and Back is on the top line.
 
 ### Changed

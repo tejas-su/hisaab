@@ -4529,6 +4529,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{item}, {amount}, paid back'**
   String owedLineClearedSpoken(String item, String amount);
+
+  /// Notice on Home once Google Play has downloaded a newer build of the app (D248)
+  ///
+  /// In en, this message translates to:
+  /// **'A new version is ready.'**
+  String get updateReady;
+
+  /// Action on the updateReady notice: installs the new build and reopens the app (D248)
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get updateRestart;
 }
 
 class _AppLocalizationsDelegate

@@ -89,4 +89,16 @@ final class FakeAppPreferencesRepository implements AppPreferencesRepository {
         theme = choice;
         return unit;
       });
+
+  /// The Play build whose update was declined; [None] when none was (D248).
+  Option<int> declined = const Option<int>.none();
+
+  @override
+  TaskEither<Failure, Option<int>> declinedUpdate() => _run(() => declined);
+
+  @override
+  TaskEither<Failure, Unit> saveDeclinedUpdate(int versionCode) => _run(() {
+        declined = Option<int>.of(versionCode);
+        return unit;
+      });
 }

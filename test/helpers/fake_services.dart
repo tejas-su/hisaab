@@ -4,6 +4,7 @@ import 'package:hisaab/core/design/haptics.dart';
 import 'package:hisaab/core/money/money_formatter.dart';
 import 'package:hisaab/core/notifications/bill_reminders.dart';
 import 'package:hisaab/core/notifications/nudges.dart';
+import 'package:hisaab/core/update/app_updater.dart';
 import 'package:hisaab/core/time/clock.dart';
 import 'package:hisaab/core/time/period_calculator.dart';
 import 'package:hisaab/habits/habits.dart';
@@ -26,6 +27,7 @@ import 'fakes/fake_clock.dart';
 import 'fakes/fake_haptics.dart';
 import 'fakes/fake_nudge_state_repository.dart';
 import 'fakes/fake_nudges.dart';
+import 'fakes/fake_app_updater.dart';
 import 'fakes/fake_ledger_repository.dart';
 import 'fakes/fake_recurring_repository.dart';
 import 'fakes/fake_shares_repository.dart';
@@ -55,6 +57,9 @@ final class FakeServices {
 
   /// The daily nudges and what they remember.
   final FakeNudges nudges = FakeNudges();
+
+  /// Play's in-app updates (D248); none waits unless a test says so.
+  final FakeAppUpdater updater = FakeAppUpdater();
   final FakeNudgeStateRepository nudgeStates = FakeNudgeStateRepository();
   final FakeClock clock = FakeClock(WorkedExample.now);
   final FakeBackupRepository backups = FakeBackupRepository();
@@ -236,6 +241,7 @@ final class FakeServices {
     ..registerSingleton<BackupRepository>(backups)
     ..registerSingleton<ShortcutsPlatform>(shortcuts)
     ..registerSingleton<Nudges>(nudges)
+    ..registerSingleton<AppUpdater>(updater)
     ..registerSingleton<ProjectWidgetDays>(projectWidgetDays)
     ..registerSingleton<SuggestionStateRepository>(states)
     ..registerSingleton<GetHabitIndex>(GetHabitIndex(ledger: ledger, categories: categories, states: states, clock: clock))

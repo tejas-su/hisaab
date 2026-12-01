@@ -8,6 +8,8 @@ import '../design/haptics.dart';
 import '../money/money_formatter.dart';
 import '../time/clock.dart';
 import '../time/period_calculator.dart';
+import '../update/app_updater.dart';
+import '../update/play_app_updater.dart';
 
 /// Registers app-wide services; the composition root, and the only code that fills [GetIt].
 ///
@@ -19,6 +21,7 @@ void registerCoreServices(GetIt getIt, {required AppDatabase database, required 
     ..registerSingleton<Nudges>(nudges)
     ..registerSingleton<Clock>(const SystemClock())
     ..registerSingleton<Haptics>(const SystemHaptics())
+    ..registerSingleton<AppUpdater>(const PlayAppUpdater())
     ..registerSingleton<MoneyFormatter>(MoneyFormatter())
     ..registerSingleton<PeriodCalculator>(const PeriodCalculator());
 }
