@@ -25,23 +25,26 @@ final class ComingBackLoading extends ComingBackState {
 
 /// The [balances], largest first, and their [total]; empty when nobody owes anything.
 ///
-/// [notice] is the snackbar a save just earned, with its Undo; [failed] says the last save or undo
-/// didn't land, so "Couldn't save. Try again." shows.
+/// [notice] is what a save just earned; [failed] says the last save or undo didn't land, so
+/// "Couldn't save. Try again." shows; [nameTaken] says the last rename was refused because
+/// someone else has that name (E199).
 final class ComingBackReady extends ComingBackState {
   const ComingBackReady({
     required this.balances,
     required this.total,
     this.notice = const Option<ComingBackNotice>.none(),
     this.failed = false,
+    this.nameTaken = false,
   });
 
   final List<PersonBalance> balances;
   final Money total;
   final Option<ComingBackNotice> notice;
   final bool failed;
+  final bool nameTaken;
 
   @override
-  List<Object?> get props => <Object?>[balances, total, notice, failed];
+  List<Object?> get props => <Object?>[balances, total, notice, failed, nameTaken];
 }
 
 /// The read failed; the page offers *Try again*.
@@ -49,7 +52,8 @@ final class ComingBackFailed extends ComingBackState {
   const ComingBackFailed();
 }
 
-/// A save on *Coming back* that the page confirms with an Undo snackbar.
+/// A save on *Coming back*: the sheet that made it closes, and the page confirms a payback or a
+/// write-off with an Undo snackbar.
 sealed class ComingBackNotice extends Equatable {
   const ComingBackNotice();
 }
@@ -63,6 +67,16 @@ final class GotNotice extends ComingBackNotice {
 
   @override
   List<Object?> get props => <Object?>[payback, name];
+}
+
+/// A person was renamed to [name]; the new name in the list is the confirmation, so no snackbar.
+final class RenamedNotice extends ComingBackNotice {
+  const RenamedNotice(this.name);
+
+  final String name;
+
+  @override
+  List<Object?> get props => <Object?>[name];
 }
 
 /// "₹1,500 counted as yours": [outcome] was written off.

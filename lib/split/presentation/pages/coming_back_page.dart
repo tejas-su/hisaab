@@ -18,6 +18,7 @@ import '../split_copy.dart';
 import '../widgets/coming_back_list.dart';
 import 'got_back_sheet.dart';
 import 'person_sheet.dart';
+import 'rename_person_sheet.dart';
 import 'wont_pay_sheet.dart';
 
 /// *Coming back* (FR-PO-5, FR-PO-6): who owes the user money, largest first. A row opens that
@@ -92,6 +93,7 @@ class ComingBackPage extends StatelessWidget {
       PersonSheet(
         balance: balance,
         categories: categories,
+        onRename: () => RenamePersonSheet.show(context, bloc, balance.person),
         onGotBack: () => GotBackSheet.show(context, bloc, balance, haptics),
         onWontPay: () => WontPaySheet.show(context, bloc, balance),
       ),
@@ -112,7 +114,7 @@ class ComingBackPage extends StatelessWidget {
         semanticsLabel: strings.countedAsYoursSpoken(context.spoken(outcome.amount)),
         action: HisaabSnackbarAction(label: strings.undo, onPressed: () => bloc.add(ComingBackWriteOffUndone(outcome))),
       ),
-      null => null,
+      RenamedNotice() || null => null,
     };
     if (snackbar != null) {
       HisaabSnackbarHost.of(context).show(snackbar);

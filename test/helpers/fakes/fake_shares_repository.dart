@@ -60,6 +60,12 @@ final class FakeSharesRepository implements SharesRepository {
   final List<List<({int entryId, int personId, Money amount})>> setShareAmountsCalls =
       <List<({int entryId, int personId, Money amount})>>[];
 
+  /// When set, [renamePerson] waits for it before writing, so a test can overlap two renames.
+  Completer<void>? renamePersonGate;
+
+  /// Every `(id, name)` passed to [renamePerson] that reached the store, in order.
+  final List<(int, String)> renamePersonCalls = <(int, String)>[];
+
   /// Every name passed to [personNamed], as given.
   final List<String> personNamedCalls = <String>[];
 
@@ -106,6 +112,34 @@ final class FakeSharesRepository implements SharesRepository {
       index < 0 ? stored.add(person) : stored[index] = person;
       ledger?.notifyChanged();
       return person;
+    });
+  }
+
+  @override
+  TaskEither<Failure, Unit> renamePerson(int id, String name) {
+    final Completer<void>? gate = renamePersonGate;
+    return gate == null
+        ? _renamePerson(id, name)
+        : TaskEither<Failure, Unit>(() async {
+            await gate.future;
+            return _renamePerson(id, name).run();
+          });
+  }
+
+  TaskEither<Failure, Unit> _renamePerson(int id, String name) {
+    renamePersonCalls.add((id, name));
+    final String trimmed = name.trim();
+    if (failure == null && (trimmed.isEmpty || trimmed.length > 20)) {
+      return TaskEither<Failure, Unit>.left(const InvalidNameFailure('A name is 1 to 20 characters'));
+    }
+    if (failure == null && stored.any((Person p) => p.id != id && p.name.toLowerCase() == trimmed.toLowerCase())) {
+      return TaskEither<Failure, Unit>.left(const PersonNameTakenFailure());
+    }
+    return _run(() {
+      final int index = stored.indexWhere((Person p) => p.id == id);
+      stored[index] = Person(id: id, name: trimmed, lastUsedAt: stored[index].lastUsedAt);
+      ledger?.notifyChanged();
+      return unit;
     });
   }
 

@@ -87,6 +87,41 @@ void main() {
     });
   });
 
+  group('renamePerson', () {
+    test('renames, trimmed, keeps the id and last use, and emits once', () async {
+      final Person rahul = await person('Rahul');
+      changes = 0;
+      clock.advance(const Duration(days: 1));
+      _right(await repository.renamePerson(rahul.id, '  Rahul S ').run());
+      expect(_right(await repository.people().run()), <Person>[Person(id: rahul.id, name: 'Rahul S', lastUsedAt: rahul.lastUsedAt)]);
+      expect(changes, 1);
+    });
+
+    test('changing only the case of their own name is fine', () async {
+      final Person rahul = await person('rahul');
+      _right(await repository.renamePerson(rahul.id, 'Rahul').run());
+      expect(_right(await repository.people().run()).single.name, 'Rahul');
+    });
+
+    test('E199: another person\'s name, in any case, is PersonNameTakenFailure and writes nothing', () async {
+      final Person rahul = await person('Rahul');
+      await person('Priya');
+      changes = 0;
+      final Either<Failure, Unit> result = await repository.renamePerson(rahul.id, 'PRIYA').run();
+      expect(result.getLeft().toNullable(), isA<PersonNameTakenFailure>());
+      expect(_right(await repository.people().run()).map((Person p) => p.name), containsAll(<String>['Rahul', 'Priya']));
+      expect(changes, 0);
+    });
+
+    test('blank and 21 characters are InvalidNameFailure; 20 is fine', () async {
+      final Person rahul = await person('Rahul');
+      expect((await repository.renamePerson(rahul.id, '   ').run()).getLeft().toNullable(), isA<InvalidNameFailure>());
+      expect((await repository.renamePerson(rahul.id, 'A' * 21).run()).getLeft().toNullable(), isA<InvalidNameFailure>());
+      _right(await repository.renamePerson(rahul.id, 'A' * 20).run());
+      expect(_right(await repository.people().run()).single.name, 'A' * 20);
+    });
+  });
+
   group('people', () {
     test('is empty at first and ordered by last use, newest first', () async {
       expect(_right(await repository.people().run()), isEmpty);

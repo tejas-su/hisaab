@@ -52,6 +52,17 @@ final class ComingBackWrittenOff extends ComingBackEvent {
   List<Object?> get props => <Object?>[balance];
 }
 
+/// *Save* on the rename sheet: [person] is now called [name], as typed (FR-PO-6, D247).
+final class ComingBackRenamed extends ComingBackEvent {
+  const ComingBackRenamed(this.person, this.name);
+
+  final Person person;
+  final String name;
+
+  @override
+  List<Object?> get props => <Object?>[person, name];
+}
+
 /// Undo on "₹1,500 counted as yours": the shares in [outcome] get their old amounts back (E179).
 final class ComingBackWriteOffUndone extends ComingBackEvent {
   const ComingBackWriteOffUndone(this.outcome);

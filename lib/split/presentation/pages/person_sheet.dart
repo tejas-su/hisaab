@@ -9,16 +9,25 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../../ledger/ledger.dart';
 import '../../../settings/settings.dart';
 import '../widgets/person_slip.dart';
+import '../widgets/rename_person_button.dart';
 import '../widgets/slip_key.dart';
 
-/// One person's sheet on *Coming back* (FR-PO-6): their slip, the marigold *Got it back* key and
-/// the `sunk` *Won't pay* key. Each key closes the sheet and calls [onGotBack] or [onWontPay],
-/// which open the next sheet. Open it with [show].
+/// One person's sheet on *Coming back* (FR-PO-6): their name with a pencil to rename them, their slip,
+/// the marigold *Got it back* key and the `sunk` *Won't pay* key. Each closes the sheet and calls
+/// [onRename], [onGotBack] or [onWontPay], which open the next sheet. Open it with [show].
 class PersonSheet extends StatelessWidget {
-  const PersonSheet({super.key, required this.balance, required this.categories, required this.onGotBack, required this.onWontPay});
+  const PersonSheet({
+    super.key,
+    required this.balance,
+    required this.categories,
+    required this.onRename,
+    required this.onGotBack,
+    required this.onWontPay,
+  });
 
   final PersonBalance balance;
   final Map<int, Category> categories;
+  final VoidCallback onRename;
   final VoidCallback onGotBack;
   final VoidCallback onWontPay;
 
@@ -48,6 +57,11 @@ class PersonSheet extends StatelessWidget {
               const HisaabBackButton(),
               const SizedBox(width: HisaabSpacing.s),
               Expanded(child: Semantics(header: true, child: Text(balance.person.name, style: Theme.of(context).textTheme.titleLarge))),
+              RenamePersonButton(
+                key: const ValueKey<String>('person-rename'),
+                name: balance.person.name,
+                onPressed: () => _then(context, onRename),
+              ),
             ],
           ),
           const SizedBox(height: HisaabSpacing.m),

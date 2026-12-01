@@ -4392,6 +4392,30 @@ abstract class AppLocalizations {
   /// **'Won\'t pay'**
   String get wontPay;
 
+  /// Tooltip of the pencil button beside the person's name on their slip; it opens the rename sheet (FR-PO-6, D247)
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get renamePerson;
+
+  /// Screen-reader label of the pencil button on the person slip (FR-PO-6)
+  ///
+  /// In en, this message translates to:
+  /// **'Rename {name}'**
+  String renamePersonSpoken(String name);
+
+  /// Title of the rename sheet for a person someone paid for (FR-PO-6, D247)
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s their name?'**
+  String get renamePersonQuestion;
+
+  /// Line on the rename sheet when another person has the typed name, ignoring case (E199)
+  ///
+  /// In en, this message translates to:
+  /// **'Someone is already called {name}.'**
+  String personNameTaken(String name);
+
   /// Title of the Got it back keypad (FR-PO-6)
   ///
   /// In en, this message translates to:

@@ -23,6 +23,13 @@ abstract interface class SharesRepository {
   /// over 20 characters, or `DatabaseFailure`.
   TaskEither<Failure, Person> personNamed(String name);
 
+  /// Renames person [id] to [name] (trimmed); `last_used_at` is kept.
+  ///
+  /// Returns [Right] with [unit], or [Left] with `InvalidNameFailure` for a blank name or one over
+  /// 20 characters, `PersonNameTakenFailure` when another person has it ignoring case (nothing
+  /// written), or `DatabaseFailure`.
+  TaskEither<Failure, Unit> renamePerson(int id, String name);
+
   /// Replaces all of entry [entryId]'s shares with [shares] in one transaction and stamps the
   /// people's `last_used_at`; an empty list clears the split.
   ///

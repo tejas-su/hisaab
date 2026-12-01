@@ -115,6 +115,7 @@ export 'domain/entities/write_off_outcome.dart';
 export 'domain/usecase/split_entry.dart';
 export 'domain/usecase/get_coming_back.dart';
 export 'domain/usecase/give_back.dart';
+export 'domain/usecase/rename_person.dart';
 export 'domain/usecase/undo_give_back.dart';
 export 'domain/usecase/write_off.dart';
 export 'domain/usecase/undo_write_off.dart';

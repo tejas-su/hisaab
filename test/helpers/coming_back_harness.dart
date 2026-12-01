@@ -41,6 +41,7 @@ final class ComingBackHarness {
     undoGiveBack: UndoGiveBack(shares: shares),
     writeOff: WriteOff(shares: shares),
     undoWriteOff: UndoWriteOff(ledger: ledger, shares: shares),
+    renamePerson: RenamePerson(shares: shares),
     ledger: ledger,
     haptics: haptics,
   )..add(const ComingBackLoadRequested());

@@ -153,6 +153,7 @@ abstract final class AppRoutes {
               undoGiveBack: getIt<UndoGiveBack>(),
               writeOff: getIt<WriteOff>(),
               undoWriteOff: getIt<UndoWriteOff>(),
+              renamePerson: getIt<RenamePerson>(),
               ledger: getIt<LedgerRepository>(),
               haptics: getIt<Haptics>(),
             )..add(const ComingBackLoadRequested()),

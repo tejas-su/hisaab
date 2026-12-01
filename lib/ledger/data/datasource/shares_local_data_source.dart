@@ -22,6 +22,10 @@ abstract interface class SharesLocalDataSource {
   /// The person named [name] ignoring case (stamped [nowIso]), inserted when none exists.
   Future<PersonRow> personNamed(String name, String nowIso);
 
+  /// Renames person [id] to [name]; returns false, writing nothing, when another person has [name]
+  /// ignoring case.
+  Future<bool> renamePerson(int id, String name);
+
   /// Replaces entry [entryId]'s shares with [shares] as `(personId, amountMinor)` and stamps [nowIso].
   Future<void> setShares(int entryId, List<({int personId, int amountMinor})> shares, String nowIso);
 
@@ -89,6 +93,25 @@ final class SqfliteSharesLocalDataSource implements SharesLocalDataSource {
     final PersonRow existing = _person(found.first);
     await _stamp(txn, existing.id, nowIso);
     return (id: existing.id, name: existing.name, lastUsedAt: nowIso);
+  });
+
+  @override
+  Future<bool> renamePerson(int id, String name) => _db.transaction((Transaction txn) async {
+    final List<Map<String, Object?>> taken = await txn.query(
+      Tables.people,
+      where: '${PeopleColumns.name} = ? COLLATE NOCASE AND ${PeopleColumns.id} != ?',
+      whereArgs: <Object?>[name, id],
+    );
+    if (taken.isNotEmpty) {
+      return false;
+    }
+    await txn.update(
+      Tables.people,
+      <String, Object?>{PeopleColumns.name: name},
+      where: '${PeopleColumns.id} = ?',
+      whereArgs: <Object?>[id],
+    );
+    return true;
   });
 
   @override

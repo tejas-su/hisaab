@@ -74,6 +74,11 @@ final class InvalidNameFailure extends Failure {
   const InvalidNameFailure(super.message);
 }
 
+/// A rename to a name another person already has, ignoring case (SPEC BR-25, E199).
+final class PersonNameTakenFailure extends Failure {
+  const PersonNameTakenFailure() : super('Someone else has that name');
+}
+
 /// A split asked of an entry that can't be split: not *Spent*, posted by a bill, or a *Not logged*
 /// fix (SPEC BR-25, spec 4.1).
 final class NotSplittableFailure extends Failure {

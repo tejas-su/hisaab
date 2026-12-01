@@ -46,6 +46,7 @@ void main() {
       undoGiveBack: UndoGiveBack(shares: shares),
       writeOff: WriteOff(shares: shares),
       undoWriteOff: UndoWriteOff(ledger: ledger, shares: shares),
+      renamePerson: RenamePerson(shares: shares),
       ledger: ledger,
       haptics: haptics,
     );
@@ -247,6 +248,51 @@ void main() {
       final ComingBackBloc bloc = await failedOnce();
       await bloc.dispatch(const ComingBackSheetOpened());
       expect(ready(bloc).failed, isFalse);
+      expect(ready(bloc).total, Money.fromMajor(3300));
+    });
+
+    test('renaming Rahul reloads with the new name and carries the renamed notice', () async {
+      final ComingBackBloc bloc = await loaded();
+      await bloc.dispatch(ComingBackRenamed(ComingBackPeople.rahul, 'Rahul S'));
+      expect(ready(bloc).balances.map((PersonBalance b) => b.person.name), <String>['Rahul S', 'Amit', 'Priya']);
+      expect(ready(bloc).notice, Option<ComingBackNotice>.of(const RenamedNotice('Rahul S')));
+      expect(haptics.events, <String>['success']);
+    });
+
+    test('a second Save while a rename is still writing renames once', () async {
+      final ComingBackBloc bloc = await loaded();
+      final Completer<void> slow = Completer<void>();
+      shares.renamePersonGate = slow;
+      bloc.add(ComingBackRenamed(ComingBackPeople.rahul, 'Rahul S'));
+      await pumpEventQueue();
+      await bloc.dispatch(ComingBackRenamed(ComingBackPeople.rahul, 'Rahul S'));
+      slow.complete();
+      await pumpEventQueue();
+      expect(shares.renamePersonCalls, <(int, String)>[(ComingBackPeople.rahul.id, 'Rahul S')]);
+    });
+
+    test('E199: a name someone else has keeps the list and says it is taken, not failed', () async {
+      final ComingBackBloc bloc = await loaded();
+      await bloc.dispatch(ComingBackRenamed(ComingBackPeople.rahul, 'priya'));
+      expect(ready(bloc).nameTaken, isTrue);
+      expect(ready(bloc).failed, isFalse);
+      expect(ready(bloc).balances.first.person.name, 'Rahul');
+      expect(haptics.events, <String>['reject']);
+    });
+
+    test('a failed rename says it could not save', () async {
+      final ComingBackBloc bloc = await loaded();
+      shares.failure = DatabaseFailure('write failed');
+      await bloc.dispatch(ComingBackRenamed(ComingBackPeople.rahul, 'Rahul S'));
+      expect(ready(bloc).failed, isTrue);
+      expect(ready(bloc).nameTaken, isFalse);
+    });
+
+    test('opening a sheet after a taken name clears it and keeps the list', () async {
+      final ComingBackBloc bloc = await loaded();
+      await bloc.dispatch(ComingBackRenamed(ComingBackPeople.rahul, 'Priya'));
+      await bloc.dispatch(const ComingBackSheetOpened());
+      expect(ready(bloc).nameTaken, isFalse);
       expect(ready(bloc).total, Money.fromMajor(3300));
     });
 

@@ -3267,6 +3267,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wontPay => 'Won\'t pay';
 
   @override
+  String get renamePerson => 'Rename';
+
+  @override
+  String renamePersonSpoken(String name) {
+    return 'Rename $name';
+  }
+
+  @override
+  String get renamePersonQuestion => 'What\'s their name?';
+
+  @override
+  String personNameTaken(String name) {
+    return 'Someone is already called $name.';
+  }
+
+  @override
   String gotBackQuestion(String name) {
     return 'How much did $name give?';
   }

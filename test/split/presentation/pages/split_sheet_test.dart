@@ -193,6 +193,18 @@ void main() {
       expect(find.descendant(of: find.byKey(_row(6)), matching: find.text('Zoya')), findsOneWidget);
     });
 
+    testWidgets('"Their name" and Done sit above the open keyboard', (WidgetTester tester) async {
+      await open(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey<String>('split-add-name')));
+      final double keyboard = tester.view.physicalSize.height * 0.4;
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.settle();
+      final double keyboardTop = (tester.view.physicalSize.height - keyboard) / tester.view.devicePixelRatio;
+      expect(tester.getRect(find.byKey(const ValueKey<String>('split-name-field'))).bottom, lessThanOrEqualTo(keyboardTop));
+      expect(tester.getRect(find.byKey(_done)).bottom, lessThanOrEqualTo(keyboardTop));
+    });
+
     testWidgets('E185: the name field stops at 20 characters, and a blank name keeps it open', (WidgetTester tester) async {
       await open(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey<String>('split-add-name')));

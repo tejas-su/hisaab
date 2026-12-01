@@ -1228,7 +1228,8 @@ Maths in BR-25; design `docs/superpowers/specs/2026-11-27-paid-for-others-design
 - The empty page reads "Nobody owes you anything right now."
 
 **FR-PO-6 Person slip, Got it back and Won't pay.**
-- **Slip:** the eyebrow "COMING BACK FROM RAHUL", the amount, then the outstanding entries oldest first (cleared ones struck through, partial as "₹500 of ₹600"). A marigold **Got it back** key, then a `sunk` **Won't pay** key.
+- **Slip:** the person's name with a pencil icon button beside it, a `control` well flush with the content edge (TalkBack "Rename Rahul", tooltip "Rename"), the eyebrow "COMING BACK FROM RAHUL", the amount, then the outstanding entries oldest first (cleared ones struck through, partial as "₹500 of ₹600"). A marigold **Got it back** key, then a `sunk` **Won't pay** key.
+- **Rename (D247):** "What's their name?" with the name filled in ("Their name", 20 characters at most, `TextInputAction.done`) and a marigold **Save**, off while the field is blank. Saving renames the person everywhere (chips, *Coming back*, the Home line) and closes the sheet; their shares, paybacks and chip order stay. A name another person has, ignoring case, says "Someone is already called Priya." and keeps the sheet (E199). The field and *Save* stay above the keyboard.
 - **Got it back:** "How much did Rahul give?" with a keypad, an *All of it* chip, a slot line "₹500 still to come back" or "All back", and **Save**. After saving, *Coming back* shows "Got ₹1,000 from Rahul" with Undo.
 - **Won't pay:** "Rahul won't pay?" with "The ₹1,500 becomes your own spending." and two keys: `sunk` **Count it as mine** and plain **Keep waiting**. Then "₹1,500 counted as yours" with Undo.
 
@@ -1442,6 +1443,7 @@ Maths in BR-25; design `docs/superpowers/specs/2026-11-27-paid-for-others-design
 | E196 | "food" or "FOOD" typed in the *More* name box | Food shows and nothing new is offered; a tap saves in Food (D244) |
 | E197 | A ready-made word that is a hidden category of the user's own is tapped | That category comes back with its old icon and entries; no copy; the saved notice's *Undo* hides it again (D246) |
 | E198 | Undo after a word tap made a category | The entry is deleted and the category hidden; tapping the word again brings the same one back (D244, D246) |
+| E199 | A person renamed to another person's name, in any case ("priya" when Priya exists) | Refused with "Someone is already called priya."; nothing changes, the sheet stays open (D247). Changing only the case of their own name is fine |
 
 ---
 

@@ -13,8 +13,8 @@ import '../../../ledger/ledger.dart';
 import 'coming_back_event.dart';
 import 'coming_back_state.dart';
 
-/// Owns *Coming back* (FR-PO-5, FR-PO-6): who owes the user what, and the *Got it back* and
-/// *Won't pay* saves with their Undo.
+/// Owns *Coming back* (FR-PO-5, FR-PO-6): who owes the user what, the *Got it back* and
+/// *Won't pay* saves with their Undo, and renaming a person.
 ///
 /// Driven by the page (load, *Try again*), its sheets (opening, *Save*, *Count it as mine*), the snackbar's
 /// Undo, and every ledger or shares write through [LedgerRepository.changes].
@@ -25,6 +25,7 @@ class ComingBackBloc extends Bloc<ComingBackEvent, ComingBackState> {
     required this._undoGiveBack,
     required this._writeOff,
     required this._undoWriteOff,
+    required this._renamePerson,
     required LedgerRepository ledger,
     required this._haptics,
   }) : super(const ComingBackLoading()) {
@@ -38,6 +39,7 @@ class ComingBackBloc extends Bloc<ComingBackEvent, ComingBackState> {
       transformer: droppable(),
     );
     on<ComingBackWrittenOff>(_onWrittenOff, transformer: droppable());
+    on<ComingBackRenamed>(_onRenamed, transformer: droppable());
     on<ComingBackWriteOffUndone>(
       (ComingBackWriteOffUndone event, Emitter<ComingBackState> emit) => _undo(emit, _undoWriteOff(event.outcome)),
       transformer: droppable(),
@@ -50,6 +52,7 @@ class ComingBackBloc extends Bloc<ComingBackEvent, ComingBackState> {
   final UndoGiveBack _undoGiveBack;
   final WriteOff _writeOff;
   final UndoWriteOff _undoWriteOff;
+  final RenamePerson _renamePerson;
   final Haptics _haptics;
   late final StreamSubscription<void> _changes;
 
@@ -69,6 +72,23 @@ class ComingBackBloc extends Bloc<ComingBackEvent, ComingBackState> {
       (Failure failure) async => _fail(emit, failure),
       (WriteOffOutcome outcome) => _saved(emit, WrittenOffNotice(outcome)),
     );
+  }
+
+  Future<void> _onRenamed(ComingBackRenamed event, Emitter<ComingBackState> emit) async {
+    _clearFailed(emit);
+    final Either<Failure, Unit> renamed = await _renamePerson(PersonRename(id: event.person.id, name: event.name)).run();
+    await renamed.match(
+      (Failure failure) async => failure is PersonNameTakenFailure ? _refuseName(emit) : _fail(emit, failure),
+      (Unit _) => _saved(emit, RenamedNotice(event.name.trim())),
+    );
+  }
+
+  void _refuseName(Emitter<ComingBackState> emit) {
+    unawaited(_haptics.reject());
+    final ComingBackState current = state;
+    if (current is ComingBackReady) {
+      emit(ComingBackReady(balances: current.balances, total: current.total, nameTaken: true));
+    }
   }
 
   Future<void> _undo(Emitter<ComingBackState> emit, TaskEither<Failure, Unit> undo) async {
@@ -98,7 +118,7 @@ class ComingBackBloc extends Bloc<ComingBackEvent, ComingBackState> {
   // would stay on the next sheet and through the next save (T12).
   void _clearFailed(Emitter<ComingBackState> emit) {
     final ComingBackState current = state;
-    if (current is ComingBackReady && current.failed) {
+    if (current is ComingBackReady && (current.failed || current.nameTaken)) {
       emit(ComingBackReady(balances: current.balances, total: current.total, notice: current.notice));
     }
   }

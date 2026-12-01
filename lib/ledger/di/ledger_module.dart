@@ -57,6 +57,7 @@ import '../domain/usecase/set_category_hidden.dart';
 import '../domain/usecase/get_coming_back.dart';
 import '../domain/usecase/give_back.dart';
 import '../domain/usecase/split_entry.dart';
+import '../domain/usecase/rename_person.dart';
 import '../domain/usecase/undo_give_back.dart';
 import '../domain/usecase/undo_write_off.dart';
 import '../domain/usecase/write_off.dart';
@@ -106,6 +107,7 @@ void registerLedgerServices(GetIt getIt) {
     ..registerSingleton<GetComingBack>(GetComingBack(shares: getIt<SharesRepository>()))
     ..registerSingleton<GiveBack>(GiveBack(shares: getIt<SharesRepository>(), clock: clock))
     ..registerSingleton<UndoGiveBack>(UndoGiveBack(shares: getIt<SharesRepository>()))
+    ..registerSingleton<RenamePerson>(RenamePerson(shares: getIt<SharesRepository>()))
     ..registerSingleton<WriteOff>(WriteOff(shares: getIt<SharesRepository>()))
     ..registerSingleton<UndoWriteOff>(UndoWriteOff(ledger: getIt<LedgerRepository>(), shares: getIt<SharesRepository>()))
     ..registerSingleton<DeleteEntry>(DeleteEntry(ledger: ledger))

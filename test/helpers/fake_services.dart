@@ -178,6 +178,7 @@ final class FakeServices {
     ..registerSingleton<UndoGiveBack>(UndoGiveBack(shares: shares))
     ..registerSingleton<WriteOff>(WriteOff(shares: shares))
     ..registerSingleton<UndoWriteOff>(UndoWriteOff(ledger: ledger, shares: shares))
+    ..registerSingleton<RenamePerson>(RenamePerson(shares: shares))
     ..registerSingleton<DeleteEntry>(DeleteEntry(ledger: ledger))
     ..registerSingleton<RestoreEntry>(RestoreEntry(ledger: ledger))
     ..registerSingleton<PostDueRecurring>(postDue)

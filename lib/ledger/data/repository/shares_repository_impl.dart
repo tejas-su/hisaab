@@ -36,19 +36,30 @@ final class SharesRepositoryImpl implements SharesRepository {
   TaskEither<Failure, List<Person>> people() =>
       dbTask(_source.people).chainEither((List<PersonRow> rows) => rows.traverseEither(SharesMapper.person));
 
-  @override
-  TaskEither<Failure, Person> personNamed(String name) {
+  static TaskEither<Failure, String> _validName(String name) {
     final String trimmed = name.trim();
-    if (trimmed.isEmpty || trimmed.length > maxNameLength) {
-      return TaskEither<Failure, Person>.left(const InvalidNameFailure('A name is 1 to 20 characters'));
-    }
-    return dbTask(() => _source.personNamed(trimmed, _now))
-        .chainEither(SharesMapper.person)
-        .map((Person person) {
-          _onChanged();
-          return person;
-        });
+    return trimmed.isEmpty || trimmed.length > maxNameLength
+        ? TaskEither<Failure, String>.left(const InvalidNameFailure('A name is 1 to 20 characters'))
+        : TaskEither<Failure, String>.right(trimmed);
   }
+
+  @override
+  TaskEither<Failure, Person> personNamed(String name) => _validName(name)
+      .flatMap((String trimmed) => dbTask(() => _source.personNamed(trimmed, _now)))
+      .chainEither(SharesMapper.person)
+      .map((Person person) {
+        _onChanged();
+        return person;
+      });
+
+  @override
+  TaskEither<Failure, Unit> renamePerson(int id, String name) => _validName(name)
+      .flatMap((String trimmed) => dbTask(() => _source.renamePerson(id, trimmed)))
+      .flatMap(
+        (bool renamed) => renamed
+            ? TaskEither<Failure, Unit>.right(_notify(unit))
+            : TaskEither<Failure, Unit>.left(const PersonNameTakenFailure()),
+      );
 
   @override
   TaskEither<Failure, Unit> setShares(int entryId, List<EntryShare> shares) => dbTask(

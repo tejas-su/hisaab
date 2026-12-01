@@ -32,7 +32,7 @@ Coming back (ComingBackPage)
 |---|---|---|
 | `SplitSheet`, `SplitSlip`, `SplitChipsBody`, `ShareRow` | split/presentation | The "Who was it for?" keypad sheet |
 | `SplitBloc` | split/presentation | Editing state: picked people, even or typed shares, save |
-| `ComingBackPage`, `PersonSheet`, `GotBackSheet`, `WontPaySheet` | split/presentation | Coming back list, person slip, Got it back, Won't pay |
+| `ComingBackPage`, `PersonSheet`, `GotBackSheet`, `WontPaySheet`, `RenamePersonSheet` | split/presentation | Coming back list, person slip, Got it back, Won't pay, rename (D247) |
 | `ComingBackBloc`, `GotBackBloc` | split/presentation | List, give back, write off, Undo; the keypad amount |
 | `SavedNoticeBloc`, `SavedNoticeListener` | split/presentation | The Saved snackbar; Undo deletes the entry; holds back the nudge ask |
 | `ComingBackSlot`, `PaidForOthersSettingsRow` | split/presentation | Home line and Settings row |
@@ -56,6 +56,7 @@ Coming back (ComingBackPage)
 - `NotSplittableFailure`: the entry is recurring, *Got*, *Not logged*, *Saved* or *Used*.
 - `InvalidSplitFailure`: a share below ₹1, a sum above paid, or more than 9 others.
 - `InvalidNameFailure`: a name empty or over 20 characters.
+- `PersonNameTakenFailure`: a rename to a name another person has, ignoring case (E199); nothing is written, and the rename sheet says "Someone is already called Priya." through `ComingBackReady.nameTaken`.
 - `EntryNotFoundFailure`: `SplitEntry` found the entry deleted since the sheet opened; nothing is written.
 - Database errors surface as `Failure`; the sheets show "Couldn't save. Try again." and keep input. `ComingBackBloc` clears that line when a *Got it back* or *Won't pay* sheet opens and when the next save or Undo starts, since a failed save writes nothing and so triggers no reload.
 

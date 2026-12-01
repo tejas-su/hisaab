@@ -71,6 +71,9 @@ abstract final class AppIcons {
   static const AppIconData askOnTrack = HugeIcons.strokeRoundedRoute01;
   static const AppIconData askOwn = HugeIcons.strokeRoundedPencilEdit02;
 
+  /// Edit a name in place, beside it (the person slip's rename, D247).
+  static const AppIconData edit = HugeIcons.strokeRoundedPencilEdit02;
+
   /// A neutral question mark for the missed-log line, so it never reads as a logged entry (FR-HO-3).
   static const AppIconData questionLine = HugeIcons.strokeRoundedHelpCircle;
 
