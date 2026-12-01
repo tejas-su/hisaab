@@ -2,6 +2,8 @@
 
 > **Status: signed off 2026-11-13 (`08-design-qa-and-signoff.md` §8).** A review of three designs against WCAG 2.2 AA and the house conventions. Nothing here is in SPEC, PLAN, UI_DESIGN, DECISIONS or the ARB yet, and no code was changed; SPEC wins once written. The "Fix" entries below are now the design: they were accepted in `08` §1 as follows (the findings text is kept as written, with the exceptions called out in the dispositions):
 >
+> **Revised 2026-12-01 for carry forward (BR-26, D239).** The Fix sheet no longer limits itself to this month's money: `H` includes the balance carried in from earlier cycles (`CF`, from `GetCycleSummary`), the user is asked how much money they have left (bank and cash, leaving out money they set aside), and the guard asks "Is all of it money you can spend?". Strings below that quote the old copy ("this month's money", "Leave out money from before this month", "No, some is older", "Count only this month's money") are superseded by the final copy in `lib/l10n/app_en.arb` (`fixTitle`, `fixHelper`, `fixGuardQuestion`, `fixGuardNo`, `fixNoticeCountOnly`, none of which takes a `{period}` any more). G1 and the guard-question review judge the old strings; the new helper is what keeps set-aside money out of the number.
+>
 > | Findings | Disposition |
 > |---|---|
 > | T1 | Accepted (X17): `Focus` + `Semantics` question; device check D1 is mandatory |

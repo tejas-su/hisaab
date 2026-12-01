@@ -1,6 +1,8 @@
 # Fix my number: the comparison rule, entry points and the keypad sheet
 
 > **Status: signed off 2026-11-13 (`08-design-qa-and-signoff.md` §8; resolutions X1 to X47 of §1 applied here).** Nothing here is in SPEC, PLAN, UI_DESIGN or DECISIONS yet, and no code exists; SPEC wins once written. Source: case study 33 §4.1 (P1) and "Owner answers"; case study 34 (research, test plan unrun; the user test does not block the build, 08 §8.3). Binding owner answers: Q6 stays closed (a one-time Home line, no onboarding question); a figure *higher* than hisaab's posts a *Got* "Not logged"; "Not logged" stays visible in Spends and in the Ask AI export; no limit on fixes per day. Copy is the deck's (`docs/design/mockups/41-fix-my-number-copy-deck.md`), styling is for `design-ui`, motion for `design-motion`. Accounting, edge cases, issues and spec edits are in `02-accounting-and-edge-cases.md`. **Symbol note (X34):** the expected-money figure is `H` ("held") and the typed figure is `T`; BR-7's `E` (days elapsed) and BR-8's `X` keep their meaning.
+>
+> **Revised 2026-12-01 for carry forward (BR-26, D239).** The Fix sheet no longer limits itself to this month's money: `H` includes the balance carried in from earlier cycles (`CF`, from `GetCycleSummary`), the user is asked how much money they have left (bank and cash, leaving out money they set aside), and the guard asks "Is all of it money you can spend?". Strings below that quote the old copy ("this month's money", "Leave out money from before this month", "No, some is set aside", "Count only this month's money") are superseded by the final copy in `lib/l10n/app_en.arb` (`fixTitle`, `fixHelper`, `fixGuardQuestion`, `fixGuardNo`, `fixNoticeCountOnly`, none of which takes a `{period}` any more).
 
 ## 1. The crux: what hisaab compares against, and what it asks
 
@@ -8,13 +10,13 @@
 "How much money do you have right now?" asks for **all** the user's money. BR-3's pool counts only this cycle's *Got* entries. So the answer includes money hisaab never counted: a buffer, an emergency fund, last month's leftover, and (day 1 of a cycle) all of last cycle's leftover. The *higher* branch would post a *Got* for it and inflate the hero. Case study 34 §C also warned that `K` includes `Sv_before` (savings that may already have left the account), so subtracting `K` from the answer can double count.
 
 ### 1.2 The rule (chosen)
-**Ask about this month's money only, compare it with what hisaab expects the user still holds of this cycle's money (`H`), and put a second question in front of any large *higher* figure.**
+**Ask how much money the user has left, compare it with what hisaab expects they still hold (`H`, which includes the carried balance `CF`), and put a second question in front of any large *higher* figure.**
 
 ```
 H = remaining + B + R
-  = I − (S_prev + R_t + S_today)  −  (Sv_before + Sv_rule_today + Sv_extra_today)
+  = CF + I − (S_prev + R_t + S_today)  −  (Sv_before + Sv_rule_today + Sv_extra_today)
 ```
-`H` is this cycle's income less everything already spent and already saved out. It **keeps** the money earmarked for bills and savings still to come (`B`, `R`), because that money is still in the account. It **drops** `Sv_before` and today's saves, because a *Saved* entry says the money has left. So `H` is the figure a user can honestly read off their accounts for "this month's money", with no subtraction by them. The app then does the sums:
+`H` is the carried balance `CF` (SPEC BR-26) plus this cycle's income, less everything already spent and already saved out. It **keeps** the money earmarked for bills and savings still to come (`B`, `R`), because that money is still in the account. It **drops** `Sv_before` and today's saves, because a *Saved* entry says the money has left. So `H` is the figure a user can honestly read off their accounts as money they can spend, old money included, with no subtraction by them. The app then does the sums:
 
 ```
 gap = H − T              T = the figure the user typed (whole rupees)
@@ -23,7 +25,7 @@ gap < 0  -> post Got  −gap  (money is extra)        new remaining = T − B �
 ```
 After either, `H = T`, which is the proof that the comparison is apples to apples. The user is never asked to take out bills or savings; the app does it (Tesler).
 
-**The second question (the guard).** When `gap < 0` and `−gap > I ÷ 10` (O1: 10% of income, nothing to set), nothing is posted yet. The sheet shows the question "That's ₹30,000 more. Is all of it from this month?" with two stacked keys, *No, some is older* first and *Yes, add ₹30,000* second. *No* returns to the keypad with the line "Count only this month's money." over **cleared digits** (X11: "some is older" means the typed total was wrong, so there is nothing to keep, and no hidden "next key replaces" mode). The threshold is the only number in the design that is not derived. It narrows owner answer P1-2 (a higher figure posts a *Got*): the *Got* still posts on *Yes*.
+**The second question (the guard).** When `gap < 0` and `−gap > I ÷ 10` (O1: 10% of income, nothing to set), nothing is posted yet. The sheet shows the question "That's ₹30,000 more. Is all of it money you can spend?" with two stacked keys, *No, some is set aside* first and *Yes, add ₹30,000* second. *No* returns to the keypad with the line "Type it again without money you set aside." over **cleared digits** (X11: "some is older" means the typed total was wrong, so there is nothing to keep, and no hidden "next key replaces" mode). The threshold is the only number in the design that is not derived. It narrows owner answer P1-2 (a higher figure posts a *Got*): the *Got* still posts on *Yes*.
 
 ### 1.3 Options weighed
 
@@ -55,7 +57,7 @@ SPEC example: `I = 45,000`, cycle 4 Oct to 3 Nov, `t` = 26 Oct, `D = 9`, `B = 1,
 Previews: case 1 "Each day gets about ₹467 less" (1,850 − 1,383). Case 2 "about ₹111 more" (1,961 − 1,850). The wrong model in case 3 would have made every day ₹3,333 bigger for money the pay never funded; the guard prevents it. A buffer **under** ₹4,500 passes the guard and is posted; the preview still shows its effect, and Undo is the net (accepted, O1).
 
 ### 1.5 The question and the helper (working copy; the user test does not block the build, 08 §8.3)
-- Title: "How much of this month's money is left?" Helper: "Bank and cash together. Leave out money from before this month." (copy deck R1, R2; study 34's V6, with V2 as the fall-back if the pre-release test says V6 loses). The test script must carry V6 and a card-bill-still-owed probe (deck B3).
+- Title: "How much money do you have left?" Helper: "Bank and cash together. Leave out money you set aside." (copy deck R1, R2; study 34's V6, with V2 as the fall-back if the pre-release test says V6 loses). The test script must carry V6 and a card-bill-still-owed probe (deck B3).
 - The page **never** says "we'll take out your bills and savings" as a promise about the typed figure: the typed figure is compared with money that still contains the bills' money. After the fix the preview says what the hero becomes.
 - The page shows hisaab's own figure only **after** a digit is typed ("hisaab thought ₹17,430."), so the user reads their bank first and is not anchored (principle 87). Amounts on the sheet use full Indian grouping (O17). "hisaab" is lower case at the start of a sentence (O18).
 
@@ -66,15 +68,15 @@ flowchart TD
   H[Home foot row] --> P
   N[Home one-time line, mid-cycle install] --> P
   S[Settings > Money > Fix my number] --> P
-  P[Keypad sheet: How much of this month's money is left?] -->|digits| V{Compare T with H}
+  P[Keypad sheet: How much money do you have left?] -->|digits| V{Compare T with H}
   V -->|T = H, or a rounded T within 50| EQ[That matches / Close enough. Key off]
   V -->|T < H| LO[Preview: less. Fix it on]
   V -->|T > H, gap <= I/10| HI[Preview: more. Fix it on]
-  V -->|T > H, gap > I/10| BIG[Fix it opens the guard: Is all of it from this month?]
+  V -->|T > H, gap > I/10| BIG[Fix it opens the guard: Is all of it money you can spend?]
   LO -->|Fix it| SV[Post Spent, close, snackbar with Undo]
   HI -->|Fix it| SV2[Post Got, close, snackbar with Undo]
   BIG -->|Yes, add ₹30,000| SV2
-  BIG -->|No, some is older; Back; scrim| P0[Keypad, digits cleared, Count only this month's money]
+  BIG -->|No, some is set aside; Back; scrim| P0[Keypad, digits cleared, Type it again without money you set aside]
   P0 --> P
   SV -->|Undo, 4 s| P1[Entry removed, number back]
   SV2 -->|Undo, 4 s| P1
@@ -125,10 +127,10 @@ The one-time line is a pointer, not an onboarding question: onboarding still ask
 
 **W3 Empty** (opened; nothing typed; key off)
 ```
- <  How much of this month's money is left?
+ <  How much money do you have left?
               ₹ 0
  Bank and cash together.
- Leave out money from before this month.   <- helper, replaced by the preview once a digit is typed
+ Leave out money you set aside.   <- helper, replaced by the preview once a digit is typed
  [1][2][3]
  [4][5][6]
  [7][8][9]
@@ -138,7 +140,7 @@ The one-time line is a pointer, not an onboarding question: onboarding still ask
 
 **W4 Lower** (typed 13,230)
 ```
- <  How much of this month's money is left?
+ <  How much money do you have left?
           ₹ 13,230
  hisaab thought ₹17,430.
  That's ₹4,200 less. Each day gets about ₹467 less.
@@ -158,10 +160,10 @@ The one-time line is a pointer, not an onboarding question: onboarding still ask
 ```
           ₹ 47,430                      (read only, keypad replaced)
  hisaab thought ₹17,430.
- That's ₹30,000 more. Is all of it from this month?
- [      No, some is older       ]   56dp, full width, first
+ That's ₹30,000 more. Is all of it money you can spend?
+ [      No, some is set aside       ]   56dp, full width, first
  [      Yes, add ₹30,000        ]   56dp, full width, second
- (No -> keypad, digits cleared, "Count only this month's money." over ₹0)
+ (No -> keypad, digits cleared, "Type it again without money you set aside." over ₹0)
 ```
 The keys are stacked, *No* first, neither marigold-bare. **Tap-through guard (X7):** the stack ends where *Fix it* was, so a quick second tap on *Fix it* could land on *Yes*. Both guard keys ignore input for about 300 ms after the swap (the 150 ms crossfade runs inside it); no visible mode. The sheet **shortens** for the guard (X8) instead of leaving a hole under two keys.
 
@@ -202,7 +204,7 @@ Two lines in the slot: line 1 "hisaab thought ₹{H}." (after the first digit), 
 | Large higher, keypad still showing | "That's ₹{gap} more. One question first." |
 | "about" | Only on the per-day figure, which is a floor. Never on the gap: it is exact and is what is posted (R4) |
 | Last day (`D = 1`) | "That's ₹{gap} less. Today takes all of it." / "That's ₹{gap} more. Today gets all of it." |
-| After *No* | "Count only this month's money." over cleared digits; focus goes to that notice |
+| After *No* | "Type it again without money you set aside." over cleared digits; focus goes to that notice |
 | Saved | "Fixed. Safe to spend today: ₹{hero}." |
 Banned and avoided: transaction, debit, credit, budget period, Oops, balance, reconcile, true-up, idioms ("spot on", D121). No red, no green; direction is carried by words ("less", "more"), not colour.
 

@@ -1,6 +1,8 @@
 # Fix my number: accounting, edge cases, evaluation and spec edits
 
 > **Status: signed off 2026-11-13 (`08-design-qa-and-signoff.md` §8; X33, X34 and the owner items applied).** Continues `01-ux-flow.md` (the comparison rule `H`, the guard, the sheet). Nothing here is in SPEC or DECISIONS yet; SPEC wins once written. **Symbols (X34):** `H` ("held") is the expected-money figure, formerly `E`; `T` is the typed figure, formerly `X`. SPEC BR-7's `E` (days elapsed) and BR-8's `X` are unchanged. Free letters to be checked by a grep of SPEC before the rename is written in.
+>
+> **Revised 2026-12-01 for carry forward (BR-26, D239).** The Fix sheet no longer limits itself to this month's money: `H` includes the balance carried in from earlier cycles (`CF`, from `GetCycleSummary`), the user is asked how much money they have left (bank and cash, leaving out money they set aside), and the guard asks "Is all of it money you can spend?". Strings below that quote the old copy ("this month's money", "Leave out money from before this month", "No, some is older", "Count only this month's money") are superseded by the final copy in `lib/l10n/app_en.arb` (`fixTitle`, `fixHelper`, `fixGuardQuestion`, `fixGuardNo`, `fixNoticeCountOnly`, none of which takes a `{period}` any more). F6, F8, F18 and F19 and the "this week's" variant are history: no Fix string names the cycle now.
 
 ## 1. Accounting
 

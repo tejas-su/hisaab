@@ -18,6 +18,7 @@ SpendsLoadRequested / EarlierPressed / LaterPressed       FR-SP-1 (one restartab
      → BudgetSettingsRepository.read, RecurringRepository.activeRules → PeriodCalculator.cycleFor (stepped back)
      → CategoryRepository.all
      → LedgerRepository.entriesBetween(previous.start, cycle.end), firstLoggedOn
+     → CarryStart.countsFrom + LedgerRepository.balanceBetween → SpendsOverview.carriedIn (`CF`, BR-26)
      → GetSuggestedLimits (current cycle only)             BR-12
      → PaceSeries.of, CategoryShares.of, InsightRules.evaluate, + LimitOffer, take 3
   → SpendsReady | SpendsFailed
@@ -41,7 +42,9 @@ EntriesFilterChanged / DeleteRequested / UndoRequested (same Undo flow as Home)
 | `WhereItWentCard`, `CategorySpendRow`, `LimitBarPainter` | `presentation/widgets/` | Rows by amount; bar against the biggest; limit tick, hatch past it, "₹840 past limit" |
 | `InsightsCard`, `InsightTile`, `InsightCopy` | `presentation/` | *Worth knowing*: sentence plus *See {Cat} entries* or *Use these limits* (D51); comparisons name `SpendsOverview.previous` with `CycleLabel` (D78) |
 | `EntriesPage`, `EntriesBloc`, `EntriesDay` | `presentation/` | One cycle by day, category chips, swipe delete with Undo, tap to edit |
-| `GetSpendsOverview` | `domain/usecase/get_spends_overview.dart` | Composes one cycle's `SpendsOverview` |
+| `GetSpendsOverview` | `domain/usecase/get_spends_overview.dart` | Composes one cycle's `SpendsOverview`, with `carriedIn` (`CF`) read from the stored carry start (BR-26) |
+| `SpendsCarriedLine` | `presentation/widgets/spends_carried_line.dart` | FR-SP-4b: "₹4,400 carried in from September." or "₹3,100 short, carried in from September."; hidden at `CF = 0`, and `SpendsPage` shows it under the empty-state card too |
+| `GetAffordInputs`, `Affordability` | `domain/usecase/get_afford_inputs.dart`, `domain/affordability.dart` | *Can I afford it?* (BR-24): `AffordContext.carryNext` is the summary's `expectedLeftover` (floored to 0 when none); a positive `carryNext` lowers `need`, and `AffordCopy` words it "after what's spare at payday" on the *From savings* line (FR-SP-9 AC-5) |
 | `CategoryShares` | `domain/category_shares.dart` | BR-13 largest-remainder percentages |
 | `PaceSeries` | `domain/entities/pace_series.dart` | Cumulative spending, steady line, verdict, axis step |
 | `InsightRules`, `Insight` | `domain/` | BR-14 #1–#3, one insight each (D50) |

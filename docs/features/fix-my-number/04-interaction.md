@@ -1,6 +1,8 @@
 # Fix my number: interaction design (and the Used keypad)
 
 > **Status: signed off 2026-11-13 (`08-design-qa-and-signoff.md` §8; X1 to X19, X26, X45, X46 applied below).** Not in SPEC, PLAN, UI_DESIGN or DECISIONS yet; no code; SPEC wins once written. **Symbol note (X34):** the expected-money figure is `H` (formerly `E`), the typed figure `T` (formerly `X`). Builds on `01-ux-flow.md` (flow, wireframes W1 to W10, rule `H`, the guard) and `02-accounting-and-edge-cases.md` (F1 to F22). `03-` is reserved for the IA doc. Copy is a placeholder for `design-content`, values for `design-ui`/`design-system`, curves and springs for `design-motion`, window-class layout for `design-platform`, TalkBack depth for `design-accessibility`. This file is longer than ~150 lines because the owner asked for the whole interaction in one place; split it when approved. Sections 1 to 8 are Fix my number; section 9 is the *Used* keypad of `docs/features/yearly-costs/01-ux-flow.md` §4.3, kept consistent with it.
+>
+> **Revised 2026-12-01 for carry forward (BR-26, D239).** The Fix sheet no longer limits itself to this month's money: `H` includes the balance carried in from earlier cycles (`CF`, from `GetCycleSummary`), the user is asked how much money they have left (bank and cash, leaving out money they set aside), and the guard asks "Is all of it money you can spend?". Strings below that quote the old copy ("this month's money", "Leave out money from before this month", "No, some is older", "Count only this month's money") are superseded by the final copy in `lib/l10n/app_en.arb` (`fixTitle`, `fixHelper`, `fixGuardQuestion`, `fixGuardNo`, `fixNoticeCountOnly`, none of which takes a `{period}` any more).
 
 ## 1. Container: decision
 
@@ -46,7 +48,7 @@ The slot sits directly under the amount, as in the Add tray (FR-AD-1, FR-AD-3). 
 
 | # | State | Slot | *Fix it* (marigold on `ink`, full width under the keypad) |
 |---|---|---|---|
-| S0 | **Empty** (nothing typed) | Helper: "Bank and cash together. Leave out money from before this month." | Off |
+| S0 | **Empty** (nothing typed) | Helper: "Bank and cash together. Leave out money you set aside." | Off |
 | S0b | **Loading** `H` (typed before it arrived) | Helper stays; the preview appears when `H` lands | Off |
 | S0c | **`H` failed to load** | "Couldn't check your number." with a 48dp text key *Try again* (a visible retry, not a gesture; the slot owns the full 48dp, K1) | Off |
 | S1 | **Lower** (`T < H`, beyond 50 rule) | L1 anchor; L2 "That's ₹4,200 less. Each day gets about ₹467 less." (variants in the deck: short of what's still due, last day) | **On** |
@@ -55,7 +57,7 @@ The slot sits directly under the amount, as in the Add tray (FR-AD-1, FR-AD-3). 
 | S4 | **Equal** (`gap` under ₹1) | "That matches. Nothing to fix." | **Off** |
 | S5 | **Close** (rounded `T`, within 50, F2) | "That's close enough. Nothing to fix." | **Off** |
 | S6 | **Notice after a refused save** (F13) | "Things changed. Check the new amount." replaces L1 until the next key; the preview then follows the live ledger | On if a gap still exists |
-| S7 | **Notice after *No*** | "Count only this month's money." over **cleared digits** (₹0) until the first key; focus goes to this notice, which is not also a live region (X11, `06` §2.1) | Off (nothing typed) |
+| S7 | **Notice after *No*** | "Type it again without money you set aside." over **cleared digits** (₹0) until the first key; focus goes to this notice, which is not also a live region (X11, `06` §2.1) | Off (nothing typed) |
 | S8 | **Save failed** (F15) | "Couldn't save. Try again." until the next key | **On** again; digits kept |
 | S9 | **Saving** | The current preview stays | Pressed fill, then disabled; **the label stays "Fix it"** (deck R12); TalkBack says "Saving" only if the write passes 1 s |
 
@@ -80,11 +82,11 @@ Reduced motion (X16, 05-F4): the crossfade is 150 ms in **both** modes, as `usua
 **Where:** a second step **in the same sheet**. The amount display and the slot stay; **the keypad area is replaced** by an answer panel, and **the sheet shortens** to fit it (X8, mockup 41 option B; the earlier "same height" idea left a 232dp hole under two keys). The resize uses `resize` + `easeOut`, and is instant under reduced motion (05 §2). The keypad's own keys never change meaning, so D13 holds.
 
 ```
- <  How much of this month's money is left?
+ <  How much money do you have left?
           ₹ 47,430                              (read only, no keypad)
  hisaab thought ₹17,430.
- That's ₹30,000 more. Is all of it from this month?
- [      No, some is older       ]   56dp, full width, first
+ That's ₹30,000 more. Is all of it money you can spend?
+ [      No, some is set aside   ]   56dp, full width, first
  [      Yes, add ₹30,000        ]   56dp, full width, second
 ```
 
@@ -94,7 +96,7 @@ Reduced motion (X16, 05-F4): the crossfade is 150 ms in **both** modes, as `usua
 | Keys | Two **equal-weight** 56dp full-width keys stacked, same style, neither marigold (`design-ui` to style); `minHeight` 56dp, never `height` (S4). *No* first: it is the safe answer for a typed total, so it is first in reading and focus order |
 | **Input lock (X7)** | Both guard keys ignore input for **about 300 ms after the swap** (the 150 ms crossfade runs inside it). The stack ends where *Fix it* was, so a quick second tap or a late finger lift would land on *Yes, add ₹30,000* and post a large *Got*; `droppable()` does not help (a different event). No visible mode. Check on a device (D1); revisit if the pre-release test (B6) shows mistakes |
 | *Yes, add ₹30,000* | Posts the *Got* (section 5). Success path as below |
-| *No, some is older* | Back to the keypad step with the digits **cleared** (X11): "some is older" means the typed total was wrong, so there is nothing to keep, and the hidden "next key replaces" mode disappears (the FR-AD-8 replace rule is not needed here). The slot shows S7 "Count only this month's money." over ₹0, and **focus goes to that notice** (a `Focus`-wrapped line, not also a live region) |
+| *No, some is set aside* | Back to the keypad step with the digits **cleared** (X11): "some is set aside" means the typed total was wrong, so there is nothing to keep, and the hidden "next key replaces" mode disappears (the FR-AD-8 replace rule is not needed here). The slot shows S7 "Type it again without money you set aside." over ₹0, and **focus goes to that notice** (a `Focus`-wrapped line, not also a live region) |
 | Back, system back, Escape, the scrim | **A step back = *No*** (X9; verified in `material_ui` source: the scrim goes through `maybePop` and respects `PopScope`). `PopScope.canPop = (step is keypad) \|\| saving`; while saving, Back closes the sheet and the save still lands. A second Back (on the keypad step) closes it. **No predictive-back preview (X10):** `ModalBottomSheetRoute` has no back-gesture hook, so Back commits, then the 150 ms crossfade plays. Never flip `canPop` mid-gesture |
 | Swipe down, drag handle | **Closes the whole sheet**, nothing posted; digits dropped (these call `onClosing` and bypass `PopScope`) |
 | Gesture alternatives | Both answers are plain keys; nothing is gesture-only |
@@ -147,7 +149,7 @@ State is fill, outline, hatch and words, never colour alone, no red or green; ma
 | Slot | Helper or preview | n/a | Not focusable | n/a | n/a | n/a | S0b | S0c, S6, S8 |
 | Snackbar *Undo* | Text action | Pressed fill | `FocusRing` | Hover fill | n/a | After it is used | n/a | n/a |
 
-**Focus order** (keyboard, D-pad, TalkBack swipe): Back, title, amount, slot, keys `1` to `9`, `00`, `0`, ⌫, *Fix it*. Arrow keys move within the keypad grid. Guard step: Back, title, amount, slot (the question, focused first), *No*, *Yes*. After *No*, focus to the "Count only this month's money." notice. The sheet traps focus while open and returns it to the control that opened it (foot row, Settings row). **When the opener is the install line, which is gone once seen, or the missed-log line, focus goes to the node now in its place, the "Today" heading (X18, `06` T6), not Home's top.**
+**Focus order** (keyboard, D-pad, TalkBack swipe): Back, title, amount, slot, keys `1` to `9`, `00`, `0`, ⌫, *Fix it*. Arrow keys move within the keypad grid. Guard step: Back, title, amount, slot (the question, focused first), *No*, *Yes*. After *No*, focus to the "Type it again without money you set aside." notice. The sheet traps focus while open and returns it to the control that opened it (foot row, Settings row). **When the opener is the install line, which is gone once seen, or the missed-log line, focus goes to the node now in its place, the "Today" heading (X18, `06` T6), not Home's top.**
 
 **TalkBack.**
 - The title is a heading. The amount reads as "13,230 rupees" (spoken amounts as `.claude/rules/accessibility.md`); empty reads "No amount yet" and typed zero "0 rupees" (P8); it is **not** a live region, so digits are not announced one by one (the key you pressed is spoken by the key).

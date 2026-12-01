@@ -16,7 +16,7 @@ The home-screen widget, the Quick Settings tile and the app shortcut (SPEC FR-WG
 | Class | Layer | Responsibility |
 |---|---|---|
 | `ProjectWidgetDays` (`lib/shortcuts/domain/usecase/`) | domain | Every day from today to the end of the next cycle, as Home would show it with nothing new typed |
-| `ProjectedBook` (`lib/shortcuts/domain/projection/`) | domain | An in-memory copy of the ledger that the real `PostDueRecurring` and `GetCycleSummary` run on |
+| `ProjectedBook` (`lib/shortcuts/domain/projection/`) | domain | An in-memory copy of the ledger that the real `PostDueRecurring` and `GetCycleSummary` run on. Its `carryBaseline` is the stored balance from the carry start up to the window's first day, and its `balanceBetween` answers `GetCycleSummary`'s `CF` query as that baseline plus the copy's own entries and paybacks (BR-26) |
 | `WidgetSnapshot`, `WidgetDay` (`lib/shortcuts/domain/entities/`) | domain | The snapshot, every word already worded |
 | `LaunchAction` | domain | `add`, `home`, `setUp`, parsed from a `hisaab://` URI |
 | `ShortcutsPlatform` | domain port | Publish, can-pin, pin, can-add-tile, add-tile, launch actions |
@@ -36,7 +36,7 @@ The home-screen widget, the Quick Settings tile and the app shortcut (SPEC FR-WG
 
 1. A write emits on `LedgerRepository.changes` or `RecurringRepository.changes`; or `AppRoot` sees the root screen settle (start, onboarding finished, restore, *Delete everything*), a *Look* change or a resume.
 2. `ShortcutsBloc` reads the look, runs `ProjectWidgetDays`, maps the days with `WidgetSnapshotMapper` and calls `ShortcutsPlatform.publish`, one publish at a time.
-3. `ProjectWidgetDays` reads the ledger once into a `ProjectedBook`. For each day it sets a clock to that day, runs the engine (bills, savings and pay due by then are posted on the copy) and then `GetCycleSummary`. It stops at the end of the cycle after today's.
+3. `ProjectWidgetDays` reads the ledger once into a `ProjectedBook`. For each day it sets a clock to that day, runs the engine (bills, savings and pay due by then are posted on the copy) and then `GetCycleSummary`. It stops at the end of the cycle after today's. Before the loop, `_carryBaseline` reads `LedgerRepository.balanceBetween` once from the rounded carry start (`CarryStart.roundedDown`) to the window's first day, so rows after payday carry the rest of this cycle's money, assuming nothing more is spent (FR-WG-5, E191).
 4. `MainActivity` stores the JSON in shared preferences (`SnapshotStore`) and redraws every placed widget.
 5. `HisaabWidgetProvider` picks the row for `LocalDate.now()` whenever it redraws: on publish, a resize, just after midnight, a date, time or time-zone change, boot, an app update, and Android's 30-minute refresh. With no row it shows the wordmark and "Open hisaab to update".
 

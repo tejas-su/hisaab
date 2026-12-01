@@ -13,7 +13,8 @@ Answers "how much can I safely spend today?" in under 2 seconds: one number, one
 HomeLoadRequested (restartable: a newer load cancels an older one)
   → PostDueRecurring            failure logged; load continues
   → GetDueSoonBill              FR-HO-3; failure logged, no nudge
-  → GetCycleSummary             BR-1..BR-7
+  → GetCycleSummary             BR-1..BR-7; the pool includes the balance carried in (CF, BR-26)
+  → PinCarryStart               after a summary loaded: stores the carry start once, failure logged (BR-26, D238)
   → CategoryRepository.all
   → LedgerRepository.entriesBetween(today, today)  newest first, first 5
   → HomeReady | HomeFailed
@@ -34,6 +35,7 @@ SavedYesterdayNote: summary.savedYesterday, under the hero and above the due-soo
 |---|---|---|
 | `HomePage` | `presentation/pages/` | Header, hero by state, Today list, Undo snackbar |
 | `HomeBloc`, `HomeEvent`, `HomeState` | `presentation/bloc/` | Loads, reloads on `changes`, delete/undo, swipe haptic |
+| `HomeBloc._pin` | `presentation/bloc/home_bloc.dart` | Runs `PinCarryStart` with the loaded summary's cycle on every load; it does nothing once a carry start is stored |
 | `HeroCopy`, `RangeWords` | `presentation/hero_copy.dart` | Every hero word and the one spoken sentence (FR-HO-7); *Today* or *This week* title, number and overspend |
 | `DayBlocksMapper` | `presentation/day_blocks_mapper.dart` | BR-6: fill (at most 0.9 once anything is spent), later-block height (0.4–1), style |
 | `HeroCard`, `RangeLine`, `HeroSkeleton`, `NoIncomeCard` | `presentation/widgets/` | The display card variants |

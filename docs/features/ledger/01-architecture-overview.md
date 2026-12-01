@@ -19,6 +19,7 @@ HomeBloc / AddEntryBloc / CompleteOnboarding
 GetCycleSummary
   → PayRuleSchedule.payRuleOf(salary rule)        BR-1 (no salary rule → calendar month)
   → PeriodCalculator.cycleFor(today, rule, monthStart)
+  → CarryStart.countsFrom + LedgerRepository.balanceBetween → CycleInputs.carriedIn (CF, BR-26)
   → SafeToSpend.compute(CycleInputs)              BR-3..BR-7 → CycleSummary
 Every write → LedgerRepository.changes (Stream<void>) → HomeBloc reloads (HomeLoadRequested)   BR-10
 Rule edits  → RecurringRepository.changes → HomeBloc, BillsBloc reload
@@ -31,7 +32,9 @@ Rule edits  → RecurringRepository.changes → HomeBloc, BillsBloc reload
 | `Category`, `CategoryKeys` | `domain/entities/category.dart` | Fixed seed buckets (BR-11), each with an optional `limit` (BR-12, `budget_minor`) |
 | `RecurringRule`, `RecurringDraft`, `Schedule`, `Frequency` | `domain/entities/` | Rules and their schedule (BR-9) |
 | `CycleSummary`, `CycleState`, `RangeForecast`, `SpendPreview`, `YesterdaySaving` | `domain/entities/` | Today's answer (with `safeThisWeek`, FR-HO-2), BR-5 states, BR-7 forecast, FR-AD-3 preview, BR-8 saving |
-| `SafeToSpend` | `domain/safe_to_spend.dart` | Pure BR-3..BR-7 and the Add preview; shares floor to whole rupees |
+| `SafeToSpend` | `domain/safe_to_spend.dart` | Pure BR-3..BR-7 and the Add preview; shares floor to whole rupees. The BR-3 pool starts from `CycleInputs.carriedIn` (`CF`, may be negative); `expectedLeftover` is the likely leftover at payday |
+| `CarryStart`, `PinCarryStart` | `domain/carry_start.dart`, `domain/usecase/pin_carry_start.dart` | BR-26: `CarryStart.resolve` picks the day carrying starts (the cycle start if the first entry is on or before it, else the next payday), `roundedDown` and `countsFrom` give the day `CF` counts from; `PinCarryStart` stores it once in `BudgetSettings.carryStart` via `BudgetSettingsRepository.pinCarryStart` |
+| `LedgerRepository.balanceBetween` | `domain/repository/ledger_repository.dart` | The money left over `[from, before)`, counted as BR-18's `H` counts; used for `CF` by `GetCycleSummary`, `GetSpendsOverview` and the widget projection |
 | `RecurringSchedule` | `domain/recurring_schedule.dart` | Next date, first date on/after a day, dates in a range; clamps like BR-1 |
 | `PayRuleSchedule` | `domain/pay_rule_schedule.dart` | `PayRule` ↔ salary `Schedule` (DECISIONS D20) |
 | `EntryValidator` | `domain/entry_validator.dart` | BR-10: ₹1..₹99,99,99,999, no future date, trimmed note ≤ 80 |
