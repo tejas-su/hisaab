@@ -21,6 +21,7 @@ import 'package:hisaab/ledger/domain/entities/schedule.dart';
 import 'package:hisaab/ledger/domain/entities/week_day.dart';
 import 'package:hisaab/ledger/domain/entities/yesterday_saving.dart';
 import 'package:hisaab/ledger/domain/usecase/get_cycle_summary.dart';
+import 'package:hisaab/ledger/domain/usecase/pin_carry_start.dart';
 import 'package:hisaab/core/time/pay_switch.dart';
 import 'package:hisaab/core/time/pay_rule.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -700,6 +701,182 @@ void main() {
       final Option<YesterdaySaving> before = (await summary()).savedYesterday;
       addPayback(600, WorkedExample.today);
       expect((await summary()).savedYesterday, before);
+    });
+  });
+
+  group('GetCycleSummary — carried in (BR-26)', () {
+    void carryFrom(CalendarDate start) =>
+        settings.settings = BudgetSettings(paySwitches: settings.settings.paySwitches, carryStart: Option<CalendarDate>.of(start));
+
+    // why: the design's September (BR-26 worked example): Got 45,000, typed Spent 39,600 and Saved 1,000 leave ₹4,400.
+    void addSeptember() {
+      addEntry(45000, const CalendarDate(2026, 9, 4), kind: EntryKind.got, recurringId: 1);
+      addEntry(1000, const CalendarDate(2026, 9, 10), kind: EntryKind.saved);
+      addEntry(39600, const CalendarDate(2026, 9, 15));
+    }
+
+    // why: only September and October's salary, so each cycle's balance reads plainly.
+    void startOnOctoberPayday() {
+      ledger.entries.clear();
+      addSeptember();
+      addEntry(45000, const CalendarDate(2026, 10, 4), kind: EntryKind.got, recurringId: 1);
+      setToday(const CalendarDate(2026, 10, 4));
+    }
+
+    test('the design\'s worked example: September carries ₹4,400, about ₹142 more a day over 31 days', () async {
+      startOnOctoberPayday();
+      final CycleSummary unset = await summary();
+      carryFrom(const CalendarDate(2026, 9, 4));
+      final CycleSummary carried = await summary();
+
+      expect(carried.cycle, const PayCycle(start: CalendarDate(2026, 10, 4), end: CalendarDate(2026, 11, 3)));
+      expect(carried.carriedIn, Money.fromMajor(4400));
+      expect(unset.pool, Money.fromMajor(43800));
+      expect(unset.todayShare, Money.fromMajor(1412));
+      expect(carried.pool, Money.fromMajor(48200));
+      expect(carried.todayShare, Money.fromMajor(1554));
+    });
+
+    test('the design\'s worked example: September ₹3,100 short carries −₹3,100, about ₹100 less a day', () async {
+      startOnOctoberPayday();
+      addEntry(7500, const CalendarDate(2026, 9, 20));
+      carryFrom(const CalendarDate(2026, 9, 4));
+      final CycleSummary carried = await summary();
+
+      expect(carried.carriedIn, Money.fromMajor(-3100));
+      expect(carried.pool, Money.fromMajor(40700));
+      expect(carried.todayShare, Money.fromMajor(1312));
+    });
+
+    test('the design\'s worked example: October ₹2,000 short runs on, so November carries ₹2,400', () async {
+      startOnOctoberPayday();
+      addEntry(47000, const CalendarDate(2026, 10, 20));
+      carryFrom(const CalendarDate(2026, 9, 4));
+      setToday(const CalendarDate(2026, 11, 4));
+      final CycleSummary november = await summary();
+
+      expect(november.cycle, const PayCycle(start: CalendarDate(2026, 11, 4), end: CalendarDate(2026, 12, 3)));
+      expect(november.carriedIn, Money.fromMajor(2400));
+    });
+
+    test('carry start unset gives carriedIn zero', () async {
+      startOnOctoberPayday();
+      expect((await summary()).carriedIn, Money.zero);
+    });
+
+    test('carry start inside the current cycle gives zero', () async {
+      startOnOctoberPayday();
+      for (final CalendarDate start in const <CalendarDate>[CalendarDate(2026, 10, 4), CalendarDate(2026, 10, 10), CalendarDate(2026, 11, 4)]) {
+        carryFrom(start);
+        expect((await summary()).carriedIn, Money.zero, reason: '$start');
+      }
+    });
+
+    test('a mid-cycle carry start counts from the start of the cycle that holds it (E193)', () async {
+      startOnOctoberPayday();
+      carryFrom(const CalendarDate(2026, 9, 10));
+      expect((await summary()).carriedIn, Money.fromMajor(4400));
+    });
+
+    test('a back-dated Spent into the previous cycle lowers today\'s share at once (E6)', () async {
+      addSeptember();
+      carryFrom(const CalendarDate(2026, 9, 4));
+      expect((await summary()).todayShare, Money.fromMajor(2338));
+
+      addEntry(1000, const CalendarDate(2026, 9, 1));
+      expect((await summary()).todayShare, Money.fromMajor(2338), reason: 'before the carry start: in no CF');
+
+      addEntry(3100, const CalendarDate(2026, 9, 20));
+      final CycleSummary after = await summary();
+      expect(after.carriedIn, Money.fromMajor(1300));
+      expect(after.todayShare, Money.fromMajor(1994));
+    });
+
+    test('payday change bridge keeps CF; changing back restores it (E187, E48)', () async {
+      addSeptember();
+      carryFrom(const CalendarDate(2026, 9, 4));
+      final CycleSummary before = await summary();
+      expect(before.carriedIn, Money.fromMajor(4400));
+
+      // why: BR-1a's example: payday on the 4th moved to the 25th on Mon 26 Oct.
+      recurring.rules = <RecurringRule>[
+        WorkedExample.salary.copyWith(
+          schedule: const Schedule(frequency: Frequency.monthly, anchor: CalendarDate(2026, 11, 25)),
+          nextDue: const CalendarDate(2026, 11, 25),
+        ),
+        WorkedExample.rent,
+        WorkedExample.electricity,
+      ];
+      settings.settings = BudgetSettings(
+        paySwitches: const <PaySwitch>[PaySwitch(on: CalendarDate(2026, 10, 26), from: MonthlyOnDay(4))],
+        carryStart: Option<CalendarDate>.of(const CalendarDate(2026, 9, 4)),
+      );
+      final CycleSummary bridged = await summary();
+      expect(bridged.cycle, const PayCycle(start: CalendarDate(2026, 10, 4), end: CalendarDate(2026, 11, 24)));
+      expect(bridged.carriedIn, Money.fromMajor(4400));
+
+      recurring.rules = WorkedExample.rules;
+      settings.settings = BudgetSettings(
+        paySwitches: const <PaySwitch>[
+          PaySwitch(on: CalendarDate(2026, 10, 26), from: MonthlyOnDay(4)),
+          PaySwitch(on: CalendarDate(2026, 10, 26), from: MonthlyOnDay(25)),
+        ],
+        carryStart: Option<CalendarDate>.of(const CalendarDate(2026, 9, 4)),
+      );
+      final CycleSummary restored = await summary();
+      expect(restored.carriedIn, Money.fromMajor(4400));
+      expect(restored, before);
+    });
+
+    test('yesterday\'s note and week bars use the same carriedIn', () async {
+      // why: a ₹3,100 carry. Sun 25 Oct as it stood: P = 3,100 + 16,650 = 19,750 over 10 days, A = 1,975.
+      addEntry(3100, const CalendarDate(2026, 9, 10), kind: EntryKind.got);
+      carryFrom(const CalendarDate(2026, 9, 4));
+      final CycleSummary monday = await summary();
+
+      expect(monday.carriedIn, Money.fromMajor(3100));
+      expect(monday.todayShare, Money.fromMajor(2194));
+      // why: nothing spent yesterday saves its whole 1,975 share, and today is exactly that much more a day.
+      expect(
+        monday.savedYesterday,
+        Option<YesterdaySaving>.of(YesterdaySaving(saved: Money.fromMajor(1975), eachDayMore: Money.fromMajor(219))),
+      );
+      expect(monday.todayShare, Money.fromMajor(1975) + Money.fromMajor(219));
+
+      setToday(const CalendarDate(2026, 10, 27));
+      expect(
+        (await summary()).week.first,
+        WeekDay(date: WorkedExample.today, spent: Money.fromMajor(420), share: Money.fromMajor(2194)),
+      );
+    });
+
+    test('an upgrader with past old-money fixes sees the same hero before and after the pin', () async {
+      ledger.entries.clear();
+      addEntry(250, const CalendarDate(2026, 7, 10));
+      ledger.entries.add(
+        Entry(
+          id: 300,
+          amount: Money.fromMajor(9000),
+          kind: EntryKind.got,
+          categoryId: 1,
+          date: const CalendarDate(2026, 8, 20),
+          createdAt: DateTime(2026, 8, 20, 21),
+          isNotLogged: true,
+        ),
+      );
+      addEntry(45000, const CalendarDate(2026, 9, 4), kind: EntryKind.got, recurringId: 1);
+      addEntry(1200, const CalendarDate(2026, 9, 10));
+      setToday(const CalendarDate(2026, 9, 15));
+
+      final CycleSummary before = await summary();
+      expect(before.cycle, const PayCycle(start: CalendarDate(2026, 9, 4), end: CalendarDate(2026, 10, 3)));
+      expect((await PinCarryStart(ledger: ledger, settings: settings)(before.cycle).run()).isRight(), isTrue);
+      expect(settings.settings.carryStart, const Option<CalendarDate>.of(CalendarDate(2026, 9, 4)));
+      final CycleSummary after = await summary();
+
+      expect(after.carriedIn, Money.zero);
+      expect(after.pool, before.pool);
+      expect(after.todayShare, before.todayShare);
     });
   });
 }

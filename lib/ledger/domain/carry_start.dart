@@ -18,4 +18,14 @@ abstract final class CarryStart {
     (CalendarDate first) =>
         first.isAfter(current.start) ? current.end.addDays(1) : current.start,
   );
+
+  /// The day `CF` counts from for [cycle], given the carry start [start] (already rounded down
+  /// to the start of the cycle that holds it, E193).
+  ///
+  /// Returns [Some] with [start] only when it is strictly before [cycle]'s start; [None] when no
+  /// carry start is stored or [cycle] is the one that holds it or an earlier one, so `CF` is ₹0.
+  static Option<CalendarDate> countsFrom(
+    Option<CalendarDate> start,
+    PayCycle cycle,
+  ) => start.filter((CalendarDate day) => day.isBefore(cycle.start));
 }

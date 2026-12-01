@@ -34,6 +34,7 @@ CycleInputs _inputs({
   int billsPostedToday = 0,
   int sharedToday = 0,
   int paidBack = 0,
+  int carriedIn = 0,
 }) =>
     CycleInputs(
       cycle: _cycle,
@@ -51,6 +52,7 @@ CycleInputs _inputs({
       hasIncomeRule: hasIncomeRule,
       sharedToday: _rupees(sharedToday),
       paidBack: _rupees(paidBack),
+      carriedIn: _rupees(carriedIn),
     );
 
 CycleSummary _compute(CycleInputs inputs) => SafeToSpend.compute(inputs, earliestEntryDate: _earliest);
@@ -406,6 +408,44 @@ void main() {
       final CycleSummary summary = _compute(_inputs(spentToday: 0, sharedToday: 1800));
       expect(summary.spentToday, Money.zero);
       expect(summary.state, const OnTrack());
+    });
+  });
+
+  group('SafeToSpend — carried in (BR-26)', () {
+    // why: payday, D = 31: I 45,000 and B 1,200, nothing spent yet, so P is 43,800 before the carry.
+    CycleInputs payday({required int carriedIn, int income = 45000, int billsDue = 1200, bool hasIncomeRule = true}) => _inputs(
+          today: _cycle.start,
+          income: income,
+          billsDue: billsDue,
+          spentBefore: 0,
+          spentToday: 0,
+          paceSpentBefore: 0,
+          hasIncomeRule: hasIncomeRule,
+          carriedIn: carriedIn,
+        );
+
+    test('carriedIn raises the pool: ₹4,400 over 31 days is ₹142 more a day', () {
+      final CycleSummary without = _compute(payday(carriedIn: 0));
+      final CycleSummary carried = _compute(payday(carriedIn: 4400));
+      expect(without.pool, _rupees(43800));
+      expect(without.todayShare, _rupees(1412));
+      expect(carried.daysLeft, 31);
+      expect(carried.pool, _rupees(48200));
+      expect(carried.todayShare, _rupees(1554));
+      expect(carried.carriedIn, _rupees(4400));
+    });
+
+    test('negative carriedIn larger than the pool is Over for the cycle with Over by including it (E188)', () {
+      final CycleSummary s = _compute(payday(carriedIn: -50000, billsDue: 0));
+      expect(s.pool, _rupees(-5000));
+      expect(s.todayShare, _rupees(0));
+      expect(s.state, OverCycle(_rupees(5000)));
+      expect(s.carriedIn, _rupees(-50000));
+    });
+
+    test('a carry alone doesn\'t switch the app on: no income is still NoIncome', () {
+      final CycleSummary s = _compute(payday(carriedIn: 4400, income: 0, hasIncomeRule: false));
+      expect(s.state, const NoIncome());
     });
   });
 }

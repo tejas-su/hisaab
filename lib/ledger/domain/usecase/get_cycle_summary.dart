@@ -21,6 +21,7 @@ import '../entities/paid_back.dart';
 import '../entities/recurring_rule.dart';
 import '../entities/saving_totals.dart';
 import '../entities/week_day.dart';
+import '../carry_start.dart';
 import '../pay_rule_schedule.dart';
 import '../repository/budget_settings_repository.dart';
 import '../repository/ledger_repository.dart';
@@ -89,28 +90,52 @@ final class GetCycleSummary implements UseCase<CycleSummary, NoParams> {
         PaySwitch(on: today, from: current),
       ],
     );
+    CalendarDate cycleStartOf(CalendarDate day) => _periods
+        .cycleFor(
+          today: day,
+          rule: payRule,
+          monthStart: settings.monthStart,
+          switches: switches,
+        )
+        .start;
     final PayCycle cycle = _periods.cycleFor(
       today: today,
       rule: payRule,
       monthStart: settings.monthStart,
       switches: switches,
     );
-    final _Cycle context = (
-      day: _DayTotals(cycle: cycle, hasIncomeRule: income.isSome()),
-      today: today,
-      previousStart: _periods
-          .cycleFor(
-            today: cycle.start.addDays(-1),
-            rule: payRule,
-            monthStart: settings.monthStart,
-            switches: switches,
-          )
-          .start,
-      endsAtMonthEnd: _periods.endsAtMonthEnd(
-        rule: payRule,
-        monthStart: settings.monthStart,
-      ),
+    return _carriedIn(settings.carryStart.map(cycleStartOf), cycle).flatMap(
+      (Money carriedIn) => _read((
+        day: _DayTotals(
+          cycle: cycle,
+          hasIncomeRule: income.isSome(),
+          carriedIn: carriedIn,
+        ),
+        today: today,
+        previousStart: cycleStartOf(cycle.start.addDays(-1)),
+        endsAtMonthEnd: _periods.endsAtMonthEnd(
+          rule: payRule,
+          monthStart: settings.monthStart,
+        ),
+      ), rules),
     );
+  }
+
+  // why: `CF` counts from the start of the cycle that holds the carry start (E193), and is ₹0 in
+  // that cycle and while no carry start is stored (BR-26).
+  TaskEither<Failure, Money> _carriedIn(
+    Option<CalendarDate> carryStart,
+    PayCycle cycle,
+  ) => CarryStart.countsFrom(carryStart, cycle).match(
+    () => TaskEither<Failure, Money>.right(Money.zero),
+    (CalendarDate start) => _ledger.balanceBetween(start, cycle.start),
+  );
+
+  TaskEither<Failure, CycleSummary> _read(
+    _Cycle context,
+    List<RecurringRule> rules,
+  ) {
+    final PayCycle cycle = context.day.cycle;
     return _ledger.firstLoggedOn().flatMap(
       (Option<CalendarDate> firstLogged) => _ledger
           .entriesBetween(WaitingBills.answersFrom(cycle), cycle.end)
@@ -343,10 +368,17 @@ typedef _Ledger = ({List<Entry> entries, List<PaidBack> paidBack, _Due due});
 
 /// What stays the same for every day of one cycle, so [inputs] can total any one day.
 final class _DayTotals {
-  const _DayTotals({required this.cycle, required this.hasIncomeRule});
+  const _DayTotals({
+    required this.cycle,
+    required this.hasIncomeRule,
+    required this.carriedIn,
+  });
 
   final PayCycle cycle;
   final bool hasIncomeRule;
+
+  /// `CF`, fixed for the whole cycle, so a rebuilt past day carries the same (BR-26).
+  final Money carriedIn;
 
   /// Totals [ledger]'s entries and paybacks up to [today], with its `due` still to post after it.
   CycleInputs inputs(CalendarDate today, _Ledger ledger) {
@@ -420,6 +452,7 @@ final class _DayTotals {
         spentBefore.where(GetCycleSummary._isTyped).map((Entry e) => e.amount),
       ),
       hasIncomeRule: hasIncomeRule,
+      carriedIn: carriedIn,
     );
   }
 }

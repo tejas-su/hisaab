@@ -26,4 +26,25 @@ void main() {
       expect(resolve(const Option<CalendarDate>.none()), const CalendarDate(2026, 10, 4));
     });
   });
+
+  group('CarryStart.countsFrom (BR-26)', () {
+    Option<CalendarDate> countsFrom(CalendarDate start) => CarryStart.countsFrom(Option<CalendarDate>.of(start), cycle);
+
+    test('a start before the cycle start counts from it', () {
+      expect(countsFrom(const CalendarDate(2026, 8, 4)), const Option<CalendarDate>.of(CalendarDate(2026, 8, 4)));
+      expect(countsFrom(const CalendarDate(2026, 9, 3)), const Option<CalendarDate>.of(CalendarDate(2026, 9, 3)));
+    });
+
+    test('the cycle that holds the start carries nothing', () {
+      expect(countsFrom(const CalendarDate(2026, 9, 4)), const Option<CalendarDate>.none());
+    });
+
+    test('a start after the cycle start (the next payday, for a fresh install) carries nothing', () {
+      expect(countsFrom(const CalendarDate(2026, 10, 4)), const Option<CalendarDate>.none());
+    });
+
+    test('no start carries nothing', () {
+      expect(CarryStart.countsFrom(const Option<CalendarDate>.none(), cycle), const Option<CalendarDate>.none());
+    });
+  });
 }

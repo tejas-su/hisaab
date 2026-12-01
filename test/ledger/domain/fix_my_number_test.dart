@@ -23,6 +23,7 @@ CycleSummary _summary({
   int spentBefore = 27150,
   int spentToday = 420,
   int extraPaise = 0,
+  int carriedIn = 0,
   CalendarDate today = const CalendarDate(2026, 10, 26),
   PayCycle cycle = _cycle,
 }) =>
@@ -41,6 +42,7 @@ CycleSummary _summary({
         spentToday: _r(spentToday),
         paceSpentBefore: _r(spentBefore),
         hasIncomeRule: true,
+        carriedIn: _r(carriedIn),
       ),
       earliestEntryDate: const CalendarDate(2026, 9, 4),
     );
@@ -59,6 +61,11 @@ void main() {
       final CycleSummary withSaving = _summary(saved: 1000);
 
       expect(FixMyNumber.held(withSaving), _r(16430));
+    });
+
+    test('H includes carriedIn: ₹4,400 carried in holds 17,430 + 4,400 = 21,830 (BR-26)', () {
+      expect(FixMyNumber.held(_summary(carriedIn: 4400)), _r(21830));
+      expect(FixMyNumber.held(_summary(carriedIn: -3100)), _r(14330));
     });
   });
 
