@@ -783,7 +783,7 @@ void main() {
       expect((await summary()).carriedIn, Money.fromMajor(49400), reason: '4,400 + 45,000 over [4 Sep, 4 Nov)');
     });
 
-    test('a payday change in the install cycle never carries the partly tracked bridge (E193, D241)', () async {
+    test('a payday change in the install cycle never carries the partly tracked bridge (E193, D242)', () async {
       // why: installed Tue 20 Oct in the cycle 4 Oct – 3 Nov, so Home pinned the next payday, 4 Nov.
       // Payday moved to the 15th on 25 Oct, so the bridge 4 Oct – 14 Nov is the install cycle.
       ledger.entries.clear();

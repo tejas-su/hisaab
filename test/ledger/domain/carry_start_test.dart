@@ -51,7 +51,7 @@ void main() {
       expect(CarryStart.countsFrom(const Option<CalendarDate>.none(), cycle), const Option<CalendarDate>.none());
     });
   });
-  group('CarryStart.normalised (BR-26, E193, D241)', () {
+  group('CarryStart.normalised (BR-26, E193, D242)', () {
     Option<CalendarDate> normalised(
       Option<CalendarDate> start, {
       List<PaySwitch> switches = const <PaySwitch>[],
