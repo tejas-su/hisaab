@@ -4141,11 +4141,11 @@ abstract class AppLocalizations {
   /// **'{have} saved. Short by {need}{spare, select, yes{, after what\'s spare at payday} other{}}.'**
   String affordWayShort(String have, String need, String spare);
 
-  /// From savings line after Nothing yet.
+  /// From savings line after Nothing yet. spare is yes when the money likely left at payday was counted first, so need is what is still missing after it (BR-24 carryNext, BR-26).
   ///
   /// In en, this message translates to:
-  /// **'Nothing saved yet. Short by {need}.'**
-  String affordWayNothingSaved(String need);
+  /// **'Nothing saved yet. Short by {need}{spare, select, yes{, after what\'s spare at payday} other{}}.'**
+  String affordWayNothingSaved(String need, String spare);
 
   /// Savings, then the card line when the card part leaves at least the breathing space a day.
   ///

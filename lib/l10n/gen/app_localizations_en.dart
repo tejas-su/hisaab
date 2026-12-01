@@ -3065,8 +3065,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String affordWayNothingSaved(String need) {
-    return 'Nothing saved yet. Short by $need.';
+  String affordWayNothingSaved(String need, String spare) {
+    String _temp0 = intl.Intl.selectLogic(spare, {
+      'yes': ', after what\'s spare at payday',
+      'other': '',
+    });
+    return 'Nothing saved yet. Short by $need$_temp0.';
   }
 
   @override

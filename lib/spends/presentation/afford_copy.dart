@@ -122,9 +122,10 @@ abstract final class AffordCopy {
     if (state.answer.need.isZero) {
       return have < price ? strings.affordWayCoveredWithSpare(words.amount(price - have)) : strings.affordWayCovered(words.amount(have));
     }
+    final String spare = state.answer.spareAtPayday.isZero ? 'no' : 'yes';
     return have.isZero
-        ? strings.affordWayNothingSaved(words.amount(state.answer.need))
-        : strings.affordWayShort(words.amount(have), words.amount(state.answer.need), state.answer.spareAtPayday.isZero ? 'no' : 'yes');
+        ? strings.affordWayNothingSaved(words.amount(state.answer.need), spare)
+        : strings.affordWayShort(words.amount(have), words.amount(state.answer.need), spare);
   }
 
   // why: the card's day amount is clamped at ₹0 when the room is smaller than the need, so below

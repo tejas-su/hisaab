@@ -89,6 +89,17 @@ void main() {
       );
     });
 
+    test('nothing saved, short after the spare money says so', () {
+      expect(
+        fromSavingsWay(_answered(price: 127000, carryNext: 4400)),
+        "Nothing saved yet. Short by ₹1,22,600, after what's spare at payday.",
+      );
+    });
+
+    test('nothing saved with nothing spare at payday keeps the old line', () {
+      expect(fromSavingsWay(_answered(price: 127000, carryNext: 0)), 'Nothing saved yet. Short by ₹1,27,000.');
+    });
+
     test('short with nothing spare at payday keeps the old line', () {
       expect(fromSavingsWay(_answered(price: 127000, have: 60000, carryNext: -1000)), '₹60,000 saved. Short by ₹67,000.');
     });
