@@ -772,10 +772,43 @@ void main() {
       }
     });
 
-    test('a mid-cycle carry start counts from the start of the cycle that holds it (E193)', () async {
+    test('a mid-cycle carry start counts from the day after the cycle that holds it (E193, D241)', () async {
       startOnOctoberPayday();
       carryFrom(const CalendarDate(2026, 9, 10));
-      expect((await summary()).carriedIn, Money.fromMajor(4400));
+      expect((await summary()).carriedIn, Money.zero, reason: 'rounds up to 4 Oct, the cycle shown, so it carries nothing');
+      setToday(const CalendarDate(2026, 11, 4));
+      expect((await summary()).carriedIn, Money.fromMajor(45000), reason: "October's own balance over [4 Oct, 4 Nov)");
+    });
+
+    test('a payday change in the install cycle never carries the partly tracked bridge (E193, D241)', () async {
+      // why: installed Tue 20 Oct in the cycle 4 Oct – 3 Nov, so Home pinned the next payday, 4 Nov.
+      // Payday moved to the 15th on 25 Oct, so the bridge 4 Oct – 14 Nov is the install cycle.
+      ledger.entries.clear();
+      addEntry(45000, const CalendarDate(2026, 10, 4), kind: EntryKind.got, recurringId: 1);
+      addEntry(10000, const CalendarDate(2026, 10, 22));
+      addEntry(45000, const CalendarDate(2026, 11, 15), kind: EntryKind.got, recurringId: 1);
+      addEntry(5000, const CalendarDate(2026, 11, 20));
+      addEntry(1000, const CalendarDate(2026, 11, 25), kind: EntryKind.saved);
+      recurring.rules = <RecurringRule>[
+        WorkedExample.salary.copyWith(
+          schedule: const Schedule(frequency: Frequency.monthly, anchor: CalendarDate(2026, 11, 15)),
+          nextDue: const CalendarDate(2026, 12, 15),
+        ),
+      ];
+      settings.settings = BudgetSettings(
+        paySwitches: const <PaySwitch>[PaySwitch(on: CalendarDate(2026, 10, 25), from: MonthlyOnDay(4))],
+        carryStart: Option<CalendarDate>.of(const CalendarDate(2026, 11, 4)),
+      );
+
+      setToday(const CalendarDate(2026, 11, 15));
+      final CycleSummary afterBridge = await summary();
+      expect(afterBridge.cycle, const PayCycle(start: CalendarDate(2026, 11, 15), end: CalendarDate(2026, 12, 14)));
+      expect(afterBridge.carriedIn, Money.zero, reason: 'the bridge is the install cycle: it never carries');
+
+      setToday(const CalendarDate(2026, 12, 15));
+      final CycleSummary december = await summary();
+      expect(december.cycle, const PayCycle(start: CalendarDate(2026, 12, 15), end: CalendarDate(2027, 1, 14)));
+      expect(december.carriedIn, Money.fromMajor(39000), reason: '45,000 − 5,000 − 1,000 over [15 Nov, 15 Dec)');
     });
 
     test('a back-dated Spent into the previous cycle lowers today\'s share at once (E6)', () async {

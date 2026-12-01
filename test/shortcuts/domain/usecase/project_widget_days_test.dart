@@ -267,8 +267,8 @@ void main() {
     test('projected rows equal Home\'s summary on every day, with a carry', () async {
       await real.spend(30000, const CalendarDate(2026, 8, 6));
       await real.spend(40000, const CalendarDate(2026, 9, 10));
-      // why: two cycles back and mid-cycle, so it rounds down to 4 Aug and the 6 Aug spend counts (E193).
-      _right(await real.settings.pinCarryStart(const CalendarDate(2026, 8, 10)).run());
+      // why: three cycles back and mid-cycle, so it rounds up to 4 Aug and the 6 Aug spend counts (E193, D241).
+      _right(await real.settings.pinCarryStart(const CalendarDate(2026, 7, 10)).run());
 
       final List<ProjectedDay> days = await _expectParity(real);
 

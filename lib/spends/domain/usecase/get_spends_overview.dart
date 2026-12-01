@@ -98,10 +98,10 @@ final class GetSpendsOverview implements UseCase<SpendsOverview, int> {
     );
   }
 
-  // why: `CF` for the cycle shown, by Home's own rule (GetCycleSummary): from the start of the
-  // cycle that holds the carry start (E193), and ₹0 in that cycle or with none stored (BR-26).
+  // why: `CF` for the cycle shown, by Home's own rule (GetCycleSummary): from the carry start moved
+  // to a cycle start (E193, D241), and ₹0 in the cycle that starts there or with none stored (BR-26).
   TaskEither<Failure, Money> _carriedIn(BudgetSettings settings, PayRule rule, PayCycle cycle) => CarryStart.countsFrom(
-        CarryStart.roundedDown(
+        CarryStart.normalised(
           settings.carryStart,
           periods: _periods,
           rule: rule,

@@ -77,8 +77,8 @@ final class ProjectWidgetDays implements UseCase<List<ProjectedDay>, NoParams> {
       );
 
   // why: the copy reads only from [windowStart], so the balance from the carry start up to it is
-  // read here, from the start rounded as `GetCycleSummary` rounds it, the one it will ask the copy
-  // from (BR-26, E193). A carry start inside the window needs none: the copy holds all of it.
+  // read here, from the start normalised as `GetCycleSummary` normalises it, the one it will ask the
+  // copy from (BR-26, E193, D241). A carry start inside the window needs none: the copy holds all of it.
   TaskEither<Failure, Money> _carryBaseline(
     BudgetSettings settings,
     List<RecurringRule> rules,
@@ -87,7 +87,7 @@ final class ProjectWidgetDays implements UseCase<List<ProjectedDay>, NoParams> {
     final PayRule rule = PayRuleSchedule.payRuleOf(
       Option<RecurringRule>.fromNullable(rules.where((RecurringRule r) => r.isIncomeSource).firstOrNull),
     );
-    return CarryStart.roundedDown(
+    return CarryStart.normalised(
       settings.carryStart,
       periods: _periods,
       rule: rule,

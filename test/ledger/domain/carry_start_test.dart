@@ -51,28 +51,32 @@ void main() {
       expect(CarryStart.countsFrom(const Option<CalendarDate>.none(), cycle), const Option<CalendarDate>.none());
     });
   });
-  group('CarryStart.roundedDown (BR-26, E193)', () {
-    Option<CalendarDate> roundedDown(Option<CalendarDate> start, {List<PaySwitch> switches = const <PaySwitch>[]}) =>
-        CarryStart.roundedDown(start, periods: const PeriodCalculator(), rule: const MonthlyOnDay(4), monthStart: MonthStart.payday, switches: switches);
+  group('CarryStart.normalised (BR-26, E193, D241)', () {
+    Option<CalendarDate> normalised(Option<CalendarDate> start, {List<PaySwitch> switches = const <PaySwitch>[]}) =>
+        CarryStart.normalised(start, periods: const PeriodCalculator(), rule: const MonthlyOnDay(4), monthStart: MonthStart.payday, switches: switches);
 
     test('a start on a payday stays', () {
-      expect(roundedDown(Option<CalendarDate>.of(const CalendarDate(2026, 9, 4))), const Option<CalendarDate>.of(CalendarDate(2026, 9, 4)));
+      expect(normalised(Option<CalendarDate>.of(const CalendarDate(2026, 9, 4))), const Option<CalendarDate>.of(CalendarDate(2026, 9, 4)));
     });
 
-    test('a start mid-cycle rounds down to that cycle\'s start', () {
-      expect(roundedDown(Option<CalendarDate>.of(const CalendarDate(2026, 9, 20))), const Option<CalendarDate>.of(CalendarDate(2026, 9, 4)));
+    test('a start mid-cycle rounds up to the day after that cycle ends', () {
+      expect(normalised(Option<CalendarDate>.of(const CalendarDate(2026, 9, 20))), const Option<CalendarDate>.of(CalendarDate(2026, 10, 4)));
     });
 
-    test('a start before a pay switch rounds down under the old rule (D140)', () {
+    test('a start on a cycle\'s last day rounds up to the next day', () {
+      expect(normalised(Option<CalendarDate>.of(const CalendarDate(2026, 10, 3))), const Option<CalendarDate>.of(CalendarDate(2026, 10, 4)));
+    });
+
+    test('a start before a pay switch rounds up under the old rule (D140)', () {
       expect(
-        roundedDown(Option<CalendarDate>.of(const CalendarDate(2026, 8, 20)),
+        normalised(Option<CalendarDate>.of(const CalendarDate(2026, 8, 20)),
             switches: const <PaySwitch>[PaySwitch(on: CalendarDate(2026, 10, 20), from: MonthlyOnDay(15))]),
-        const Option<CalendarDate>.of(CalendarDate(2026, 8, 15)),
+        const Option<CalendarDate>.of(CalendarDate(2026, 9, 15)),
       );
     });
 
     test('no start stays none', () {
-      expect(roundedDown(const Option<CalendarDate>.none()), const Option<CalendarDate>.none());
+      expect(normalised(const Option<CalendarDate>.none()), const Option<CalendarDate>.none());
     });
   });
 }

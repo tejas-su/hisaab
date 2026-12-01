@@ -85,7 +85,7 @@ The implementation must reuse `H`'s own counting, so the two can never disagree.
 - A changing bill still *waiting* at a cycle's end: `H` keeps its estimate, so the carry includes it. If it is answered later, back-dated, the carry corrects itself.
 - Payday change (BR-1a bridge): `CF` is everything from the carry start to the day before the bridge cycle's start. Changing back restores it exactly.
 - Weekly and month-end cycles: the same rule.
-- A carry start that falls mid-cycle after a payday change: it is rounded down to the start of the cycle that holds it.
+- A carry start that falls mid-cycle after a payday change: it is rounded up to the day after the cycle that holds it ends, so the install cycle never carries (D241).
 - The 9-digit cap and large negative carries: no special case. Amounts stay `int` paise.
 
 ## Decided by the owner

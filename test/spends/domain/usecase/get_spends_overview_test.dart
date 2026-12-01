@@ -345,10 +345,12 @@ void main() {
       expect((await overview(1)).carriedIn, Money.zero);
     });
 
-    test('a carry start mid-cycle counts from that cycle\'s start (E193)', () async {
-      carryFrom(const CalendarDate(2026, 9, 20));
+    test('a carry start mid-cycle counts from the next cycle\'s start (E193, D241)', () async {
       addSeptember(spent: 40600);
-      expect((await overview()).carriedIn, Money.fromMajor(4400));
+      carryFrom(const CalendarDate(2026, 8, 20));
+      expect((await overview()).carriedIn, Money.fromMajor(4400), reason: '20 Aug rounds up to 4 Sep');
+      carryFrom(const CalendarDate(2026, 9, 20));
+      expect((await overview()).carriedIn, Money.zero, reason: '20 Sep rounds up to 4 Oct, the cycle shown');
     });
 
     test('a past cycle carries in what was left before it', () async {

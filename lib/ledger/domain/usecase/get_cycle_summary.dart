@@ -104,7 +104,7 @@ final class GetCycleSummary implements UseCase<CycleSummary, NoParams> {
       monthStart: settings.monthStart,
       switches: switches,
     );
-    final Option<CalendarDate> carryStart = CarryStart.roundedDown(
+    final Option<CalendarDate> carryStart = CarryStart.normalised(
       settings.carryStart,
       periods: _periods,
       rule: payRule,
@@ -128,8 +128,8 @@ final class GetCycleSummary implements UseCase<CycleSummary, NoParams> {
     );
   }
 
-  // why: `CF` counts from the start of the cycle that holds the carry start (E193), and is ₹0 in
-  // that cycle and while no carry start is stored (BR-26).
+  // why: `CF` counts from the carry start moved to a cycle start (E193, D241), and is ₹0 in the
+  // cycle that starts there and while no carry start is stored (BR-26).
   TaskEither<Failure, Money> _carriedIn(
     Option<CalendarDate> carryStart,
     PayCycle cycle,

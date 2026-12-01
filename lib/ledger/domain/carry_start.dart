@@ -23,24 +23,26 @@ abstract final class CarryStart {
         first.isAfter(current.start) ? current.end.addDays(1) : current.start,
   );
 
-  /// [start] rounded down to the start of the cycle that holds it (E193), the cycles cut by
-  /// [rule], [monthStart] and [switches] as [PeriodCalculator.cycleFor] cuts them.
+  /// [start] moved to a cycle start (E193, D241), the cycles cut by [rule], [monthStart] and
+  /// [switches] as [PeriodCalculator.cycleFor] cuts them.
   ///
-  /// Returns [None] when no carry start is stored.
-  static Option<CalendarDate> roundedDown(
+  /// A start that is the start of the cycle holding it stays. A start that falls mid-cycle (after a
+  /// payday change, BR-1a) rounds up to the day after that cycle ends, so the install cycle, now
+  /// part of a longer bridge, still never carries (D238). Returns [None] when no carry start is
+  /// stored.
+  static Option<CalendarDate> normalised(
     Option<CalendarDate> start, {
     required PeriodCalculator periods,
     required PayRule rule,
     required MonthStart monthStart,
     required List<PaySwitch> switches,
-  }) => start.map(
-    (CalendarDate day) => periods
-        .cycleFor(today: day, rule: rule, monthStart: monthStart, switches: switches)
-        .start,
-  );
+  }) => start.map((CalendarDate day) {
+    final PayCycle holding = periods.cycleFor(today: day, rule: rule, monthStart: monthStart, switches: switches);
+    return holding.start == day ? day : holding.end.addDays(1);
+  });
 
-  /// The day `CF` counts from for [cycle], given the carry start [start] (already rounded down
-  /// to the start of the cycle that holds it, E193).
+  /// The day `CF` counts from for [cycle], given the carry start [start] (already
+  /// [normalised] to a cycle start, E193).
   ///
   /// Returns [Some] with [start] only when it is strictly before [cycle]'s start; [None] when no
   /// carry start is stored or [cycle] is the one that holds it or an earlier one, so `CF` is ₹0.
