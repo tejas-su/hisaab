@@ -24,7 +24,8 @@ abstract interface class RecurringRepository {
   /// `DatabaseFailure`, in which case nothing was written.
   TaskEither<Failure, int> post(RecurringPosting posting);
 
-  /// Replaces all rules and entries with [setup] in one transaction (onboarding only).
+  /// Replaces all rules and entries with [setup], and clears the people, shares and paybacks, in one
+  /// transaction (onboarding only).
   ///
   /// Safe to repeat after a failure. Returns [Right] with [unit], or [Left] with `DatabaseFailure`.
   TaskEither<Failure, Unit> startFresh(LedgerSetup setup);

@@ -21,6 +21,12 @@ Finder _inSheet(String text) => find.descendant(of: find.byType(GotBackSheet), m
 
 String _slotText(WidgetTester tester) => tester.widget<Text>(find.byKey(_slot)).data ?? '';
 
+/// Presses the system Back: the top route closes, if one is open.
+Future<void> _systemBack(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+}
+
 void main() {
   late ComingBackHarness harness;
 
@@ -102,6 +108,20 @@ void main() {
       await ComingBackHarness.tap(tester, find.byKey(_save));
       expect(find.byType(GotBackSheet), findsOneWidget);
       expect(_inSheet("Couldn't save. Try again."), findsOneWidget);
+    });
+
+    testWidgets('after a failed save, the sheet opened again has no "Couldn\'t save" (T12)', (WidgetTester tester) async {
+      await harness.pump(tester);
+      await ComingBackHarness.openGotBack(tester, ComingBackPeople.rahul);
+      await ComingBackHarness.type(tester, <String>['5']);
+      harness.shares.failure = DatabaseFailure('write failed');
+      await ComingBackHarness.tap(tester, find.byKey(_save));
+      harness.shares.failure = null;
+      await _systemBack(tester);
+      await _systemBack(tester);
+      await ComingBackHarness.openGotBack(tester, ComingBackPeople.rahul);
+      expect(find.byType(GotBackSheet), findsOneWidget);
+      expect(find.text("Couldn't save. Try again."), findsNothing);
     });
 
     for (final PinnedCase window in <PinnedCase>[

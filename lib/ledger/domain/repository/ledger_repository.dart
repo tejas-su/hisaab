@@ -15,6 +15,12 @@ abstract interface class LedgerRepository {
   /// Returns [Right] with the entries (possibly empty), or [Left] with `DatabaseFailure`.
   TaskEither<Failure, List<Entry>> entriesBetween(CalendarDate from, CalendarDate to);
 
+  /// Entry [id] as stored now, with its shares: a sheet opened earlier re-reads it before it writes.
+  ///
+  /// Returns [Right] with the entry, [Left] with `EntryNotFoundFailure` when [id] is gone, or
+  /// `DatabaseFailure`, or `InvalidDataFailure` for an unreadable row.
+  TaskEither<Failure, Entry> byId(int id);
+
   /// Saves a new entry from an already validated [draft].
   ///
   /// Returns [Right] with the saved entry, or [Left] with `DatabaseFailure`.

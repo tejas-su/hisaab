@@ -432,6 +432,22 @@ void main() {
       expect((await shareRows()).map((Map<String, Object?> r) => r[EntryShareColumns.amountMinor]), <Object?>[60000, 60000, 60000]);
     });
 
+    test('byId reads the stored entry with its shares, as it is now', () async {
+      final Entry split = await splitEntry();
+      expect(_right(await repository.byId(split.id).run()), split);
+    });
+
+    test('byId of a deleted entry is EntryNotFoundFailure', () async {
+      final Entry split = await splitEntry();
+      _right(await repository.delete(split.id).run());
+      expect((await repository.byId(split.id).run()).getLeft().toNullable(), isA<EntryNotFoundFailure>());
+    });
+
+    test('byId returns DatabaseFailure when the database is closed', () async {
+      await database.close();
+      expect((await repository.byId(1).run()).getLeft().toNullable(), isA<DatabaseFailure>());
+    });
+
     test('replace leaves the shares untouched', () async {
       final Entry split = await splitEntry();
       final Entry edited = _right(await repository.replace(split.id, split.draft).run());

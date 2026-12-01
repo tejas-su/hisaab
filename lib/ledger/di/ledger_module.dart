@@ -101,12 +101,12 @@ void registerLedgerServices(GetIt getIt) {
     ..registerSingleton<SaveEntry>(
       SaveEntry(ledger: ledger, recurring: recurring, shares: getIt<SharesRepository>(), clock: clock),
     )
-    ..registerSingleton<SplitEntry>(SplitEntry(shares: getIt<SharesRepository>()))
+    ..registerSingleton<SplitEntry>(SplitEntry(ledger: getIt<LedgerRepository>(), shares: getIt<SharesRepository>()))
     ..registerSingleton<GetComingBack>(GetComingBack(shares: getIt<SharesRepository>()))
     ..registerSingleton<GiveBack>(GiveBack(shares: getIt<SharesRepository>(), clock: clock))
     ..registerSingleton<UndoGiveBack>(UndoGiveBack(shares: getIt<SharesRepository>()))
     ..registerSingleton<WriteOff>(WriteOff(shares: getIt<SharesRepository>()))
-    ..registerSingleton<UndoWriteOff>(UndoWriteOff(shares: getIt<SharesRepository>()))
+    ..registerSingleton<UndoWriteOff>(UndoWriteOff(ledger: getIt<LedgerRepository>(), shares: getIt<SharesRepository>()))
     ..registerSingleton<DeleteEntry>(DeleteEntry(ledger: ledger))
     ..registerSingleton<RestoreEntry>(RestoreEntry(ledger: ledger))
     ..registerSingleton<PostDueRecurring>(

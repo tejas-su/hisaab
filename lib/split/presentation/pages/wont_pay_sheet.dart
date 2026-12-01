@@ -27,16 +27,20 @@ class WontPaySheet extends StatelessWidget {
   /// The sheet's route name.
   static const String routeName = 'wont-pay';
 
-  /// Opens the sheet for [balance] over [context], writing off through [bloc].
-  static void show(BuildContext context, ComingBackBloc bloc, PersonBalance balance) => unawaited(
-    Navigator.of(context).push(
-      BillSheet.route(
-        context,
-        settings: const RouteSettings(name: routeName),
-        builder: (BuildContext _) => BlocProvider<ComingBackBloc>.value(value: bloc, child: WontPaySheet(balance: balance)),
+  /// Opens the sheet for [balance] over [context], writing off through [bloc]. An earlier failed
+  /// save's line is cleared first.
+  static void show(BuildContext context, ComingBackBloc bloc, PersonBalance balance) {
+    bloc.add(const ComingBackSheetOpened());
+    unawaited(
+      Navigator.of(context).push(
+        BillSheet.route(
+          context,
+          settings: const RouteSettings(name: routeName),
+          builder: (BuildContext _) => BlocProvider<ComingBackBloc>.value(value: bloc, child: WontPaySheet(balance: balance)),
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

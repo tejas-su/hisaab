@@ -16,7 +16,7 @@ import 'coming_back_state.dart';
 /// Owns *Coming back* (FR-PO-5, FR-PO-6): who owes the user what, and the *Got it back* and
 /// *Won't pay* saves with their Undo.
 ///
-/// Driven by the page (load, *Try again*), its sheets (*Save*, *Count it as mine*), the snackbar's
+/// Driven by the page (load, *Try again*), its sheets (opening, *Save*, *Count it as mine*), the snackbar's
 /// Undo, and every ledger or shares write through [LedgerRepository.changes].
 class ComingBackBloc extends Bloc<ComingBackEvent, ComingBackState> {
   ComingBackBloc({
@@ -31,6 +31,7 @@ class ComingBackBloc extends Bloc<ComingBackEvent, ComingBackState> {
     // why: the newest read wins, so a slow, older one can't land a stale list last.
     on<ComingBackLoadRequested>((ComingBackLoadRequested _, Emitter<ComingBackState> emit) => _load(emit), transformer: restartable());
     // why: a second tap while a write is in flight must not record it twice.
+    on<ComingBackSheetOpened>((ComingBackSheetOpened _, Emitter<ComingBackState> emit) => _clearFailed(emit));
     on<ComingBackGiven>(_onGiven, transformer: droppable());
     on<ComingBackGiveUndone>(
       (ComingBackGiveUndone event, Emitter<ComingBackState> emit) => _undo(emit, _undoGiveBack(event.payback)),
@@ -53,6 +54,7 @@ class ComingBackBloc extends Bloc<ComingBackEvent, ComingBackState> {
   late final StreamSubscription<void> _changes;
 
   Future<void> _onGiven(ComingBackGiven event, Emitter<ComingBackState> emit) async {
+    _clearFailed(emit);
     final Either<Failure, Payback> given = await _giveBack(GiveBackParams(balance: event.balance, amount: event.amount)).run();
     await given.match(
       (Failure failure) async => _fail(emit, failure),
@@ -61,6 +63,7 @@ class ComingBackBloc extends Bloc<ComingBackEvent, ComingBackState> {
   }
 
   Future<void> _onWrittenOff(ComingBackWrittenOff event, Emitter<ComingBackState> emit) async {
+    _clearFailed(emit);
     final Either<Failure, WriteOffOutcome> written = await _writeOff(event.balance).run();
     await written.match(
       (Failure failure) async => _fail(emit, failure),
@@ -69,6 +72,7 @@ class ComingBackBloc extends Bloc<ComingBackEvent, ComingBackState> {
   }
 
   Future<void> _undo(Emitter<ComingBackState> emit, TaskEither<Failure, Unit> undo) async {
+    _clearFailed(emit);
     final Either<Failure, Unit> undone = await undo.run();
     await undone.match((Failure failure) async => _fail(emit, failure), (Unit _) => _load(emit));
   }
@@ -88,6 +92,15 @@ class ComingBackBloc extends Bloc<ComingBackEvent, ComingBackState> {
         notice: notice,
       ),
     ));
+  }
+
+  // why: a failed save writes nothing, so no ledger change reloads the list; without this its line
+  // would stay on the next sheet and through the next save (T12).
+  void _clearFailed(Emitter<ComingBackState> emit) {
+    final ComingBackState current = state;
+    if (current is ComingBackReady && current.failed) {
+      emit(ComingBackReady(balances: current.balances, total: current.total, notice: current.notice));
+    }
   }
 
   void _fail(Emitter<ComingBackState> emit, Failure failure) {

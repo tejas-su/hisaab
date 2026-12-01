@@ -4,7 +4,7 @@
 When the user pays for friends (a dinner, a cab), they split the entry with named people. Only the user's part counts as spending; what others owe stays out of the pool until it comes back, so "safe to spend" stays safe if a friend never pays (D226). The app tracks who owes what and lets the user record paybacks or write a debt off. Rules: SPEC BR-25 and FR-PO (§4.10).
 
 ## 2. Entry point
-- **Saved notice:** after a new *Spent* save, `SavedNoticeListener` (wrapped around Home and Spends in `lib/app/routes.dart`) shows "Saved ₹2,400 to Food" with *Split* and *Undo*. *Split* calls `openSplit`.
+- **Saved notice:** after a new *Spent* save, `SavedNoticeListener` (wrapped around Home and Spends in `lib/app/routes.dart`) shows "Saved ₹2,400 to Food" with *Split* and *Undo*. *Split* calls `openSplit`, which re-reads the entry with `LedgerRepository.byId` and seeds the sheet from what is stored now (it may have been edited since the notice showed); a deleted entry opens nothing.
 - **Edit tray:** a "Some was for others" row on the category step (`lib/add_entry/presentation/widgets/split_row.dart`) closes the tray and opens the split sheet.
 - **Coming back:** from the Home line (`ComingBackSlot`, lowest nudge item) or Settings › Money › Paid for others (`PaidForOthersSettingsRow`). Both call `openComingBack`.
 
@@ -12,7 +12,7 @@ When the user pays for friends (a dinner, a cab), they split the entry with name
 ```
 Split sheet (SplitSheet)
   → SplitBloc (SplitEntryRequested)
-    → SplitEntry use case (validates with SplitMaths)
+    → SplitEntry use case (re-reads the entry by id, validates against the stored paid and kind)
       → SharesRepository.setShares (SharesRepositoryImpl)
         → SharesLocalDataSource (sqflite: people, entry_shares)
           → SharesMapper → EntryShare / ShareRecord
@@ -56,7 +56,13 @@ Coming back (ComingBackPage)
 - `NotSplittableFailure`: the entry is recurring, *Got*, *Not logged*, *Saved* or *Used*.
 - `InvalidSplitFailure`: a share below ₹1, a sum above paid, or more than 9 others.
 - `InvalidNameFailure`: a name empty or over 20 characters.
-- Database errors surface as `Failure`; the sheets show "Couldn't save. Try again." and keep input.
+- `EntryNotFoundFailure`: `SplitEntry` found the entry deleted since the sheet opened; nothing is written.
+- Database errors surface as `Failure`; the sheets show "Couldn't save. Try again." and keep input. `ComingBackBloc` clears that line when a *Got it back* or *Won't pay* sheet opens and when the next save or Undo starts, since a failed save writes nothing and so triggers no reload.
+
+## 6a. Writes that check the stored entry
+- `SplitEntry` checks the shares against the entry as stored at save time (`LedgerRepository.byId`), not the copy the notice or tray handed over: an entry edited down from ₹2,400 to ₹1,000 refuses 3 × ₹600 instead of storing a negative your part.
+- `UndoWriteOff` re-reads each entry in the outcome. An entry deleted in the Undo window is skipped. An entry whose old shares, put back beside its other people's current shares, would add up to more than it now paid (edited down) is skipped too and keeps the written-off amounts, so your part never goes below ₹0. Every other entry is put back; nothing is written when none fits.
+- Onboarding's *start fresh* (`RecurringLocalDataSource.startFresh`) clears `entry_shares`, `paybacks` and `people` with `transactions`, in the same transaction.
 
 ## 7. External dependencies
 - `ledger` (entries, `SaveEntry` re-split rule, `SafeToSpend`, `GetCycleSummary`), exposed through `ledger.dart`.

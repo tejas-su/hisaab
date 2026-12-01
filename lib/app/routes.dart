@@ -883,11 +883,22 @@ abstract final class AppRoutes {
     return false;
   }
 
-  /// Opens the split sheet for [entry] over Home, from the saved notice or the edit tray's *Some
+  /// Opens the split sheet for [shown] over Home, from the saved notice or the edit tray's *Some
   /// was for others* row (FR-PO-1, FR-PO-2). Home holds its numbers until the sheet has gone, so
   /// the hero rolls in view. Completes once the sheet has closed.
-  static Future<void> openSplit(BuildContext context, GetIt getIt, Entry entry) async {
+  ///
+  /// The sheet starts from the entry as stored now, not as [shown] when the notice appeared: it may
+  /// have been edited or deleted since. A deleted one opens nothing.
+  static Future<void> openSplit(BuildContext context, GetIt getIt, Entry shown) async {
     final HomeBloc home = context.read<HomeBloc>();
+    final Option<Entry> stored = (await getIt<LedgerRepository>().byId(shown.id).run()).toOption();
+    if (!context.mounted) {
+      return;
+    }
+    final Entry? entry = stored.toNullable();
+    if (entry == null) {
+      return;
+    }
     final Option<Category> category = await _categoryFor(getIt, await _categories(context, getIt), entry);
     if (!context.mounted) {
       return;

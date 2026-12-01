@@ -223,6 +223,45 @@ void main() {
       expect(find.text('₹1,800 to come back from 3 people'), findsOneWidget);
     });
 
+    Future<Entry> saveFood2400(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey<String>('add-key')));
+      await settle(tester);
+      for (final String digit in <String>['2', '4', '0', '0']) {
+        await tester.tap(find.byKey(ValueKey<String>('keypad-$digit')));
+        await tester.pump();
+      }
+      await tester.tap(find.byKey(const ValueKey<String>('add-next')));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel('Food. Save'));
+      await settle(tester);
+      expect(find.text('Saved ₹2,400 to Food'), findsOneWidget);
+      return _services.ledger.entries.last;
+    }
+
+    testWidgets('Split on a notice whose entry was edited down to ₹1,000 splits the ₹1,000 stored now', (WidgetTester tester) async {
+      await boot(tester);
+      final Entry saved = await saveFood2400(tester);
+      await tester.runAsync(() => _services.ledger.replace(saved.id, EntryDraft(amount: Money.fromMajor(1000), kind: saved.kind, categoryId: saved.categoryId, date: saved.date)).run());
+      await tester.tap(find.text('Split'));
+      await settle(tester);
+      await pickThreeAndFinish(tester);
+
+      final List<EntryShare> shares = _services.shares.setSharesCalls.single.$2;
+      expect(shares.map((EntryShare s) => s.amount), List<Money>.filled(3, Money.fromMajor(250)));
+      expect(_services.ledger.entries.firstWhere((Entry e) => e.id == saved.id).amount.isNegative, isFalse);
+    });
+
+    testWidgets('Split on a notice whose entry was deleted opens nothing and writes no shares', (WidgetTester tester) async {
+      await boot(tester);
+      final Entry saved = await saveFood2400(tester);
+      await tester.runAsync(() => _services.ledger.delete(saved.id).run());
+      await tester.tap(find.text('Split'));
+      await settle(tester);
+
+      expect(find.byType(SplitSheet), findsNothing);
+      expect(_services.shares.setSharesCalls, isEmpty);
+    });
+
     testWidgets('Save in a new category shows Saved ₹50 to Gym, and Split titles the sheet Gym (FR-PO-1)', (WidgetTester tester) async {
       await boot(tester);
       await tester.tap(find.byKey(const ValueKey<String>('add-key')));

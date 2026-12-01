@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/bloc_dispatch.dart';
 import '../../../helpers/fakes/fake_haptics.dart';
+import '../../../helpers/fakes/fake_ledger_repository.dart';
 import '../../../helpers/fakes/fake_shares_repository.dart';
 import '../../../helpers/pinned_keypad_expectations.dart';
 import '../../../helpers/pump_app.dart';
@@ -53,7 +54,7 @@ void main() {
     List<DisplayFeature> features = const <DisplayFeature>[],
   }) async {
     final SplitBloc bloc = await tester.buildBloc(
-      () => SplitBloc(entry: _dinner, shares: shares, splitEntry: SplitEntry(shares: shares), haptics: FakeHaptics()),
+      () => SplitBloc(entry: _dinner, shares: shares, splitEntry: SplitEntry(ledger: FakeLedgerRepository(<Entry>[_dinner]), shares: shares), haptics: FakeHaptics()),
     );
     await pumpApp(tester, const Scaffold(), size: size, textScale: textScale, displayFeatures: features);
     shown = SplitSheet.show(tester.element(find.byType(Scaffold)), bloc, category: 'Food');

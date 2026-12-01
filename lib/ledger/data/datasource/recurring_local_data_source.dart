@@ -16,7 +16,8 @@ abstract interface class RecurringLocalDataSource {
   /// `next_due` from [nextDueByRuleId], atomically. Returns how many entries were inserted.
   Future<int> post(List<EntryModel> entries, Map<int, String> nextDueByRuleId);
 
-  /// Deletes every entry and rule, then inserts [rules] and [entries], atomically.
+  /// Deletes every entry, share, payback, person and rule, then inserts [rules] and [entries],
+  /// atomically.
   Future<void> startFresh(List<RecurringModel> rules, List<EntryModel> entries);
 
   /// Inserts a new active [rule] and returns its id.
@@ -108,6 +109,11 @@ final class SqfliteRecurringLocalDataSource
     List<EntryModel> entries,
   ) => _database.db.transaction((Transaction txn) async {
     await txn.delete(Tables.transactions);
+    // why: shares, paybacks and people belong to the entries just cleared; kept, they would name
+    // and owe for entries that no longer exist (BR-25).
+    await txn.delete(Tables.entryShares);
+    await txn.delete(Tables.paybacks);
+    await txn.delete(Tables.people);
     await txn.delete(Tables.recurring);
     // why: a fresh start has no earlier pay rules, so old switches would bend its cycles (D140).
     await txn.delete(

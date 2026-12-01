@@ -40,7 +40,7 @@ final class ComingBackHarness {
     giveBack: GiveBack(shares: shares, clock: FakeClock(DateTime(2026, 10, 31, 18, 15))),
     undoGiveBack: UndoGiveBack(shares: shares),
     writeOff: WriteOff(shares: shares),
-    undoWriteOff: UndoWriteOff(shares: shares),
+    undoWriteOff: UndoWriteOff(ledger: ledger, shares: shares),
     ledger: ledger,
     haptics: haptics,
   )..add(const ComingBackLoadRequested());

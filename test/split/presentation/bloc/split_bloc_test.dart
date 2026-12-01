@@ -12,6 +12,7 @@ import 'package:hisaab/split/presentation/bloc/split_state.dart';
 
 import '../../../helpers/bloc_dispatch.dart';
 import '../../../helpers/fakes/fake_haptics.dart';
+import '../../../helpers/fakes/fake_ledger_repository.dart';
 import '../../../helpers/fakes/fake_shares_repository.dart';
 
 Entry _entry({int paid = 2400, List<EntryShare> shares = const <EntryShare>[]}) => Entry(
@@ -50,7 +51,7 @@ void main() {
     final SplitBloc bloc = SplitBloc(
       entry: entry ?? _entry(),
       shares: shares,
-      splitEntry: SplitEntry(shares: shares),
+      splitEntry: SplitEntry(ledger: FakeLedgerRepository(<Entry>[entry ?? _entry()]), shares: shares),
       haptics: haptics,
     );
     addTearDown(bloc.close);

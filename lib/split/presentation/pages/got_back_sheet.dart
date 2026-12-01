@@ -33,7 +33,13 @@ class GotBackSheet extends StatelessWidget {
   static const String routeName = 'got-back';
 
   /// Opens the sheet for [balance] over [context], saving through [bloc]; [haptics] plays the keys.
-  static void show(BuildContext context, ComingBackBloc bloc, PersonBalance balance, Haptics haptics) => unawaited(
+  /// An earlier failed save's line is cleared first.
+  static void show(BuildContext context, ComingBackBloc bloc, PersonBalance balance, Haptics haptics) {
+    bloc.add(const ComingBackSheetOpened());
+    unawaited(_push(context, bloc, balance, haptics));
+  }
+
+  static Future<void> _push(BuildContext context, ComingBackBloc bloc, PersonBalance balance, Haptics haptics) =>
     Navigator.of(context).push(
       BillSheet.route(
         context,
@@ -46,8 +52,7 @@ class GotBackSheet extends StatelessWidget {
           child: GotBackSheet(balance: balance),
         ),
       ),
-    ),
-  );
+    );
 
   @override
   Widget build(BuildContext context) => BlocListener<ComingBackBloc, ComingBackState>(

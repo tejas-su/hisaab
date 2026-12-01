@@ -45,7 +45,7 @@ void main() {
       giveBack: GiveBack(shares: shares, clock: FakeClock(DateTime(2026, 10, 31, 18, 15))),
       undoGiveBack: UndoGiveBack(shares: shares),
       writeOff: WriteOff(shares: shares),
-      undoWriteOff: UndoWriteOff(shares: shares),
+      undoWriteOff: UndoWriteOff(ledger: ledger, shares: shares),
       ledger: ledger,
       haptics: haptics,
     );
@@ -196,6 +196,69 @@ void main() {
       await bloc.dispatch(ComingBackGiveUndone(payback));
       expect(ready(bloc).total, Money.fromMajor(2300));
       expect(ready(bloc).failed, isTrue);
+    });
+
+    Future<ComingBackBloc> failedOnce() async {
+      final ComingBackBloc bloc = await loaded();
+      shares.failure = DatabaseFailure('write failed');
+      await bloc.dispatch(ComingBackWrittenOff(balanceOf(bloc, ComingBackPeople.amit)));
+      expect(ready(bloc).failed, isTrue);
+      shares.failure = null;
+      return bloc;
+    }
+
+    test('a save after a failed one clears "Couldn\'t save" while it writes (T12)', () async {
+      final ComingBackBloc bloc = await failedOnce();
+      final Completer<void> slow = Completer<void>();
+      shares.addPaybackGate = slow;
+      bloc.add(ComingBackGiven(balanceOf(bloc, ComingBackPeople.rahul), Money.fromMajor(1000)));
+      await pumpEventQueue();
+      expect(ready(bloc).failed, isFalse);
+      expect(ready(bloc).total, Money.fromMajor(3300));
+      slow.complete();
+      await pumpEventQueue();
+    });
+
+    test('a write-off after a failed save clears "Couldn\'t save" before it writes (T12)', () async {
+      final ComingBackBloc bloc = await failedOnce();
+      final List<ComingBackState> states = <ComingBackState>[];
+      final StreamSubscription<ComingBackState> listening = bloc.stream.listen(states.add);
+      addTearDown(listening.cancel);
+      await bloc.dispatch(ComingBackWrittenOff(balanceOf(bloc, ComingBackPeople.amit)));
+      expect(states.first, isA<ComingBackReady>().having((ComingBackReady r) => (r.failed, r.total), 'failed, total', (false, Money.fromMajor(3300))));
+    });
+
+    test('an undo after a failed save clears "Couldn\'t save" before it writes (T12)', () async {
+      final ComingBackBloc bloc = await loaded();
+      await bloc.dispatch(ComingBackGiven(balanceOf(bloc, ComingBackPeople.rahul), Money.fromMajor(1000)));
+      final Payback payback = shares.paybackRows.single;
+      shares.failure = DatabaseFailure('write failed');
+      await bloc.dispatch(ComingBackGiven(balanceOf(bloc, ComingBackPeople.amit), Money.fromMajor(100)));
+      shares.failure = null;
+      final List<ComingBackState> states = <ComingBackState>[];
+      final StreamSubscription<ComingBackState> listening = bloc.stream.listen(states.add);
+      addTearDown(listening.cancel);
+      await bloc.dispatch(ComingBackGiveUndone(payback));
+      expect(states.first, isA<ComingBackReady>().having((ComingBackReady r) => (r.failed, r.total), 'failed, total', (false, Money.fromMajor(2300))));
+      expect(ready(bloc).total, Money.fromMajor(3300));
+    });
+
+    test('opening a sheet after a failed save clears "Couldn\'t save" and keeps the list (T12)', () async {
+      final ComingBackBloc bloc = await failedOnce();
+      await bloc.dispatch(const ComingBackSheetOpened());
+      expect(ready(bloc).failed, isFalse);
+      expect(ready(bloc).total, Money.fromMajor(3300));
+    });
+
+    test('opening a sheet with nothing failed emits nothing', () async {
+      final ComingBackBloc bloc = await loaded();
+      final ComingBackState before = bloc.state;
+      final List<ComingBackState> states = <ComingBackState>[];
+      final StreamSubscription<ComingBackState> listening = bloc.stream.listen(states.add);
+      addTearDown(listening.cancel);
+      await bloc.dispatch(const ComingBackSheetOpened());
+      expect(states, isEmpty);
+      expect(bloc.state, same(before));
     });
 
     test('closing mid-load completes', () async {

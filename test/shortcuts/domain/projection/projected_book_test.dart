@@ -20,6 +20,7 @@ void main() {
       skips: <BillSkip>[BillSkip(ruleId: WorkedExample.electricity.id, date: const CalendarDate(2026, 10, 29))],
       settings: const BudgetSettings(),
       firstLogged: const Option<CalendarDate>.of(CalendarDate(2026, 10, 4)),
+      paidBack: const <PaidBack>[],
     );
   });
 
@@ -67,6 +68,7 @@ void main() {
         skips: const <BillSkip>[],
         settings: const BudgetSettings(),
         firstLogged: const Option<CalendarDate>.none(),
+        paidBack: const <PaidBack>[],
       )..runningOn = const CalendarDate(2026, 11, 10);
       right(await savings.recurring
           .post(RecurringPosting(occurrences: <Occurrence>[Occurrence(rule: WorkedExample.rd, date: const CalendarDate(2026, 11, 10))], nextDueByRuleId: const <int, CalendarDate>{}))
@@ -84,6 +86,7 @@ void main() {
         skips: const <BillSkip>[],
         settings: const BudgetSettings(),
         firstLogged: const Option<CalendarDate>.none(),
+        paidBack: const <PaidBack>[],
       );
       expect(right(await empty.ledger.firstLoggedOn().run()), const Option<CalendarDate>.none());
       empty.runningOn = const CalendarDate(2026, 11, 4);
@@ -166,9 +169,14 @@ void main() {
       skips: const <BillSkip>[],
       settings: const BudgetSettings(),
       firstLogged: const Option<CalendarDate>.of(CalendarDate(2026, 10, 4)),
+      paidBack: const <PaidBack>[],
     );
 
     expect(withUsed.typedSpendsOn(WorkedExample.today).map((Entry e) => e.id), <int>[4, 5, 6]);
+  });
+
+  test('a projected ledger reads no single entry by id: nothing on a projected day needs one', () {
+    expect(() => book.ledger.byId(1), throwsUnsupportedError);
   });
 
   test('a projected ledger refuses the Used writes, as it refuses every other', () {
@@ -202,6 +210,7 @@ void main() {
       skips: const <BillSkip>[],
       settings: const BudgetSettings(),
       firstLogged: const Option<CalendarDate>.none(),
+      paidBack: const <PaidBack>[],
     );
 
     final SavingTotals totals = right(await saved.ledger.savingTotals().run());

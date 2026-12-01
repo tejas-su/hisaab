@@ -15,6 +15,12 @@ Future<void> _openWontPay(WidgetTester tester) async {
   await ComingBackHarness.tap(tester, find.byKey(const ValueKey<String>('person-wont-pay')));
 }
 
+/// Presses the system Back: the top route closes, if one is open.
+Future<void> _systemBack(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+}
+
 void main() {
   late ComingBackHarness harness;
 
@@ -59,6 +65,19 @@ void main() {
       await ComingBackHarness.tap(tester, find.byKey(_count));
       expect(find.byType(WontPaySheet), findsOneWidget);
       expect(find.descendant(of: find.byType(WontPaySheet), matching: find.text("Couldn't save. Try again.")), findsOneWidget);
+    });
+
+    testWidgets('a failed write then Keep waiting: the sheet opened again has no "Couldn\'t save" (T12)', (WidgetTester tester) async {
+      await harness.pump(tester);
+      await _openWontPay(tester);
+      harness.shares.failure = DatabaseFailure('write failed');
+      await ComingBackHarness.tap(tester, find.byKey(_count));
+      harness.shares.failure = null;
+      await ComingBackHarness.tap(tester, find.byKey(_wait));
+      await _systemBack(tester);
+      await _openWontPay(tester);
+      expect(find.byType(WontPaySheet), findsOneWidget);
+      expect(find.text("Couldn't save. Try again."), findsNothing);
     });
 
     testWidgets('reads the amount in words', (WidgetTester tester) async {

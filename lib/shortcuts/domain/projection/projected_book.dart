@@ -18,8 +18,8 @@ final class ProjectedBook {
     required List<BillSkip> skips,
     required this.settings,
     required this.firstLogged,
+    required List<PaidBack> paidBack,
     this._savingBaseline,
-    List<PaidBack> paidBack = const <PaidBack>[],
   }) : _entries = <Entry>[...entries],
        _rules = <RecurringRule>[...rules],
        _skips = <BillSkip>[...skips],
@@ -184,6 +184,10 @@ final class _ProjectedLedger implements LedgerRepository {
 
   @override
   Stream<void> get changes => const Stream<void>.empty();
+
+  // why: only the split and Undo of *Won't pay* read one entry, and neither runs on a projected day.
+  @override
+  TaskEither<Failure, Entry> byId(int id) => throw _readOnly;
 
   @override
   TaskEither<Failure, Entry> add(EntryDraft draft) => throw _readOnly;

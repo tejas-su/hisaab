@@ -13,6 +13,7 @@ import 'package:hisaab/ledger/domain/entities/budget_settings.dart';
 import 'package:hisaab/ledger/domain/entities/entry.dart';
 import 'package:hisaab/ledger/domain/entities/bill_skip.dart';
 import 'package:hisaab/ledger/domain/entities/category.dart';
+import 'package:hisaab/ledger/domain/entities/paid_back.dart';
 import 'package:hisaab/shortcuts/domain/projection/projected_book.dart';
 import 'package:hisaab/spends/domain/category_shares.dart';
 import 'package:hisaab/spends/domain/entities/pace_series.dart';
@@ -68,6 +69,7 @@ void main() {
         skips: const <BillSkip>[],
         settings: const BudgetSettings(),
         firstLogged: const Option<CalendarDate>.of(CalendarDate(2026, 10, 4)),
+        paidBack: const <PaidBack>[],
       );
 
       expect(book.typedSpendsOn(_today).any((Entry e) => e.isNotLogged), isFalse);

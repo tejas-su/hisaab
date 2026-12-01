@@ -16,6 +16,11 @@ final class ComingBackLoadRequested extends ComingBackEvent {
   const ComingBackLoadRequested();
 }
 
+/// A *Got it back* or *Won't pay* sheet opened: an earlier failed save's line no longer applies.
+final class ComingBackSheetOpened extends ComingBackEvent {
+  const ComingBackSheetOpened();
+}
+
 /// *Save* on the *Got it back* keypad: the person behind [balance] gave back [amount].
 final class ComingBackGiven extends ComingBackEvent {
   const ComingBackGiven(this.balance, this.amount);

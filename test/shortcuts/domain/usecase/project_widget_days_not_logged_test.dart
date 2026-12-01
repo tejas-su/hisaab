@@ -31,6 +31,7 @@ void main() {
       skips: const <BillSkip>[],
       settings: const BudgetSettings(),
       firstLogged: const Option<CalendarDate>.of(CalendarDate(2026, 10, 4)),
+      paidBack: const <PaidBack>[],
     );
 
     expect(await book.budget.installLineSeen().run(), const Right<Failure, bool>(true));

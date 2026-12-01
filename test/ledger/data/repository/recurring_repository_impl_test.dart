@@ -83,6 +83,25 @@ void main() {
       expect(await database.db.query(Tables.settings, where: '${SettingsColumns.key} = ?', whereArgs: <Object?>[SettingKeys.paySwitches]), isEmpty);
     });
 
+    test('clears the people, their shares and paybacks with the old entries (BR-25)', () async {
+      await database.db.insert(Tables.people, <String, Object?>{PeopleColumns.name: 'Rahul', PeopleColumns.lastUsedAt: '2026-10-25T10:00:00.000'});
+      await database.db.insert(Tables.entryShares, <String, Object?>{
+        EntryShareColumns.entryId: 1,
+        EntryShareColumns.personId: 1,
+        EntryShareColumns.amountMinor: 60000,
+      });
+      await database.db.insert(Tables.paybacks, <String, Object?>{
+        PaybackColumns.personId: 1,
+        PaybackColumns.amountMinor: 10000,
+        PaybackColumns.date: '2026-10-26',
+        PaybackColumns.createdAt: '2026-10-26T10:00:00.000',
+      });
+      right(await repository.startFresh(LedgerSetup(rules: <RecurringDraft>[_salary])).run());
+      for (final String table in <String>[Tables.people, Tables.entryShares, Tables.paybacks]) {
+        expect(await database.db.query(table), isEmpty, reason: table);
+      }
+    });
+
     test('repeating it replaces everything instead of duplicating', () async {
       final LedgerSetup setup = LedgerSetup(rules: <RecurringDraft>[_salary]);
       right(await repository.startFresh(setup).run());

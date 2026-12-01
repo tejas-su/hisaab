@@ -54,6 +54,9 @@ final class LedgerRepositoryImpl implements LedgerRepository {
       );
 
   @override
+  TaskEither<Failure, Entry> byId(int id) => _found(id);
+
+  @override
   TaskEither<Failure, Entry> add(EntryDraft draft) => dbTask(
     () => _entries.insert(EntryMapper.toModel(draft, createdAt: _clock.now())),
   ).flatMap(_found).map(_notify);

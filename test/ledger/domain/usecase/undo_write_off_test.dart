@@ -13,7 +13,7 @@ void main() {
 
   setUp(() async {
     story = SplitDinner();
-    undoWriteOff = UndoWriteOff(shares: story.shares);
+    undoWriteOff = UndoWriteOff(ledger: story.ledger, shares: story.shares);
     rahulId = (await story.split())[0];
   });
 
@@ -43,6 +43,49 @@ void main() {
       expect(await story.balances(), balancesBefore);
       expect(dinner().amount, dinnerBefore.amount);
       expect(dinner().shares, unorderedEquals(dinnerBefore.shares));
+    });
+
+    Entry dinner() => story.ledger.entries.firstWhere((Entry e) => e.id == SplitDinner.dinner.id);
+
+    Future<void> editDinnerTo(int rupees) async {
+      final Entry now = dinner();
+      final EntryDraft draft = EntryDraft(amount: Money.fromMajor(rupees), kind: now.kind, categoryId: now.categoryId, date: now.date);
+      (await story.ledger.replace(now.id, draft).run()).getOrElse((Failure f) => fail(f.message));
+    }
+
+    test('skips an entry deleted in the Undo window: nothing is written and it stays deleted', () async {
+      final WriteOffOutcome outcome = await writeOffRahul();
+      (await story.ledger.delete(SplitDinner.dinner.id).run()).getOrElse((Failure f) => fail(f.message));
+      final int writes = story.shares.setShareAmountsCalls.length;
+      expect(await undoWriteOff(outcome).run(), Either<Failure, Unit>.right(unit));
+      expect(story.shares.setShareAmountsCalls, hasLength(writes));
+      expect(story.ledger.entries.where((Entry e) => e.id == SplitDinner.dinner.id), isEmpty);
+    });
+
+    test('keeps an entry edited down so the old shares no longer fit (₹2,400 → ₹1,500): your part never goes below ₹0', () async {
+      final WriteOffOutcome outcome = await writeOffRahul();
+      await editDinnerTo(1500);
+      final int writes = story.shares.setShareAmountsCalls.length;
+      expect(await undoWriteOff(outcome).run(), Either<Failure, Unit>.right(unit));
+      expect(story.shares.setShareAmountsCalls, hasLength(writes));
+      expect(dinner().amount, Money.fromMajor(300));
+      expect(dinner().shares.map((EntryShare s) => s.personId), isNot(contains(rahulId)));
+    });
+
+    test('restores an entry edited down whose old shares still fit exactly (₹2,400 → ₹1,800, your part ₹0)', () async {
+      final WriteOffOutcome outcome = await writeOffRahul();
+      await editDinnerTo(1800);
+      expect(await undoWriteOff(outcome).run(), Either<Failure, Unit>.right(unit));
+      expect(story.shares.setShareAmountsCalls.last, outcome.previous);
+      expect(dinner().amount, Money.zero);
+    });
+
+    test('passes a failed read of the entry through and writes nothing', () async {
+      final WriteOffOutcome outcome = await writeOffRahul();
+      final int writes = story.shares.setShareAmountsCalls.length;
+      story.ledger.failure = DatabaseFailure('disk');
+      expect((await undoWriteOff(outcome).run()).getLeft().toNullable(), isA<DatabaseFailure>());
+      expect(story.shares.setShareAmountsCalls, hasLength(writes));
     });
 
     test('passes a database failure through', () async {

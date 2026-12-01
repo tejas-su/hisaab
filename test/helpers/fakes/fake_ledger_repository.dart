@@ -73,6 +73,15 @@ final class FakeLedgerRepository implements LedgerRepository {
     }).flatMap((Unit _) => read);
   }
 
+  @override
+  TaskEither<Failure, Entry> byId(int id) {
+    final int index = entries.indexWhere((Entry e) => e.id == id);
+    if (index < 0 && failure == null) {
+      return TaskEither<Failure, Entry>.left(EntryNotFoundFailure('No entry $id'));
+    }
+    return _run(() => entries[index]);
+  }
+
   /// Like [add], linked to [recurringId]; records the draft in [saved] too.
   @override
   TaskEither<Failure, Entry> addForRule(EntryDraft draft, {required int recurringId}) => _run(() {

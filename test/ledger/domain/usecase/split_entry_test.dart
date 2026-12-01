@@ -4,6 +4,7 @@ import 'package:hisaab/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 
+import '../../../helpers/fakes/fake_ledger_repository.dart';
 import '../../../helpers/fakes/fake_shares_repository.dart';
 import '../../../helpers/fixtures/ledger/worked_example.dart';
 
@@ -22,16 +23,25 @@ List<EntryShare> _each(int people, Money amount) =>
     List<EntryShare>.generate(people, (int i) => EntryShare(personId: i + 1, amount: amount));
 
 void main() {
+  late FakeLedgerRepository ledger;
   late FakeSharesRepository shares;
   late SplitEntry splitEntry;
 
   setUp(() {
+    ledger = FakeLedgerRepository();
     shares = FakeSharesRepository();
-    splitEntry = SplitEntry(shares: shares);
+    splitEntry = SplitEntry(ledger: ledger, shares: shares);
   });
 
-  Future<Either<Failure, Unit>> split(Entry entry, List<EntryShare> list) =>
+  /// Splits [entry] as the sheet shows it, without touching what is stored.
+  Future<Either<Failure, Unit>> splitShown(Entry entry, List<EntryShare> list) =>
       splitEntry(SplitEntryParams(entry: entry, shares: list)).run();
+
+  /// Splits [entry], stored as it is shown.
+  Future<Either<Failure, Unit>> split(Entry entry, List<EntryShare> list) {
+    ledger.entries.add(entry);
+    return splitShown(entry, list);
+  }
 
   group('SplitEntry', () {
     test('stores the shares of a typed Spent entry (₹2,400 with 3 people at ₹600)', () async {
@@ -93,6 +103,39 @@ void main() {
       shares.failure = DatabaseFailure('disk');
       final Either<Failure, Unit> result = await split(_entry(), _each(1, Money.fromMajor(100)));
       expect(result.getLeft().toNullable(), isA<DatabaseFailure>());
+    });
+
+    test('checks the shares against the stored entry: ₹2,400 edited down to ₹1,000 refuses 3 × ₹600', () async {
+      ledger.entries.add(_entry(rupees: 1000));
+      final Either<Failure, Unit> result = await splitShown(_entry(), _each(3, Money.fromMajor(600)));
+      expect(result.getLeft().toNullable(), isA<InvalidSplitFailure>());
+      expect(shares.setSharesCalls, isEmpty);
+    });
+
+    test('accepts shares that fit the stored amount after an edit down (₹1,000, 2 × ₹500)', () async {
+      ledger.entries.add(_entry(rupees: 1000));
+      expect(await splitShown(_entry(), _each(2, Money.fromMajor(500))), Either<Failure, Unit>.right(unit));
+      expect(shares.setSharesCalls.single.$1, 7);
+    });
+
+    test('checks the stored kind: an entry edited to Got is NotSplittableFailure', () async {
+      ledger.entries.add(_entry(kind: EntryKind.got));
+      final Either<Failure, Unit> result = await splitShown(_entry(), _each(1, Money.fromMajor(100)));
+      expect(result.getLeft().toNullable(), isA<NotSplittableFailure>());
+      expect(shares.setSharesCalls, isEmpty);
+    });
+
+    test('an entry deleted since the sheet opened is EntryNotFoundFailure and nothing is written', () async {
+      final Either<Failure, Unit> result = await splitShown(_entry(), _each(3, Money.fromMajor(600)));
+      expect(result.getLeft().toNullable(), isA<EntryNotFoundFailure>());
+      expect(shares.setSharesCalls, isEmpty);
+    });
+
+    test('passes a failed read of the stored entry through and writes nothing', () async {
+      ledger.failure = DatabaseFailure('disk');
+      final Either<Failure, Unit> result = await splitShown(_entry(), _each(1, Money.fromMajor(100)));
+      expect(result.getLeft().toNullable(), isA<DatabaseFailure>());
+      expect(shares.setSharesCalls, isEmpty);
     });
 
     test('params compare by value', () {
