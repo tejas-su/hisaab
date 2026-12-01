@@ -1,4 +1,5 @@
 import 'package:hisaab/core/errors/failure.dart';
+import 'package:hisaab/core/time/calendar_date.dart';
 import 'package:hisaab/core/time/pay_switch.dart';
 import 'package:hisaab/ledger/domain/entities/budget_settings.dart';
 import 'package:hisaab/ledger/domain/repository/budget_settings_repository.dart';
@@ -50,7 +51,32 @@ final class FakeBudgetSettingsRepository implements BudgetSettingsRepository {
     if (current != null) {
       return TaskEither<Failure, Unit>.left(current);
     }
-    settings = BudgetSettings(monthStart: settings.monthStart, paySwitches: <PaySwitch>[...settings.paySwitches, change]);
+    settings = BudgetSettings(
+      monthStart: settings.monthStart,
+      paySwitches: <PaySwitch>[...settings.paySwitches, change],
+      carryStart: settings.carryStart,
+    );
+    return TaskEither<Failure, Unit>.right(unit);
+  }
+
+  /// Failure for [pinCarryStart] only.
+  Failure? pinFailure;
+
+  /// How many times [pinCarryStart] wrote.
+  int pins = 0;
+
+  @override
+  TaskEither<Failure, Unit> pinCarryStart(CalendarDate start) {
+    final Failure? current = pinFailure ?? failure;
+    if (current != null) {
+      return TaskEither<Failure, Unit>.left(current);
+    }
+    pins++;
+    settings = BudgetSettings(
+      monthStart: settings.monthStart,
+      paySwitches: settings.paySwitches,
+      carryStart: Option<CalendarDate>.of(start),
+    );
     return TaskEither<Failure, Unit>.right(unit);
   }
 }

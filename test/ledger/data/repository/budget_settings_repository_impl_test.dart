@@ -92,4 +92,28 @@ void main() {
       expect((await repository.addPaySwitch(first).run()).getLeft().toNullable(), isA<DatabaseFailure>());
     });
   });
+
+  group('BudgetSettingsRepositoryImpl carry start (BR-26, D238)', () {
+    test('is unset on a fresh install', () async {
+      expect((await repository.read().run()).getOrElse((Failure f) => fail('$f')).carryStart, const Option<CalendarDate>.none());
+    });
+
+    test('pinning stores the day and reads it back', () async {
+      await repository.pinCarryStart(const CalendarDate(2026, 10, 4)).run();
+      expect(
+        (await repository.read().run()).getOrElse((Failure f) => fail('$f')).carryStart,
+        const Option<CalendarDate>.of(CalendarDate(2026, 10, 4)),
+      );
+    });
+
+    test('an unreadable stored day is InvalidDataFailure', () async {
+      await store(SettingKeys.carryStart, 'garbage');
+      expect((await repository.read().run()).getLeft().toNullable(), isA<InvalidDataFailure>());
+    });
+
+    test('a failed write is DatabaseFailure', () async {
+      await database.db.close();
+      expect((await repository.pinCarryStart(const CalendarDate(2026, 10, 4)).run()).getLeft().toNullable(), isA<DatabaseFailure>());
+    });
+  });
 }

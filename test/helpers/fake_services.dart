@@ -170,6 +170,7 @@ final class FakeServices {
     ..registerSingleton<CategoryRepository>(categories)
     ..registerSingleton<BudgetSettingsRepository>(settings)
     ..registerSingleton<SharesRepository>(shares)
+    ..registerSingleton<PinCarryStart>(PinCarryStart(ledger: ledger, settings: settings))
     ..registerSingleton<SaveEntry>(SaveEntry(ledger: ledger, recurring: recurring, shares: shares, clock: clock))
     ..registerSingleton<SplitEntry>(SplitEntry(ledger: ledger, shares: shares))
     ..registerSingleton<GetComingBack>(GetComingBack(shares: shares))

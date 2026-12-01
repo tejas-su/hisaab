@@ -191,6 +191,8 @@ abstract final class SettingKeys {
   static const String monthStart = 'month_start';
   /// JSON list of earlier pay rules and when they changed (D140).
   static const String paySwitches = 'pay_switches';
+  /// The first day whose leftover is carried into the pool, `YYYY-MM-DD`; set once by Home (BR-26, D238).
+  static const String carryStart = 'carry_start';
   /// Removed by migration 003 (D120); only that migration reads it.
   static const String keepAsideMinor = 'keep_aside_minor';
 

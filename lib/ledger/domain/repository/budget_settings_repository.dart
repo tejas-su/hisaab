@@ -1,6 +1,7 @@
 import 'package:fpdart/fpdart.dart';
 
 import '../../../core/errors/failure.dart';
+import '../../../core/time/calendar_date.dart';
 import '../../../core/time/pay_switch.dart';
 import '../entities/budget_settings.dart';
 
@@ -27,4 +28,9 @@ abstract interface class BudgetSettingsRepository {
   /// Returns [Right] with [unit], or [Left] with `DatabaseFailure` or `InvalidDataFailure` when
   /// the stored switches can't be read.
   TaskEither<Failure, Unit> addPaySwitch(PaySwitch change);
+
+  /// Stores [start] as the day balances carry from (BR-26, D238).
+  ///
+  /// Returns [Right] with [unit], or [Left] with `DatabaseFailure`.
+  TaskEither<Failure, Unit> pinCarryStart(CalendarDate start);
 }

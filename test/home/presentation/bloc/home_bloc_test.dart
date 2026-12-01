@@ -760,4 +760,59 @@ void main() {
     });
   });
 
+  group('HomeBloc carry start (BR-26, D238)', () {
+    HomeBloc build({required FakeBudgetSettingsRepository forSummary, required FakeBudgetSettingsRepository forPin}) {
+      final FakeClock clock = FakeClock(WorkedExample.now);
+      return HomeBloc(
+        getCycleSummary: GetCycleSummary(
+          ledger: ledger,
+          recurring: recurring,
+          settings: forSummary,
+          periods: const PeriodCalculator(),
+          clock: clock,
+        ),
+        postDueRecurring: PostDueRecurring(recurring: recurring, ledger: ledger, clock: clock),
+        getDueSoonBill: GetDueSoonBill(recurring: recurring, ledger: ledger, clock: clock),
+        ledger: ledger,
+        recurring: recurring,
+        categories: categories,
+        deleteEntry: DeleteEntry(ledger: ledger),
+        restoreEntry: RestoreEntry(ledger: ledger),
+        deleteBill: DeleteBill(recurring: recurring),
+        restoreBill: RestoreBill(recurring: recurring),
+        undoBillAmount: UndoBillAmount(ledger: ledger, recurring: recurring),
+        unskipBill: UnskipBillOccurrence(recurring: recurring),
+        haptics: haptics,
+        pinCarryStart: PinCarryStart(ledger: ledger, settings: forPin),
+      );
+    }
+
+    test('pins after a successful load, and not after a failed one', () async {
+      final FakeBudgetSettingsRepository settings = FakeBudgetSettingsRepository();
+      final HomeBloc ok = build(forSummary: settings, forPin: settings);
+      await ok.dispatch(const HomeLoadRequested());
+      expect(ok.state, isA<HomeReady>());
+      expect(settings.pins, 1);
+      expect(settings.settings.carryStart.isSome(), isTrue);
+      await ok.close();
+
+      final FakeBudgetSettingsRepository broken = FakeBudgetSettingsRepository()..failure = DatabaseFailure('locked');
+      final FakeBudgetSettingsRepository untouched = FakeBudgetSettingsRepository();
+      final HomeBloc failed = build(forSummary: broken, forPin: untouched);
+      await failed.dispatch(const HomeLoadRequested());
+      expect(failed.state, isA<HomeFailed>());
+      expect(untouched.pins, 0);
+      await failed.close();
+    });
+
+    test('a failed pin is logged and Home still shows', () async {
+      final FakeBudgetSettingsRepository settings = FakeBudgetSettingsRepository();
+      final FakeBudgetSettingsRepository failing = FakeBudgetSettingsRepository()..pinFailure = DatabaseFailure('locked');
+      final HomeBloc home = build(forSummary: settings, forPin: failing);
+      await home.dispatch(const HomeLoadRequested());
+      expect(home.state, isA<HomeReady>());
+      expect((home.state as HomeReady).summary.safeToday, Money.fromMajor(1430));
+      await home.close();
+    });
+  });
 }

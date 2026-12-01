@@ -10,6 +10,7 @@ import '../../../core/errors/failure.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/money/money.dart';
 import '../../../core/time/calendar_date.dart';
+import '../../../core/time/pay_cycle.dart';
 import '../../../core/usecases/use_case.dart';
 import '../../../ledger/ledger.dart';
 import '../../domain/entities/reached_line.dart';
@@ -38,6 +39,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     required this._haptics,
     this._settings,
     this._getSetAside,
+    this._pinCarryStart,
   }) : super(const HomeLoading()) {
     // why: every write reloads Home; a newer load cancels an older one still reading, so stale
     // numbers never land last.
@@ -85,6 +87,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
   /// What each saving has set aside, for the reached line; none (older constructions) means no line.
   final GetSetAside? _getSetAside;
+
+  /// Pins the carry start once the first summary exists; none (older constructions) never pins.
+  final PinCarryStart? _pinCarryStart;
   late final StreamSubscription<void> _changes;
   late final StreamSubscription<void> _ruleChanges;
 
@@ -159,6 +164,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
               ),
         )
         .run();
+    // why: the carry start is pinned only from a summary that loaded, so it is the cycle the user
+    // actually saw; a failure here is logged and Home shows as it would have (BR-26, D238).
+    await loaded.match((Failure _) async {}, (HomeReady ready) => _pin(ready.summary.cycle));
     final bool installDue = await loaded.match((Failure _) async => false, (HomeReady ready) => _installDue(ready.summary));
     final Option<ReachedLine> reachedLine = await loaded.match(
       (Failure _) async => const Option<ReachedLine>.none(),
@@ -168,6 +176,14 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       _logFailure('home.load_failed')(failure);
       return HomeFailed(failure);
     }, (HomeReady ready) => _shown(ready.copyWith(installDue: installDue, reachedLine: reachedLine))));
+  }
+
+  Future<void> _pin(PayCycle cycle) async {
+    final PinCarryStart? pin = _pinCarryStart;
+    if (pin == null) {
+      return;
+    }
+    (await pin(cycle).run()).mapLeft(_logFailure('home.carry_start_failed'));
   }
 
   // why: a read that fails just leaves the line out; it is news, never money (BR-23).

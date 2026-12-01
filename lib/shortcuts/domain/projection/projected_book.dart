@@ -319,6 +319,9 @@ final class _ProjectedSettings implements BudgetSettingsRepository {
   @override
   TaskEither<Failure, Unit> addPaySwitch(PaySwitch change) => throw _readOnly;
 
+  @override
+  TaskEither<Failure, Unit> pinCarryStart(CalendarDate start) => throw _readOnly;
+
   // why: the install line is a Home line; no projected day reads it, and it can't be written here.
   @override
   TaskEither<Failure, bool> installLineSeen() =>

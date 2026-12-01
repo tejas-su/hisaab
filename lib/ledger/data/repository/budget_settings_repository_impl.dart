@@ -1,5 +1,6 @@
 import 'package:fpdart/fpdart.dart';
 
+import '../../../core/time/calendar_date.dart';
 import '../../../core/time/pay_switch.dart';
 import '../mapper/pay_switch_mapper.dart';
 import '../../../core/db/db_row.dart';
@@ -18,12 +19,26 @@ final class BudgetSettingsRepositoryImpl implements BudgetSettingsRepository {
 
   @override
   TaskEither<Failure, BudgetSettings> read() =>
-      dbTask(() => _settings.values(<String>[SettingKeys.monthStart, SettingKeys.paySwitches])).chainEither(
+      dbTask(() => _settings.values(<String>[SettingKeys.monthStart, SettingKeys.paySwitches, SettingKeys.carryStart])).chainEither(
         (Map<String, String> values) => _monthStart(values[SettingKeys.monthStart]).flatMap(
-          (MonthStart monthStart) => PaySwitchMapper.fromText(values[SettingKeys.paySwitches])
-              .map((List<PaySwitch> switches) => BudgetSettings(monthStart: monthStart, paySwitches: switches)),
+          (MonthStart monthStart) => PaySwitchMapper.fromText(values[SettingKeys.paySwitches]).flatMap(
+            (List<PaySwitch> switches) => _carryStart(values[SettingKeys.carryStart]).map(
+              (Option<CalendarDate> carryStart) =>
+                  BudgetSettings(monthStart: monthStart, paySwitches: switches, carryStart: carryStart),
+            ),
+          ),
         ),
       );
+
+  @override
+  TaskEither<Failure, Unit> pinCarryStart(CalendarDate start) => dbTask(() async {
+        await _settings.write(SettingKeys.carryStart, start.toIso());
+        return unit;
+      });
+
+  static Either<Failure, Option<CalendarDate>> _carryStart(String? value) => value == null
+      ? Either<Failure, Option<CalendarDate>>.right(const Option<CalendarDate>.none())
+      : CalendarDate.parse(value).map(Option<CalendarDate>.of);
 
   @override
   TaskEither<Failure, bool> installLineSeen() => dbTask(() => _settings.values(<String>[SettingKeys.installLineSeen]))

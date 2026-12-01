@@ -291,6 +291,32 @@ void main() {
       });
     });
 
+    group('carry start (BR-26, D238)', () {
+      Future<List<Map<String, Object?>>> carryRows() =>
+          database.db.query(Tables.settings, where: '${SettingsColumns.key} = ?', whereArgs: <Object?>[SettingKeys.carryStart]);
+
+      test('a backup without it restores with it unset', () async {
+        await repository.backUp(_today).run();
+        await database.db.insert(Tables.settings, <String, Object?>{SettingsColumns.key: SettingKeys.carryStart, SettingsColumns.value: '2026-11-04'});
+        files.picked = Option<Uint8List>.of(files.saved.single.$2);
+
+        await repository.restore(await pickOk(), at: _restoreAt, keepUndo: true).run();
+
+        expect(await carryRows(), isEmpty);
+      });
+
+      test('a backup with it keeps it', () async {
+        await database.db.insert(Tables.settings, <String, Object?>{SettingsColumns.key: SettingKeys.carryStart, SettingsColumns.value: '2026-10-04'});
+        await repository.backUp(_today).run();
+        await database.db.delete(Tables.settings, where: '${SettingsColumns.key} = ?', whereArgs: <Object?>[SettingKeys.carryStart]);
+        files.picked = Option<Uint8List>.of(files.saved.single.$2);
+
+        await repository.restore(await pickOk(), at: _restoreAt, keepUndo: true).run();
+
+        expect((await carryRows()).single[SettingsColumns.value], '2026-10-04');
+      });
+    });
+
     test('entryCount counts the entries here', () async {
       expect((await repository.entryCount().run()).getRight().toNullable(), 1);
     });

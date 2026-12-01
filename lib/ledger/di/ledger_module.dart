@@ -48,6 +48,7 @@ import '../domain/usecase/get_set_aside.dart';
 import '../domain/usecase/get_target_day_effect.dart';
 import '../domain/usecase/use_from_savings.dart';
 import '../domain/usecase/put_in_extra.dart';
+import '../domain/usecase/pin_carry_start.dart';
 import '../domain/usecase/post_due_recurring.dart';
 import '../domain/usecase/rename_category.dart';
 import '../domain/usecase/restore_entry.dart';
@@ -112,6 +113,7 @@ void registerLedgerServices(GetIt getIt) {
     ..registerSingleton<PostDueRecurring>(
       PostDueRecurring(recurring: recurring, ledger: ledger, clock: clock),
     )
+    ..registerSingleton<PinCarryStart>(PinCarryStart(ledger: ledger, settings: getIt<BudgetSettingsRepository>()))
     ..registerSingleton<GetDueSoonBill>(
       GetDueSoonBill(recurring: recurring, ledger: ledger, clock: clock),
     )

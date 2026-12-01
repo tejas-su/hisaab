@@ -94,6 +94,7 @@ abstract final class AppRoutes {
               haptics: getIt<Haptics>(),
               settings: getIt<BudgetSettingsRepository>(),
               getSetAside: getIt<GetSetAside>(),
+              pinCarryStart: getIt<PinCarryStart>(),
             )..add(const HomeLoadRequested()),
           ),
           BlocProvider<RemindersBloc>(
