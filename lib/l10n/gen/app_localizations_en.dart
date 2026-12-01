@@ -2965,13 +2965,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get affordWithCardVerdict => 'Yes, without a loan.';
 
   @override
-  String affordWithCardLine(String have, String need) {
-    return 'Use your $have and put $need on the card. Add $need when you pay the card bill.';
+  String affordWithCardLine(
+    String spare,
+    String have,
+    String rest,
+    String need,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(spare, {
+      'yes':
+          'Use your $have and $rest from what\'s spare at payday, and put $need on the card.',
+      'other': 'Use your $have and put $need on the card.',
+    });
+    return '$_temp0 Add $need when you pay the card bill.';
   }
 
   @override
-  String affordCardOnlyLine(String need) {
-    return 'Put $need on the card. Add $need when you pay the card bill.';
+  String affordCardOnlyLine(String spare, String rest, String need) {
+    String _temp0 = intl.Intl.selectLogic(spare, {
+      'yes':
+          'Use $rest from what\'s spare at payday and put $need on the card.',
+      'other': 'Put $need on the card.',
+    });
+    return '$_temp0 Add $need when you pay the card bill.';
   }
 
   @override

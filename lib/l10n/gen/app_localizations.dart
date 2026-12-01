@@ -4003,17 +4003,22 @@ abstract class AppLocalizations {
   /// **'Yes, without a loan.'**
   String get affordWithCardVerdict;
 
-  /// Sentence under 'Yes, without a loan.' (D219): the card part is logged on the day the card bill is paid, not the day of the buy. 'Card', never 'credit'.
+  /// Sentence under 'Yes, without a loan.' (D219): the card part is logged on the day the card bill is paid, not the day of the buy. 'Card', never 'credit'. spare is yes when the money likely left at payday was counted toward the price (BR-24 carryNext, BR-26), so have, rest and need add up to the price; rest is that money, at most price minus have.
   ///
   /// In en, this message translates to:
-  /// **'Use your {have} and put {need} on the card. Add {need} when you pay the card bill.'**
-  String affordWithCardLine(String have, String need);
+  /// **'{spare, select, yes{Use your {have} and {rest} from what\'s spare at payday, and put {need} on the card.} other{Use your {have} and put {need} on the card.}} Add {need} when you pay the card bill.'**
+  String affordWithCardLine(
+    String spare,
+    String have,
+    String rest,
+    String need,
+  );
 
-  /// Same as affordWithCardLine when nothing is put away (Nothing yet).
+  /// Same as affordWithCardLine when nothing is put away (Nothing yet). spare is yes when the money likely left at payday was counted toward the price (BR-24 carryNext, BR-26), so rest and need add up to the price; rest is that money, at most the price.
   ///
   /// In en, this message translates to:
-  /// **'Put {need} on the card. Add {need} when you pay the card bill.'**
-  String affordCardOnlyLine(String need);
+  /// **'{spare, select, yes{Use {rest} from what\'s spare at payday and put {need} on the card.} other{Put {need} on the card.}} Add {need} when you pay the card bill.'**
+  String affordCardOnlyLine(String spare, String rest, String need);
 
   /// Second sentence of 'Yes, without a loan.': the next cycle's day amount after the card bill is paid.
   ///

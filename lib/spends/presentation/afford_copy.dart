@@ -43,12 +43,10 @@ abstract final class AffordCopy {
   /// The one or two sentences under the verdict; none for *Ask again after payday*.
   static List<String> sentences(AffordAnswered state, AppLocalizations strings, AffordWords words) {
     final AffordAnswer answer = state.answer;
-    final String have = words.amount(state.draft.haveMoney);
-    final String need = words.amount(answer.need);
     return switch (answer.verdict) {
       AffordVerdict.fromSavings => <String>[_fromSavingsSentence(state, strings, words)],
       AffordVerdict.withCard => <String>[
-          state.draft.haveMoney.isZero ? strings.affordCardOnlyLine(need) : strings.affordWithCardLine(have, need),
+          _withCardSentence(state, strings, words),
           strings.affordWithCardDays(words.amount(_perDay(answer.cardPerDay))),
         ],
       AffordVerdict.saveUp => <String>[
@@ -70,6 +68,21 @@ abstract final class AffordCopy {
     }
     return strings.affordFromSavingsLine(words.amount(have));
   }
+
+  // why: when what's spare at payday was counted, `need` is the price less it too, so the sentence
+  // names it, and the amounts add up to the price (BR-24, BR-26).
+  static String _withCardSentence(AffordAnswered state, AppLocalizations strings, AffordWords words) {
+    final Money have = state.draft.haveMoney;
+    final Money spareRest = _min(state.answer.spareAtPayday, state.draft.priceMoney - have);
+    final String spare = spareRest.isZero ? 'no' : 'yes';
+    final String rest = words.amount(spareRest);
+    final String need = words.amount(state.answer.need);
+    return have.isZero
+        ? strings.affordCardOnlyLine(spare, rest, need)
+        : strings.affordWithCardLine(spare, words.amount(have), rest, need);
+  }
+
+  static Money _min(Money a, Money b) => a < b ? a : b;
 
   static String _saveUpLine(AffordAnswered state, AppLocalizations strings, AffordWords words) {
     final String spare = words.amount(state.answer.spare);
