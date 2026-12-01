@@ -12,6 +12,7 @@ final class AffordInputs extends Equatable {
     required this.room,
     required this.days,
     required this.usual,
+    required this.carryNext,
   });
 
   final Money price;
@@ -28,8 +29,11 @@ final class AffordInputs extends Equatable {
   /// Average spent a day over the last fully tracked cycle; [None] when there is no history.
   final Option<Money> usual;
 
+  /// The money likely to carry into the next cycle (BR-26); one-off, and may be negative.
+  final Money carryNext;
+
   @override
-  List<Object?> get props => <Object?>[price, have, room, days, usual];
+  List<Object?> get props => <Object?>[price, have, room, days, usual, carryNext];
 }
 
 /// The *Can I afford it?* rule, in paise only (SPEC BR-24).
@@ -38,7 +42,12 @@ abstract final class Affordability {
   static AffordAnswer answer(AffordInputs inputs) {
     final int room = inputs.room.amountMinor;
     final int days = inputs.days;
-    final int need = _max0(inputs.price.amountMinor - inputs.have.amountMinor);
+    final int carry = inputs.carryNext.amountMinor;
+    // why: a likely leftover counts like money put away; a likely shortfall only shrinks the card
+    // path, once, so the monthly spare stays sustainable (BR-24, D239).
+    final int carryIn = _max0(carry);
+    final int carryShort = carry < 0 ? carry : 0;
+    final int need = _max0(inputs.price.amountMinor - inputs.have.amountMinor - carryIn);
     final int normal = _perDayRupees(room, days);
 
     final int? usual = inputs.usual.toNullable()?.amountMinor;
@@ -57,10 +66,11 @@ abstract final class Affordability {
 
     final int floor = _ceilTo(usual * 12, _rupees(100)) ~/ 10;
     final int spare = _max0(_floorTo(room - floor * days, _rupees(500)));
+    final int spareCard = _max0(_floorTo(room + carryShort - floor * days, _rupees(500)));
 
     final AffordVerdict verdict = need == 0
         ? AffordVerdict.fromSavings
-        : need <= spare
+        : need <= spareCard
         ? AffordVerdict.withCard
         : spare > 0
         ? AffordVerdict.saveUp
@@ -73,7 +83,7 @@ abstract final class Affordability {
       spare: Money(spare),
       normalPerDay: Money(normal),
       cardPerDay: need > 0
-          ? Some<Money>(Money(_perDayRupees(room - need, days)))
+          ? Some<Money>(Money(_perDayRupees(room + carryShort - need, days)))
           : const None(),
       savingPerDay: spare > 0
           ? Some<Money>(Money(_perDayRupees(room - spare, days)))

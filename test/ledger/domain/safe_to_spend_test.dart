@@ -448,4 +448,42 @@ void main() {
       expect(s.state, const NoIncome());
     });
   });
+
+  group('SafeToSpend.expectedLeftover (BR-7, BR-24, BR-26)', () {
+    // why: a 15-day cycle; on 6 Jan, E = 5 days have passed and D = 10 are left.
+    const PayCycle fifteenDays = PayCycle(start: CalendarDate(2027, 1, 1), end: CalendarDate(2027, 1, 15));
+    ForecastInputs on(CalendarDate today, {required Money remaining, required Money pace}) =>
+        (cycle: fifteenDays, today: today, remaining: remaining, paceSpentBefore: pace);
+
+    test('is none before 3 days have passed, the same gate as TooEarlyToForecast', () {
+      final ForecastInputs early = on(const CalendarDate(2027, 1, 3), remaining: _rupees(10000), pace: _rupees(2000));
+      expect(SafeToSpend.forecast(early), const TooEarlyToForecast());
+      expect(SafeToSpend.expectedLeftover(early), const Option<Money>.none());
+    });
+
+    test('is (remaining x E - V_prev x (D - 1)) / E: (10,000 x 5 - 2,000 x 9) / 5 = 6,400', () {
+      final ForecastInputs inputs = on(const CalendarDate(2027, 1, 6), remaining: _rupees(10000), pace: _rupees(2000));
+      expect(SafeToSpend.expectedLeftover(inputs), Option<Money>.of(_rupees(6400)));
+    });
+
+    test('is not rounded to ₹100: 10,000.01 left gives ₹6,400.01 while the forecast says ₹6,400', () {
+      final ForecastInputs inputs = on(const CalendarDate(2027, 1, 6), remaining: const Money(1000001), pace: _rupees(2000));
+      expect(SafeToSpend.expectedLeftover(inputs), Option<Money>.of(const Money(640001)));
+      expect(SafeToSpend.forecast(inputs), LastsTillPayday(_rupees(6400)));
+    });
+
+    test('may be negative, floored to the paisa: (100,000 x 5 - 200,001 x 9) / 5 = -260,001.8 -> -260,002 paise', () {
+      final ForecastInputs inputs = on(const CalendarDate(2027, 1, 6), remaining: const Money(100000), pace: const Money(200001));
+      expect(SafeToSpend.expectedLeftover(inputs), Option<Money>.of(const Money(-260002)));
+    });
+
+    test('compute puts it on the summary: the worked example leaves ₹9,339.09 unrounded', () {
+      // why: remaining 16,230 after today's 420; E = 22, D = 9: (16,230 x 22 - 18,950 x 8) / 22.
+      expect(_compute(_inputs()).expectedLeftover, Option<Money>.of(const Money(933909)));
+    });
+
+    test('compute leaves it none while too early', () {
+      expect(_compute(_inputs(today: _cycle.start.addDays(2))).expectedLeftover, const Option<Money>.none());
+    });
+  });
 }

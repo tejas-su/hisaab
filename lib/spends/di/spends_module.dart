@@ -37,6 +37,7 @@ void registerSpendsServices(GetIt getIt) => getIt
       ledger: getIt<LedgerRepository>(),
       recurring: getIt<RecurringRepository>(),
       settings: getIt<BudgetSettingsRepository>(),
+      summary: getIt<GetCycleSummary>(),
       periods: getIt<PeriodCalculator>(),
       clock: getIt<Clock>(),
     ),

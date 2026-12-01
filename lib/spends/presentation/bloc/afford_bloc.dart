@@ -123,7 +123,7 @@ class AffordBloc extends Bloc<AffordEvent, AffordState> {
 
   AffordAnswered _answered(AffordDraft draft, AffordContext context) {
     final AffordAnswer answer = Affordability.answer(
-      AffordInputs(price: draft.priceMoney, have: draft.haveMoney, room: context.room, days: context.days, usual: context.usual),
+      AffordInputs(price: draft.priceMoney, have: draft.haveMoney, room: context.room, days: context.days, usual: context.usual, carryNext: context.carryNext),
     );
     return AffordAnswered(
       draft,

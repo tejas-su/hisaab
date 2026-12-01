@@ -33,6 +33,7 @@ final class CycleSummary extends Equatable {
     this.savingsDue = Money.zero,
     this.fixedToday = Money.zero,
     this.carriedIn = Money.zero,
+    this.expectedLeftover = const Option<Money>.none(),
   });
 
   final PayCycle cycle;
@@ -90,6 +91,10 @@ final class CycleSummary extends Equatable {
   /// `CF`: the balance carried in from earlier cycles, already in [pool]; it may be negative (BR-26).
   final Money carriedIn;
 
+  /// The money likely left at payday, unrounded and possibly negative; [None] while BR-7 is too
+  /// early (BR-7, BR-24).
+  final Option<Money> expectedLeftover;
+
   /// What is left for the rest of the cycle after today's spending and today's extras (BR-4).
   Money get remaining => pool - spentToday - savedExtraToday;
 
@@ -109,5 +114,5 @@ final class CycleSummary extends Equatable {
 
   @override
   List<Object?> get props =>
-      <Object?>[cycle, today, pool, todayShare, spentToday, tomorrowShare, state, forecast, earliestEntryDate, spentThisWeek, savedYesterday, week, endsAtMonthEnd, savedExtraToday, waitingBills, income, billsDue, savingsDue, fixedToday, carriedIn];
+      <Object?>[cycle, today, pool, todayShare, spentToday, tomorrowShare, state, forecast, earliestEntryDate, spentThisWeek, savedYesterday, week, endsAtMonthEnd, savedExtraToday, waitingBills, income, billsDue, savingsDue, fixedToday, carriedIn, expectedLeftover];
 }

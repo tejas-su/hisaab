@@ -31,6 +31,7 @@ AffordContext _context({Option<RecurringRule> existing = const Option<RecurringR
       nextCycle: next,
       existingSaving: existing,
       existingSetAside: Money.zero,
+      carryNext: Money.zero,
     );
 
 void main() {

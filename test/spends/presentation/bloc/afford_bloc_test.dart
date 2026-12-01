@@ -42,6 +42,13 @@ void main() {
         ledger: ledger,
         recurring: recurring,
         settings: FakeBudgetSettingsRepository(),
+        summary: GetCycleSummary(
+          ledger: ledger,
+          recurring: recurring,
+          settings: FakeBudgetSettingsRepository(),
+          periods: const PeriodCalculator(),
+          clock: clock,
+        ),
         periods: const PeriodCalculator(),
         clock: clock,
       ),

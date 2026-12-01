@@ -256,7 +256,7 @@ final class FakeServices {
     ..registerSingleton<DeleteEverything>(DeleteEverything(backups: backups, reminders: reminders, nudges: nudges))
     ..registerSingleton<IsIncomeSetUp>(isIncomeSetUp)
     ..registerSingleton<GetAffordInputs>(
-      GetAffordInputs(ledger: ledger, recurring: recurring, settings: settings, periods: const PeriodCalculator(), clock: clock),
+      GetAffordInputs(ledger: ledger, recurring: recurring, settings: settings, summary: getCycleSummary, periods: const PeriodCalculator(), clock: clock),
     )
     ..registerSingleton<StartSavingFor>(
       StartSavingFor(

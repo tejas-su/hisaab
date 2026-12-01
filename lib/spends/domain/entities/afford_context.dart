@@ -14,6 +14,7 @@ final class AffordContext extends Equatable {
     required this.nextCycle,
     required this.existingSaving,
     required this.existingSetAside,
+    required this.carryNext,
   });
 
   /// The next cycle's money after its bills and its savings' capped put-ins.
@@ -35,6 +36,10 @@ final class AffordContext extends Equatable {
   /// What is set aside in [existingSaving]; [Money.zero] when there is none.
   final Money existingSetAside;
 
+  /// The money likely to carry into the next cycle: BR-7's spare at payday, unrounded; may be
+  /// negative, and [Money.zero] while BR-7 is too early (BR-24, BR-26).
+  final Money carryNext;
+
   @override
   List<Object?> get props => <Object?>[
     room,
@@ -43,5 +48,6 @@ final class AffordContext extends Equatable {
     nextCycle,
     existingSaving,
     existingSetAside,
+    carryNext,
   ];
 }

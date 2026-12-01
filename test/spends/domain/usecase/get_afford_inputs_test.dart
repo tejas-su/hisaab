@@ -103,13 +103,23 @@ void main() {
     );
   }
 
+  GetCycleSummary summaryOf(FakeClock clock, {BudgetSettingsRepository? summarySettings}) => GetCycleSummary(
+        ledger: ledger,
+        recurring: recurring,
+        settings: summarySettings ?? settings,
+        periods: const PeriodCalculator(),
+        clock: clock,
+      );
+
   Future<AffordContext> context([String name = '', DateTime? now]) async {
+    final FakeClock clock = FakeClock(now ?? DateTime(2026, 10, 26, 10, 30));
     final GetAffordInputs useCase = GetAffordInputs(
       ledger: ledger,
       recurring: recurring,
       settings: settings,
+      summary: summaryOf(clock),
       periods: const PeriodCalculator(),
-      clock: FakeClock(now ?? DateTime(2026, 10, 26, 10, 30)),
+      clock: clock,
     );
     return (await useCase(name).run()).getOrElse((Failure f) => fail(f.message));
   }
@@ -315,15 +325,70 @@ void main() {
 
     test('a failed read is passed on', () async {
       settings.failure = DatabaseFailure('disk');
+      final FakeClock clock = FakeClock(DateTime(2026, 10, 26));
       final GetAffordInputs useCase = GetAffordInputs(
         ledger: ledger,
         recurring: recurring,
         settings: settings,
+        summary: summaryOf(clock),
         periods: const PeriodCalculator(),
-        clock: FakeClock(DateTime(2026, 10, 26)),
+        clock: clock,
       );
 
       expect((await useCase('').run()).isLeft(), isTrue);
+    });
+
+    test('a failed summary read is passed on as the same Left', () async {
+      recurring.rules = <RecurringRule>[_salary];
+      final FakeBudgetSettingsRepository brokenSummarySettings = FakeBudgetSettingsRepository()
+        ..failure = DatabaseFailure('summary disk');
+      final FakeClock clock = FakeClock(DateTime(2026, 10, 26));
+      final GetAffordInputs useCase = GetAffordInputs(
+        ledger: ledger,
+        recurring: recurring,
+        settings: settings,
+        summary: summaryOf(clock, summarySettings: brokenSummarySettings),
+        periods: const PeriodCalculator(),
+        clock: clock,
+      );
+
+      final Either<Failure, AffordContext> result = await useCase('').run();
+
+      expect(result, Either<Failure, AffordContext>.left(DatabaseFailure('summary disk')));
+    });
+  });
+
+  group('GetAffordInputs carryNext (BR-24, BR-26)', () {
+    test('reads carryNext from the summary: (42,800 x 22 - 2,200 x 8) / 22 = 42,000', () async {
+      // why: Mon 26 Oct in 4 Oct to 3 Nov, so E = 22 and D = 9; ₹45,000 came in, ₹2,200 typed.
+      recurring.rules = <RecurringRule>[_salary];
+      addEntry(45000, const CalendarDate(2026, 10, 4), kind: EntryKind.got, recurringId: 1);
+      addEntry(2200, const CalendarDate(2026, 10, 10));
+
+      final AffordContext result = await context();
+
+      expect(result.carryNext, Money.fromMajor(42000));
+    });
+
+    test('carryNext is negative when the pace runs out before payday', () async {
+      // why: (2,000 x 22 - 22,000 x 8) / 22 = -6,000.
+      recurring.rules = <RecurringRule>[_salary];
+      addEntry(24000, const CalendarDate(2026, 10, 4), kind: EntryKind.got, recurringId: 1);
+      addEntry(22000, const CalendarDate(2026, 10, 10));
+
+      final AffordContext result = await context();
+
+      expect(result.carryNext, Money.fromMajor(-6000));
+    });
+
+    test('carryNext is ₹0 while BR-7 is too early (E < 3)', () async {
+      recurring.rules = <RecurringRule>[_salary];
+      addEntry(45000, const CalendarDate(2026, 10, 4), kind: EntryKind.got, recurringId: 1);
+      addEntry(2200, const CalendarDate(2026, 10, 4));
+
+      final AffordContext result = await context('', DateTime(2026, 10, 6, 10));
+
+      expect(result.carryNext, Money.zero);
     });
   });
 }

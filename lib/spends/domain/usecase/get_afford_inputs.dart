@@ -17,6 +17,7 @@ final class GetAffordInputs implements UseCase<AffordContext, String> {
     required this._ledger,
     required this._recurring,
     required this._settings,
+    required this._summary,
     required this._periods,
     required this._clock,
   });
@@ -24,25 +25,30 @@ final class GetAffordInputs implements UseCase<AffordContext, String> {
   final LedgerRepository _ledger;
   final RecurringRepository _recurring;
   final BudgetSettingsRepository _settings;
+  final GetCycleSummary _summary;
   final PeriodCalculator _periods;
   final Clock _clock;
 
-  /// Loads the next cycle's room and days, the usual day's spend, and the saving named [params]
-  /// (the item's name, may be empty).
+  /// Loads the next cycle's room and days, the usual day's spend, the likely carry from today's
+  /// summary, and the saving named [params] (the item's name, may be empty).
   ///
-  /// Returns [Right] with the context, or [Left] with `DatabaseFailure` when a read fails.
+  /// Returns [Right] with the context, or [Left] with the failure of whichever read failed first,
+  /// today's summary included.
   @override
   TaskEither<Failure, AffordContext> call(String params) =>
       _settings.read().flatMap(
         (BudgetSettings settings) => _recurring.activeRules().flatMap(
           (List<RecurringRule> rules) => _ledger.savingTotals().flatMap(
-            (SavingTotals totals) => _withHistory(
-              _Book(
-                rules: rules,
-                totals: totals,
-                today: _clock.today(),
-                cycles: _cyclesAround(_clock.today(), settings, rules),
-                name: params,
+            (SavingTotals totals) => _summary(const NoParams()).flatMap(
+              (CycleSummary summary) => _withHistory(
+                _Book(
+                  rules: rules,
+                  totals: totals,
+                  today: _clock.today(),
+                  cycles: _cyclesAround(_clock.today(), settings, rules),
+                  name: params,
+                  carryNext: summary.expectedLeftover.getOrElse(() => Money.zero),
+                ),
               ),
             ),
           ),
@@ -99,6 +105,7 @@ final class GetAffordInputs implements UseCase<AffordContext, String> {
         () => Money.zero,
         (RecurringRule saving) => _setAside(saving, book.totals),
       ),
+      carryNext: book.carryNext,
     );
   }
 
@@ -225,6 +232,7 @@ final class _Book {
     required this.today,
     required this.cycles,
     required this.name,
+    required this.carryNext,
   });
 
   final List<RecurringRule> rules;
@@ -232,4 +240,5 @@ final class _Book {
   final CalendarDate today;
   final _Cycles cycles;
   final String name;
+  final Money carryNext;
 }

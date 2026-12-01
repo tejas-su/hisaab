@@ -39,9 +39,9 @@ abstract final class SafeToSpend {
     final Money pool = _pool(inputs);
     final Money share = _share(pool, daysLeft);
     final Money remaining = pool - inputs.spentToday - inputs.savedExtraToday;
-    final RangeForecast forecast = SafeToSpend.forecast(
-      (cycle: inputs.cycle, today: inputs.today, remaining: remaining, paceSpentBefore: inputs.paceSpentBefore),
-    );
+    final ForecastInputs forecastInputs =
+        (cycle: inputs.cycle, today: inputs.today, remaining: remaining, paceSpentBefore: inputs.paceSpentBefore);
+    final RangeForecast forecast = SafeToSpend.forecast(forecastInputs);
     return CycleSummary(
       cycle: inputs.cycle,
       today: inputs.today,
@@ -63,6 +63,7 @@ abstract final class SafeToSpend {
       savingsDue: inputs.savingsDue,
       fixedToday: inputs.fixedToday,
       carriedIn: inputs.carriedIn,
+      expectedLeftover: expectedLeftover(forecastInputs),
     );
   }
 
@@ -145,13 +146,12 @@ abstract final class SafeToSpend {
   // why: BR-7 pace uses only typed spending (V_prev / E); bills arrive on schedule, not at a pace.
   static RangeForecast forecast(ForecastInputs inputs) {
     final Money remaining = inputs.remaining;
-    final int daysLeft = inputs.cycle.daysLeftFrom(inputs.today);
     final int elapsed = inputs.cycle.daysElapsedBefore(inputs.today);
     if (elapsed < _minimumHistoryDays) {
       return const TooEarlyToForecast();
     }
     final int paceTotal = inputs.paceSpentBefore.amountMinor;
-    final int spareTimesElapsed = remaining.amountMinor * elapsed - paceTotal * (daysLeft - 1);
+    final int spareTimesElapsed = _spareTimesElapsed(inputs, elapsed);
     if (spareTimesElapsed >= 0) {
       return LastsTillPayday(_roundToHundred(spareTimesElapsed / elapsed, remaining));
     }
@@ -159,6 +159,25 @@ abstract final class SafeToSpend {
       return RunsOut(inputs.today);
     }
     return RunsOut(inputs.today.addDays(_floorDiv(remaining.amountMinor * elapsed, paceTotal) + 1));
+  }
+
+  /// The money likely left at payday at the current pace (BR-7's spare before its ₹100 rounding),
+  /// floored to the paisa; it may be negative. *Can I afford it?* counts it as `carryNext` (BR-24).
+  ///
+  /// Returns [None] while BR-7 is too early (fewer than 3 days have passed), as [forecast] does.
+  static Option<Money> expectedLeftover(ForecastInputs inputs) {
+    final int elapsed = inputs.cycle.daysElapsedBefore(inputs.today);
+    if (elapsed < _minimumHistoryDays) {
+      return const Option<Money>.none();
+    }
+    final int leftover = _floorDiv(_spareTimesElapsed(inputs, elapsed), elapsed);
+    return Option<Money>.of(Money(leftover, currency: inputs.remaining.currency));
+  }
+
+  /// `remaining × E − V_prev × (D − 1)`: BR-7's spare at payday, times the [elapsed] days.
+  static int _spareTimesElapsed(ForecastInputs inputs, int elapsed) {
+    final int daysLeft = inputs.cycle.daysLeftFrom(inputs.today);
+    return inputs.remaining.amountMinor * elapsed - inputs.paceSpentBefore.amountMinor * (daysLeft - 1);
   }
 
   static Option<Money> _laterShare(Money remaining, int daysLeft) =>
