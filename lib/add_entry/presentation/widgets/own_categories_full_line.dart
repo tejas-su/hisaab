@@ -8,7 +8,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../../ledger/ledger.dart';
 
 /// Takes the *New* tile's place on the *More* step when the most of the user's own are shown,
-/// saying how to make room (FR-AD-9, D225); never a dead button.
+/// saying how to make room (FR-AD-9, D243); never a dead button.
 class OwnCategoriesFullLine extends StatelessWidget {
   const OwnCategoriesFullLine({super.key});
 

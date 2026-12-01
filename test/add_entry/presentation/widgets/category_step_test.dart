@@ -136,7 +136,7 @@ void main() {
     });
   });
 
-  group('own categories past the grid (FR-AD-9, D225)', () {
+  group('own categories past the grid (FR-AD-9, D243)', () {
     late FakeServices services;
     late AddEntryBloc bloc;
     final List<Category> builtIn = seedCategories.where((Category c) => c.kind == EntryKind.spent).toList();
@@ -172,21 +172,21 @@ void main() {
     }
 
     const ValueKey<String> more = ValueKey<String>('more-categories');
-    testWidgets('with 3 own, More follows them and reads "More categories" (D227)', (WidgetTester tester) async {
+    testWidgets('with 3 own, More follows them and reads "More categories" (D245)', (WidgetTester tester) async {
       await pumpGrid(tester, 3);
       expect(find.byType(CategoryTile), findsNWidgets(12));
       expect(find.byKey(const ValueKey<String>('tile-own_22')), findsOneWidget);
       expect(tester.widget<CategoryTile>(find.byKey(more)).semanticLabel, 'More categories');
     });
 
-    testWidgets('tapping More with 3 own opens the More sheet (D227)', (WidgetTester tester) async {
+    testWidgets('tapping More with 3 own opens the More sheet (D245)', (WidgetTester tester) async {
       await pumpGrid(tester, 3);
       await tester.tap(find.byKey(more));
       await tester.settle();
       expect(bloc.state.form.step, AddEntryStep.more);
     });
 
-    testWidgets('with no own, More sits right after the 8 (D227)', (WidgetTester tester) async {
+    testWidgets('with no own, More sits right after the 8 (D245)', (WidgetTester tester) async {
       await pumpGrid(tester, 0);
       expect(find.byType(CategoryTile), findsNWidgets(9));
       expect(find.byKey(more), findsOneWidget);

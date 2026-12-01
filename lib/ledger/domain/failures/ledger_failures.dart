@@ -47,7 +47,7 @@ final class CategoryNameTakenFailure extends Failure {
   const CategoryNameTakenFailure(super.message);
 }
 
-/// Adding or bringing back a category of the user's own when `OwnCategories.max` are shown (D138, D225).
+/// Adding or bringing back a category of the user's own when `OwnCategories.max` are shown (D138, D243).
 final class OwnCategoryLimitFailure extends Failure {
   const OwnCategoryLimitFailure() : super('${OwnCategories.max} of your own is the most');
 }

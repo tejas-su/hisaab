@@ -13,10 +13,10 @@ abstract final class AppIcons {
   static const AppIconData settings = HugeIcons.strokeRoundedSlidersHorizontal;
   static const AppIconData add = HugeIcons.strokeRoundedAdd01;
 
-  /// The Add tray's *More* tile: the user's own categories past the grid (D225).
+  /// The Add tray's *More* tile: the user's own categories past the grid (D243).
   static const AppIconData moreCategories = HugeIcons.strokeRoundedGridView;
 
-  /// The *More* sheet's name box (D226).
+  /// The *More* sheet's name box (D244).
   static const AppIconData search = HugeIcons.strokeRoundedSearch01;
   static const AppIconData calendar = HugeIcons.strokeRoundedCalendar03;
   static const AppIconData payday = HugeIcons.strokeRoundedFlag02;

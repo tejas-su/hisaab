@@ -15,7 +15,7 @@ enum AddEntryStep {
   newIcon,
 
   /// The *More* sheet: own categories past the grid, the ready-made words and the name box
-  /// (D225, D226, D227).
+  /// (D243, D244, D245).
   more,
 }
 
@@ -93,19 +93,19 @@ final class EntryForm extends Equatable {
   bool get _hasMore => _ownCount >= OwnCategories.gridSlots;
 
   /// The tiles on the grid: all of them, or from 4 own, the built-in ones and own #1–3, so
-  /// slot 12 can be *More* (D225).
+  /// slot 12 can be *More* (D243).
   List<Category> get gridTiles => _hasMore
       ? <Category>[...tiles.where((Category c) => !c.isOwn), ..._own.take(OwnCategories.gridSlots - 1)]
       : tiles;
 
-  /// The user's own categories behind *More*, oldest first; empty while they all fit (D225).
+  /// The user's own categories behind *More*, oldest first; empty while they all fit (D243).
   List<Category> get moreTiles => _hasMore ? _own.skip(OwnCategories.gridSlots - 1).toList() : const <Category>[];
 
   /// Whether the grid ends with the *More* tile: on *Spent* always, as it is where categories are
-  /// made (D227).
+  /// made (D245).
   bool get showsMore => kind == EntryKind.spent;
 
-  /// Whether the *More* step offers *New*: past the grid and under the cap (D225).
+  /// Whether the *More* step offers *New*: past the grid and under the cap (D243).
   bool get canAddMore => _hasMore && _ownCount < OwnCategories.max;
 
   /// Returns a copy with the given fields replaced.

@@ -93,7 +93,7 @@ These are app-specific, and the rules files carry the details.
 - **No red, no green, no category colours.** State is shown by fill, outline, hatch and words. The one exception is the `danger` token on the *Delete everything* hold key (D142).
 - **Icons:** Hugeicons only, through `AppIcon`, always with a label. A glyph the free set lacks is drawn in Hugeicons' format in `HisaabGlyphs` (`lib/core/design/hisaab_glyphs.dart`), reusing an original's corner curves (D48).
 - **Adaptive layout:** never lock orientation or assume a portrait phone. Read `context.layout` (`lib/core/layout/`), never raw `MediaQuery` widths. Nothing straddles a fold. New screens are tested at the `TestWindows` sizes (UI_DESIGN §13).
-- **Entry speed:** the Add flow is Add → digits → Next → tile. Never add a tap or a field to it, and never reorder categories, the keypad or the dock. Two controls sit off that path, and neither moves anything: the *More* tile after the categories (D227) and the *your usual* pill under the amount (D153).
+- **Entry speed:** the Add flow is Add → digits → Next → tile. Never add a tap or a field to it, and never reorder categories, the keypad or the dock. Two controls sit off that path, and neither moves anything: the *More* tile after the categories (D245) and the *your usual* pill under the amount (D153).
 - **Signing secrets:** never read, copy or print `key.properties`, keystores or their passwords. `.claude/settings.json` and `.claude/hooks/guard-secrets.sh` block it; if they block a command, ask the owner to run it (D159).
 - **Privacy:** no network access, no analytics. Never log notes or amounts with personal text. The only data that leaves the device is the Ask AI export the user triggers and previews.
 

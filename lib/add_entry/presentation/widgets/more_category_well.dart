@@ -8,7 +8,7 @@ import '../../../core/extensions/build_context_extensions.dart';
 import '../../../core/widgets/pressable.dart';
 
 /// One compact well on the *More* step: an icon with its word under it, in the icon picker's
-/// look (64dp `sunk` squircle; D225). Tapping it saves into that category, or opens *New*.
+/// look (64dp `sunk` squircle; D243). Tapping it saves into that category, or opens *New*.
 ///
 /// [flashed] fills it `ink` while its save runs, like a grid tile (FR-AD-5).
 class MoreCategoryWell extends StatelessWidget {

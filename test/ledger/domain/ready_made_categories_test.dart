@@ -3,7 +3,7 @@ import 'package:hisaab/ledger/presentation/category_icon_groups.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('ReadyMadeCategories (D226)', () {
+  group('ReadyMadeCategories (D244)', () {
     final List<String> words = <String>[for (final (String _, List<String> keys) in ReadyMadeCategories.groups) ...keys];
 
     test('offers words with no built-in home, Groceries included', () {

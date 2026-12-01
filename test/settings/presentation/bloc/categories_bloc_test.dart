@@ -57,7 +57,7 @@ void main() {
       expect(ready(bloc).problem, const Option<CategoryProblem>.none());
     });
 
-    test('adding a thirteenth is refused as full (D225)', () async {
+    test('adding a thirteenth is refused as full (D243)', () async {
       final CategoriesBloc bloc = build();
       await bloc.dispatch(const CategoriesLoadRequested());
       for (int n = 1; n <= 13; n++) {

@@ -206,7 +206,7 @@ void main() {
       expect(repository.categories.first.iconKey, 'food');
     });
 
-    testWidgets('with 5 of the user\'s own, Add a category is still there (D225)', (WidgetTester tester) async {
+    testWidgets('with 5 of the user\'s own, Add a category is still there (D243)', (WidgetTester tester) async {
       for (int n = 1; n <= 5; n++) {
         await repository.addOwn(name: 'Own $n', iconKey: 'tag').run();
       }

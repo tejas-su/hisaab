@@ -142,7 +142,7 @@ class AddEntryBloc extends Bloc<AddEntryEvent, AddEntryState> {
     await _saveInNamed(emit, current.form, NewCategory(name: current.form.draftName, iconKey: current.form.draftIconKey, labels: event.labels));
   }
 
-  /// Saves the entry in the ready-made word's category, made on first use (FR-AD-9 AC-8, D226).
+  /// Saves the entry in the ready-made word's category, made on first use (FR-AD-9 AC-8, D244).
   Future<void> _onReadyMadePicked(AddEntryReadyMadePicked event, Emitter<AddEntryState> emit) async {
     final AddEntryState current = state;
     if (current is! AddEntryEditing) {

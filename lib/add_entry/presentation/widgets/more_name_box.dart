@@ -8,7 +8,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../../ledger/ledger.dart';
 
 /// The quiet name box at the top of the *More* sheet: typing filters the sheet, and a name
-/// that matches nothing can be saved (FR-AD-9 AC-8, D226). It is never focused on open, so
+/// that matches nothing can be saved (FR-AD-9 AC-8, D244). It is never focused on open, so
 /// the sheet opens with the keyboard down, and a tap or drag anywhere else puts the keyboard away.
 class MoreNameBox extends StatefulWidget {
   const MoreNameBox({super.key, required this.initial, required this.onChanged});

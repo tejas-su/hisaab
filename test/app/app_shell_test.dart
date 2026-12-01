@@ -275,7 +275,7 @@ void main() {
       await settle(tester);
       await tester.tap(find.byKey(const ValueKey<String>('more-categories')));
       await settle(tester);
-      // why: Gym is a ready-made word (D226), so typing it offers the word, which makes the category.
+      // why: Gym is a ready-made word (D244), so typing it offers the word, which makes the category.
       await tester.enterText(find.byKey(const ValueKey<String>('more-name')), 'Gym');
       await settle(tester);
       await tester.tap(find.byKey(const ValueKey<String>('word-gym')));

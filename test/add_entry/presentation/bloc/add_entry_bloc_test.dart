@@ -379,7 +379,7 @@ void main() {
             Category(id: 20 + i, key: 'own_${20 + i}', iconKey: 'tag', kind: EntryKind.spent, sort: 8 + i, customName: 'C$i', hidden: i == hiddenIndex),
         ];
 
-    test('More opens the More step, and Back returns to the grid with the amount kept (D225)', () async {
+    test('More opens the More step, and Back returns to the grid with the amount kept (D243)', () async {
       final AddEntryBloc bloc = build(categories: <Category>[...seedCategories, ...ownCategories(5)]);
       await type(bloc, '250');
       await bloc.dispatch(const AddEntryNextPressed());
@@ -391,14 +391,14 @@ void main() {
       expect((bloc.state.form.step, bloc.state.form.rupees), (AddEntryStep.category, 250));
     });
 
-    test('hiding one of 4 own leaves 3: all on the grid, and More holds none of them (D225, D227)', () {
+    test('hiding one of 4 own leaves 3: all on the grid, and More holds none of them (D243, D245)', () {
       final EntryForm form = build(categories: <Category>[...seedCategories, ...ownCategories(4, hiddenIndex: 1)]).state.form;
       expect(form.moreTiles, isEmpty);
       expect(form.gridTiles.map((Category c) => c.id).skip(8), <int>[20, 22, 23]);
       expect(form.showsMore, isTrue);
     });
 
-    test('editing an entry, More is offered and an extra takes the entry (FR-AD-8, D225)', () async {
+    test('editing an entry, More is offered and an extra takes the entry (FR-AD-8, D243)', () async {
       final Entry entry = ledger.entries.firstWhere((Entry e) => e.kind == EntryKind.spent && e.recurringId == null);
       final AddEntryBloc bloc = build(categories: <Category>[...seedCategories, ...ownCategories(5)], editing: Option<Entry>.of(entry));
       expect(bloc.state.form.moreTiles.map((Category c) => c.id), <int>[23, 24]);
@@ -409,7 +409,7 @@ void main() {
       expect(ledger.saved.last.categoryId, 24);
     });
 
-    group('ready-made words on the More sheet (FR-AD-9 AC-8, D226)', () {
+    group('ready-made words on the More sheet (FR-AD-9 AC-8, D244)', () {
       final Map<int, String> labels = <int, String>{SeedCategoryIds.food: 'Food'};
 
       Future<AddEntryBloc> onMore({List<Category>? categories}) async {

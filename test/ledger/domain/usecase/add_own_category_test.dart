@@ -71,7 +71,7 @@ void main() {
       }
     }
 
-    test('a fifth shown category is allowed (D225)', () async {
+    test('a fifth shown category is allowed (D243)', () async {
       await addMany(4);
 
       expect((await add('Salon')).isRight(), isTrue);

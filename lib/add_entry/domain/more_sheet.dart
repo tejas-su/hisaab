@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../ledger/ledger.dart';
 
-/// One well the *More* sheet can show (FR-AD-9 AC-8, D226).
+/// One well the *More* sheet can show (FR-AD-9 AC-8, D244).
 sealed class MoreWell extends Equatable {
   const MoreWell();
 }
@@ -55,7 +55,7 @@ final class MoreSheetContent extends Equatable {
   List<Object?> get props => <Object?>[full, yours, for (final (String group, List<MoreWordChoice> list) in words) ...<Object?>[group, list], results];
 }
 
-/// Works out the *More* sheet for a typed name (FR-AD-9 AC-8, D226).
+/// Works out the *More* sheet for a typed name (FR-AD-9 AC-8, D244).
 abstract final class MoreSheet {
   /// Builds the sheet from the [shown] *Spent* categories, the [extras] behind *More*, and the
   /// typed [query]. [labelOf] and [wordOf] give the localised names.

@@ -73,7 +73,7 @@ void main() {
     });
   });
 
-  group('grid and More (FR-AD-9, D225)', () {
+  group('grid and More (FR-AD-9, D243)', () {
     List<Category> ownCategories(int count) => <Category>[
           for (int i = 0; i < count; i++)
             Category(id: 20 + i, key: 'own_${20 + i}', iconKey: 'tag', kind: EntryKind.spent, sort: 8 + i, customName: 'C$i'),
@@ -89,7 +89,7 @@ void main() {
         );
     List<int> ids(List<Category> categories) => categories.map((Category c) => c.id).toList();
 
-    test('with 3 own, all are on the grid and More follows them, holding none (D227)', () {
+    test('with 3 own, all are on the grid and More follows them, holding none (D245)', () {
       final EntryForm form = formWith(3);
       expect((form.showsMore, form.canAddMore), (true, false));
       expect(form.gridTiles, form.tiles);

@@ -8,7 +8,7 @@
 
 **Tech Stack:** Flutter 3.47, flutter_bloc, fpdart, gen-l10n.
 
-**Spec:** `docs/superpowers/specs/2026-11-26-more-categories-design.md` (Revision 2), mockup `docs/design/mockups/55-more-categories-options.html`.
+**Spec:** `docs/superpowers/specs/2026-11-26-more-categories-design.md` (Revision 2), mockup `docs/design/mockups/57-more-categories-options.html`.
 
 ## Global Constraints
 
@@ -142,6 +142,6 @@
 
 - [ ] SPEC: rewrite FR-AD-9 AC-8 to Revision 2; add to BR-11 the ready-made words and the overlap rule; add edge cases (typed built-in name, hidden word brought back, Undo hides it).
 - [ ] UI_DESIGN: update the More sheet sentence.
-- [ ] DECISIONS: add **D226** (More is the catalogue with a name box; overlaps hidden; Groceries kept; Undo only for a made category).
+- [ ] DECISIONS: add **D244** (More is the catalogue with a name box; overlaps hidden; Groceries kept; Undo only for a made category).
 - [ ] Run `flutter analyze` → clean; `flutter test` → all pass; `scripts/changed_lines_coverage.sh main` → ≥ 90%.
-- [ ] Commit: `docs: D226 More catalogue`.
+- [ ] Commit: `docs: D244 More catalogue`.

@@ -2449,13 +2449,13 @@ abstract class AppLocalizations {
   /// **'Your own'**
   String get ownCategoriesRule;
 
-  /// Shown in place of New when the most of the user's own are shown (D138, D225)
+  /// Shown in place of New when the most of the user's own are shown (D138, D243)
   ///
   /// In en, this message translates to:
   /// **'{max} of your own is the most. Hide one in Settings to make room.'**
   String ownCategoriesFull(int max);
 
-  /// The last tile on the Add tray's Spent grid; opens the More sheet (D225, D227)
+  /// The last tile on the Add tray's Spent grid; opens the More sheet (D243, D245)
   ///
   /// In en, this message translates to:
   /// **'More'**
@@ -2467,25 +2467,25 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{More categories} other{More categories, {count} more}}'**
   String moreCategoriesLabel(int count);
 
-  /// TalkBack label of Back on the More step (D225)
+  /// TalkBack label of Back on the More step (D243)
   ///
   /// In en, this message translates to:
   /// **'Back to categories'**
   String get backToCategories;
 
-  /// Hint in the name box at the top of the More sheet (D226)
+  /// Hint in the name box at the top of the More sheet (D244)
   ///
   /// In en, this message translates to:
   /// **'Type a name'**
   String get moreNameHint;
 
-  /// TalkBack label of the More sheet's name box (D226)
+  /// TalkBack label of the More sheet's name box (D244)
   ///
   /// In en, this message translates to:
   /// **'Type a name to find or make a category'**
   String get moreNameLabel;
 
-  /// Under the More sheet's results when a typed word belongs to a built-in, e.g. Cab is in Travel (D226)
+  /// Under the More sheet's results when a typed word belongs to a built-in, e.g. Cab is in Travel (D244)
   ///
   /// In en, this message translates to:
   /// **'{word} is in {category}'**

@@ -21,7 +21,7 @@ import 'tray_step_title.dart';
 ///
 /// On *Spent*, the user's own categories follow the 8 on row 3, then a *More* tile that opens
 /// the sheet where categories are picked or made; from 4 own, it is slot 12 and holds own #4
-/// onward (FR-AD-9, D138, D225, D227).
+/// onward (FR-AD-9, D138, D243, D245).
 ///
 /// Date and note are optional chips. In edit mode a Delete chip appears (FR-AD-8).
 class CategoryStep extends StatelessWidget {
@@ -99,7 +99,7 @@ class CategoryStep extends StatelessWidget {
     );
   }
 
-  /// The grid's tiles in order, with `null` standing for the *More* tile (D227).
+  /// The grid's tiles in order, with `null` standing for the *More* tile (D245).
   static List<Category?> _cells(EntryForm form) => <Category?>[...form.gridTiles, if (form.showsMore) null];
 
   Widget _grid(

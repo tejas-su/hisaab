@@ -1,5 +1,5 @@
 /// The curated words the *More* sheet offers as ready-made categories: a tap saves the entry
-/// and makes the category on first use (FR-AD-9 AC-8, D226).
+/// and makes the category on first use (FR-AD-9 AC-8, D244).
 ///
 /// Words that already belong to a built-in category are left out, so one kind of spending is
 /// never split across two categories (BR-11); typing one points to its built-in instead.

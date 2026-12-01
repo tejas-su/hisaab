@@ -151,12 +151,12 @@
 **Files:**
 - Modify: `docs/SPEC.md` (the glossary row at line 67; BR-11 at line 268: "up to **12**, the first 3 on the grid, the rest under *More* once there are 5"; FR-AD-9 AC-1 for the link at 4 and *More* from 5; a new AC for the *More* step; FR-SE-2 AC-1 "2 of 12"; E45 with the swap back; new edge cases for hiding back to 4 and for *More* in edit mode)
 - Modify: `docs/UI_DESIGN.md:366` (tray grid) and `:500` ("2 of 12")
-- Modify: `docs/DECISIONS.md`: append **D225** (2026-11-26): *Up to 12 own categories; from the 5th, slot 12 is More* (supersedes D138's cap of 4; rejected: a choose-3 setting, a 4th grid row, a name inside Other, swap a slot)
-- Modify: `docs/design/mockups/33-own-categories.html`: a short note that D225 changes the full state (no new mockup)
+- Modify: `docs/DECISIONS.md`: append **D243** (2026-11-26): *Up to 12 own categories; from the 5th, slot 12 is More* (supersedes D138's cap of 4; rejected: a choose-3 setting, a 4th grid row, a name inside Other, swap a slot)
+- Modify: `docs/design/mockups/33-own-categories.html`: a short note that D243 changes the full state (no new mockup)
 
 - [ ] **Step 1:** Make the doc edits above. Every new AC cites the test names from Tasks 2–5.
 - [ ] **Step 2:** Run `flutter analyze`. Expected: `No issues found!`
 - [ ] **Step 3:** Run `flutter test`. Expected: all pass.
 - [ ] **Step 4:** Run `scripts/changed_lines_coverage.sh main`. Expected: ≥ 90%; list any uncovered line with a reason.
 - [ ] **Step 5:** Ask `design-content` to review the 4 new or changed ARB strings, and apply what it changes.
-- [ ] **Step 6:** Commit `docs: D225 more own categories`.
+- [ ] **Step 6:** Commit `docs: D243 more own categories`.

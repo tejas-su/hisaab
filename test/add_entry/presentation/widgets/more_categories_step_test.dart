@@ -46,7 +46,7 @@ void main() {
         editing: editing,
       );
 
-  group('MoreCategoriesStep (FR-AD-9, D225)', () {
+  group('MoreCategoriesStep (FR-AD-9, D243)', () {
     Future<AddEntryBloc> pumpStep(WidgetTester tester, AddEntryState Function(EntryForm form) stateOf, {required int own, String typed = '', Size size = TestWindows.phone, double textScale = 1}) async {
       final AddEntryBloc bloc = await tester.buildBloc(() => newBloc(withOwn(own)));
       addTearDown(bloc.close);
@@ -80,7 +80,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('with no name: the name box, Your own (#4 onward), then the ready-made groups (D226)', (WidgetTester tester) async {
+    testWidgets('with no name: the name box, Your own (#4 onward), then the ready-made groups (D244)', (WidgetTester tester) async {
       await pumpStep(tester, AddEntryEditing.new, own: 5);
       expect(find.byKey(const ValueKey<String>('more-name')), findsOneWidget);
       expect(find.byKey(const ValueKey<String>('tile-own_22')), findsNothing);
@@ -138,7 +138,7 @@ void main() {
       expect(find.byKey(const ValueKey<String>('save-typed')), findsNothing);
     });
 
-    testWidgets('looks like the icon picker: a Your own heading over compact wells (D225)', (WidgetTester tester) async {
+    testWidgets('looks like the icon picker: a Your own heading over compact wells (D243)', (WidgetTester tester) async {
       final SemanticsHandle handle = tester.ensureSemantics();
       await pumpStep(tester, AddEntryEditing.new, own: 5);
       expect(find.byType(CategoryTile), findsNothing);
@@ -184,7 +184,7 @@ void main() {
     }
   });
 
-  group('the tray with More (FR-AD-9, D225)', () {
+  group('the tray with More (FR-AD-9, D243)', () {
     late CycleSummary summary;
 
     setUp(() async {
@@ -244,7 +244,7 @@ void main() {
       expect(services.categories.categories.where((Category c) => c.isOwn), isEmpty);
     });
 
-    testWidgets('More, then Chai, makes Chai and saves in it; the tray closes (D226)', (WidgetTester tester) async {
+    testWidgets('More, then Chai, makes Chai and saves in it; the tray closes (D244)', (WidgetTester tester) async {
       await openOnGrid(tester, withOwn(5));
       await tapMore(tester);
       await tester.tap(find.byKey(const ValueKey<String>('word-chai')));
@@ -254,7 +254,7 @@ void main() {
       expect(find.byKey(const ValueKey<String>('word-chai')), findsNothing);
     });
 
-    testWidgets('More, then typing "Chai stall", then Save in it, makes it and saves (D226)', (WidgetTester tester) async {
+    testWidgets('More, then typing "Chai stall", then Save in it, makes it and saves (D244)', (WidgetTester tester) async {
       await openOnGrid(tester, withOwn(5));
       await tapMore(tester);
       await tester.enterText(find.byKey(const ValueKey<String>('more-name')), 'Chai stall');

@@ -19,7 +19,7 @@ import 'tray_step_title.dart';
 
 /// The *More* sheet: a quiet name box, then *Your own* past the grid, then the ready-made words
 /// in the icon sheet's groups, as compact wells; one tap saves, making a word's category on
-/// first use. Typing narrows it, and a name nothing matches can be saved (FR-AD-9 AC-8, D226).
+/// first use. Typing narrows it, and a name nothing matches can be saved (FR-AD-9 AC-8, D244).
 class MoreCategoriesStep extends StatelessWidget {
   const MoreCategoriesStep({super.key, required this.state});
 
