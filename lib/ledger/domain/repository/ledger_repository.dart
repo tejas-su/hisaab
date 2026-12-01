@@ -1,6 +1,7 @@
 import 'package:fpdart/fpdart.dart';
 
 import '../../../core/errors/failure.dart';
+import '../../../core/money/money.dart';
 import '../../../core/time/calendar_date.dart';
 import '../entities/entry.dart';
 import '../entities/entry_draft.dart';
@@ -79,6 +80,13 @@ abstract interface class LedgerRepository {
   ///
   /// Returns [Right] with the answer, or [Left] with `DatabaseFailure`.
   TaskEither<Failure, bool> anyGot();
+
+  /// The money held from entries dated `from <= date < before`, counted as `H` counts it (BR-26):
+  /// *Got* (*Not logged* too) and paybacks plus, *Spent* (as paid, D227) and *Saved* minus, *Used*
+  /// and card bills nothing. It may be negative; it is [Money.zero] when [before] is not after [from].
+  ///
+  /// Returns [Right] with the balance, or [Left] with `DatabaseFailure`.
+  TaskEither<Failure, Money> balanceBetween(CalendarDate from, CalendarDate before);
 
   /// What was put into each saving by its rule and what was used from it, all time (BR-19).
   ///

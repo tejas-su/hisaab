@@ -182,6 +182,11 @@ final class _ProjectedLedger implements LedgerRepository {
         _book.firstLogged.alt(_book._earliestSaved),
       );
 
+  // why: a later task (the widget projection) replaces this; until then a projected day carries nothing.
+  @override
+  TaskEither<Failure, Money> balanceBetween(CalendarDate from, CalendarDate before) =>
+      TaskEither<Failure, Money>.right(Money.zero);
+
   @override
   Stream<void> get changes => const Stream<void>.empty();
 

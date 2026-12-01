@@ -211,6 +211,24 @@ final class FakeLedgerRepository implements LedgerRepository {
   TaskEither<Failure, bool> anyGot() => _run(() => entries.any((Entry e) => e.kind == EntryKind.got));
 
   @override
+  TaskEither<Failure, Money> balanceBetween(CalendarDate from, CalendarDate before) => _run(() {
+        bool inRange(CalendarDate d) => !d.isBefore(from) && d.isBefore(before);
+        Money held = Money.zero;
+        for (final Entry e in entries.where((Entry e) => inRange(e.date))) {
+          held = switch (e.kind) {
+            EntryKind.got => held + e.amount,
+            EntryKind.spent => held - e.paid,
+            EntryKind.saved => held - e.amount,
+            _ => held,
+          };
+        }
+        for (final PaidBack p in paidBack.where((PaidBack p) => inRange(p.date))) {
+          held = held + p.amount;
+        }
+        return held;
+      });
+
+  @override
   TaskEither<Failure, SavingTotals> savingTotals() => _run(() {
         Money sumOf(Iterable<Entry> rows) => rows.fold(Money.zero, (Money total, Entry e) => total + e.amount);
         final Set<int> ids = <int>{

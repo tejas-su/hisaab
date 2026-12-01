@@ -42,6 +42,10 @@ abstract interface class EntriesLocalDataSource {
   /// Whether any *Got* row exists.
   Future<bool> anyGot();
 
+  /// The money held from entries dated `fromIso <= date < beforeIso`, in paise: *Got* and paybacks
+  /// plus, *Spent* (as paid) and *Saved* minus, *Used* and card bills nothing (BR-26).
+  Future<int> balanceMinorBetween(String fromIso, String beforeIso);
+
   /// Per saving rule id: the sum of its posted *Saved* rows (`putInMinor`) and of the *Used* rows
   /// linked to it (`usedMinor`), plus whether any *Used* row exists at all (`anyUse`).
   Future<({Map<int, int> putInMinor, Map<int, int> usedMinor, bool anyUse})>
@@ -189,6 +193,26 @@ final class SqfliteEntriesLocalDataSource implements EntriesLocalDataSource {
       <Object?>[EntryKindValues.got],
     );
     return rows.single.intAt('any') == 1;
+  }
+
+  @override
+  Future<int> balanceMinorBetween(String fromIso, String beforeIso) async {
+    const String total = 'total';
+    final List<Map<String, Object?>> entries = await _db.rawQuery(
+      'SELECT COALESCE(SUM(CASE ${TransactionColumns.kind} '
+      "WHEN '${EntryKindValues.got}' THEN ${TransactionColumns.amountMinor} "
+      "WHEN '${EntryKindValues.spent}' THEN -${TransactionColumns.amountMinor} "
+      "WHEN '${EntryKindValues.saved}' THEN -${TransactionColumns.amountMinor} "
+      'ELSE 0 END), 0) AS $total '
+      'FROM ${Tables.transactions} WHERE ${TransactionColumns.date} >= ? AND ${TransactionColumns.date} < ?',
+      <Object?>[fromIso, beforeIso],
+    );
+    final List<Map<String, Object?>> paybacks = await _db.rawQuery(
+      'SELECT COALESCE(SUM(${PaybackColumns.amountMinor}), 0) AS $total '
+      'FROM ${Tables.paybacks} WHERE ${PaybackColumns.date} >= ? AND ${PaybackColumns.date} < ?',
+      <Object?>[fromIso, beforeIso],
+    );
+    return entries.single.intAt(total) + paybacks.single.intAt(total);
   }
 
   @override

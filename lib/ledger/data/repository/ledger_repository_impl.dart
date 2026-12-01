@@ -160,6 +160,11 @@ final class LedgerRepositoryImpl implements LedgerRepository {
   TaskEither<Failure, bool> anyGot() => dbTask(_entries.anyGot);
 
   @override
+  TaskEither<Failure, Money> balanceBetween(CalendarDate from, CalendarDate before) => before.isAfter(from)
+      ? dbTask(() async => Money(await _entries.balanceMinorBetween(from.toIso(), before.toIso())))
+      : TaskEither<Failure, Money>.right(Money.zero);
+
+  @override
   TaskEither<Failure, SavingTotals>
   savingTotals() => dbTask(_entries.savingTotals).map(
     (({Map<int, int> putInMinor, Map<int, int> usedMinor, bool anyUse}) rows) =>
