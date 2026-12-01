@@ -18,7 +18,7 @@ SpendsLoadRequested / EarlierPressed / LaterPressed       FR-SP-1 (one restartab
      → BudgetSettingsRepository.read, RecurringRepository.activeRules → PeriodCalculator.cycleFor (stepped back)
      → CategoryRepository.all
      → LedgerRepository.entriesBetween(previous.start, cycle.end), firstLoggedOn
-     → CarryStart.countsFrom + LedgerRepository.balanceBetween → SpendsOverview.carriedIn (`CF`, BR-26)
+     → GetCarriedIn (the ledger's shared carry helper) → SpendsOverview.carriedIn (`CF`, BR-26)
      → GetSuggestedLimits (current cycle only)             BR-12
      → PaceSeries.of, CategoryShares.of, InsightRules.evaluate, + LimitOffer, take 3
   → SpendsReady | SpendsFailed

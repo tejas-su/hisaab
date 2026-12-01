@@ -19,7 +19,7 @@ HomeBloc / AddEntryBloc / CompleteOnboarding
 GetCycleSummary
   → PayRuleSchedule.payRuleOf(salary rule)        BR-1 (no salary rule → calendar month)
   → PeriodCalculator.cycleFor(today, rule, monthStart)
-  → CarryStart.countsFrom + LedgerRepository.balanceBetween → CycleInputs.carriedIn (CF, BR-26)
+  → GetCarriedIn (CarryStart.normalised + LedgerRepository.balanceBetween) → CycleInputs.carriedIn (CF, BR-26)
   → SafeToSpend.compute(CycleInputs)              BR-3..BR-7 → CycleSummary
 Every write → LedgerRepository.changes (Stream<void>) → HomeBloc reloads (HomeLoadRequested)   BR-10
 Rule edits  → RecurringRepository.changes → HomeBloc, BillsBloc reload
@@ -33,7 +33,7 @@ Rule edits  → RecurringRepository.changes → HomeBloc, BillsBloc reload
 | `RecurringRule`, `RecurringDraft`, `Schedule`, `Frequency` | `domain/entities/` | Rules and their schedule (BR-9) |
 | `CycleSummary`, `CycleState`, `RangeForecast`, `SpendPreview`, `YesterdaySaving` | `domain/entities/` | Today's answer (with `safeThisWeek`, FR-HO-2), BR-5 states, BR-7 forecast, FR-AD-3 preview, BR-8 saving |
 | `SafeToSpend` | `domain/safe_to_spend.dart` | Pure BR-3..BR-7 and the Add preview; shares floor to whole rupees. The BR-3 pool starts from `CycleInputs.carriedIn` (`CF`, may be negative); `expectedLeftover` is the likely leftover at payday |
-| `CarryStart`, `PinCarryStart` | `domain/carry_start.dart`, `domain/usecase/pin_carry_start.dart` | BR-26: `CarryStart.resolve` picks the day carrying starts (the cycle start if the first entry is on or before it, else the next payday), `roundedDown` and `countsFrom` give the day `CF` counts from; `PinCarryStart` stores it once in `BudgetSettings.carryStart` via `BudgetSettingsRepository.pinCarryStart` |
+| `CarryStart`, `PinCarryStart` | `domain/carry_start.dart`, `domain/usecase/pin_carry_start.dart` | BR-26: `CarryStart.resolve` picks the day carrying starts (the cycle start if the first entry is on or before it, else the next payday), `normalised` moves a mid-cycle start up to the next cycle start (E193, D241); `GetCarriedIn` (`domain/usecase/get_carried_in.dart`) is the one carry helper Home, Spends and the widget share: the balance from the normalised start up to a given day; `PinCarryStart` stores it once in `BudgetSettings.carryStart` via `BudgetSettingsRepository.pinCarryStart` |
 | `LedgerRepository.balanceBetween` | `domain/repository/ledger_repository.dart` | The money left over `[from, before)`, counted as BR-18's `H` counts; used for `CF` by `GetCycleSummary`, `GetSpendsOverview` and the widget projection |
 | `RecurringSchedule` | `domain/recurring_schedule.dart` | Next date, first date on/after a day, dates in a range; clamps like BR-1 |
 | `PayRuleSchedule` | `domain/pay_rule_schedule.dart` | `PayRule` ↔ salary `Schedule` (DECISIONS D20) |

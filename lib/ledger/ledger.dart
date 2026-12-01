@@ -71,6 +71,7 @@ export 'domain/usecase/edit_bill.dart';
 export 'domain/usecase/enter_bill_amount.dart';
 export 'domain/usecase/get_bill_status.dart';
 export 'domain/usecase/get_bills.dart';
+export 'domain/usecase/get_carried_in.dart';
 export 'domain/usecase/fix_my_number_use_case.dart';
 export 'domain/usecase/get_cycle_summary.dart';
 export 'domain/usecase/get_due_soon_bill.dart';

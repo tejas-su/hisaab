@@ -98,21 +98,9 @@ final class GetSpendsOverview implements UseCase<SpendsOverview, int> {
     );
   }
 
-  // why: `CF` for the cycle shown, by Home's own rule (GetCycleSummary): from the carry start moved
-  // to a cycle start (E193, D241), and ₹0 in the cycle that starts there or with none stored (BR-26).
-  TaskEither<Failure, Money> _carriedIn(BudgetSettings settings, PayRule rule, PayCycle cycle) => CarryStart.countsFrom(
-        CarryStart.normalised(
-          settings.carryStart,
-          periods: _periods,
-          rule: rule,
-          monthStart: settings.monthStart,
-          switches: settings.paySwitches,
-        ),
-        cycle,
-      ).match(
-        () => TaskEither<Failure, Money>.right(Money.zero),
-        (CalendarDate start) => _ledger.balanceBetween(start, cycle.start),
-      );
+  // why: `CF` for the cycle shown, through Home's own helper, so the two never disagree (BR-26).
+  TaskEither<Failure, Money> _carriedIn(BudgetSettings settings, PayRule rule, PayCycle cycle) =>
+      GetCarriedIn(ledger: _ledger, periods: _periods)(CarryQuery(before: cycle.start, settings: settings, rule: rule));
 
   // why: `K` is computed (D120): a saving still to come this cycle is reserved like a bill. A past
   // cycle has nothing still to come.

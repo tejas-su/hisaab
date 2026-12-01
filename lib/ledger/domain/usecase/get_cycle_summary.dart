@@ -21,11 +21,11 @@ import '../entities/paid_back.dart';
 import '../entities/recurring_rule.dart';
 import '../entities/saving_totals.dart';
 import '../entities/week_day.dart';
-import '../carry_start.dart';
 import '../pay_rule_schedule.dart';
 import '../repository/budget_settings_repository.dart';
 import '../repository/ledger_repository.dart';
 import '../repository/recurring_repository.dart';
+import 'get_carried_in.dart';
 import '../due_amounts.dart';
 import '../safe_to_spend.dart';
 import '../saving_caps.dart';
@@ -104,14 +104,10 @@ final class GetCycleSummary implements UseCase<CycleSummary, NoParams> {
       monthStart: settings.monthStart,
       switches: switches,
     );
-    final Option<CalendarDate> carryStart = CarryStart.normalised(
-      settings.carryStart,
-      periods: _periods,
-      rule: payRule,
-      monthStart: settings.monthStart,
-      switches: switches,
-    );
-    return _carriedIn(carryStart, cycle).flatMap(
+    // why: `CF` is fixed for the cycle and cut by the same rule and switches, a preview's included.
+    return GetCarriedIn(ledger: _ledger, periods: _periods)(
+      CarryQuery(before: cycle.start, settings: settings, rule: payRule, switches: switches),
+    ).flatMap(
       (Money carriedIn) => _read((
         day: _DayTotals(
           cycle: cycle,
@@ -127,16 +123,6 @@ final class GetCycleSummary implements UseCase<CycleSummary, NoParams> {
       ), rules),
     );
   }
-
-  // why: `CF` counts from the carry start moved to a cycle start (E193, D241), and is ₹0 in the
-  // cycle that starts there and while no carry start is stored (BR-26).
-  TaskEither<Failure, Money> _carriedIn(
-    Option<CalendarDate> carryStart,
-    PayCycle cycle,
-  ) => CarryStart.countsFrom(carryStart, cycle).match(
-    () => TaskEither<Failure, Money>.right(Money.zero),
-    (CalendarDate start) => _ledger.balanceBetween(start, cycle.start),
-  );
 
   TaskEither<Failure, CycleSummary> _read(
     _Cycle context,

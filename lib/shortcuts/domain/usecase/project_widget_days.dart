@@ -87,16 +87,7 @@ final class ProjectWidgetDays implements UseCase<List<ProjectedDay>, NoParams> {
     final PayRule rule = PayRuleSchedule.payRuleOf(
       Option<RecurringRule>.fromNullable(rules.where((RecurringRule r) => r.isIncomeSource).firstOrNull),
     );
-    return CarryStart.normalised(
-      settings.carryStart,
-      periods: _periods,
-      rule: rule,
-      monthStart: settings.monthStart,
-      switches: settings.paySwitches,
-    ).filter((CalendarDate start) => start.isBefore(windowStart)).match(
-          () => TaskEither<Failure, Money>.right(Money.zero),
-          (CalendarDate start) => _ledger.balanceBetween(start, windowStart),
-        );
+    return GetCarriedIn(ledger: _ledger, periods: _periods)(CarryQuery(before: windowStart, settings: settings, rule: rule));
   }
 
   /// Projects [day] and every day after it, up to [windowEnd] once the next cycle is known.
