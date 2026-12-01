@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hisaab• Entry guard (proposal)</title>
+<style>
+  /* Entry guard (BR-26 draft, D233 planned; design docs/superpowers/specs/2026-11-27-entry-guard-design.md).
+     Approved design, not built. Copy is a draft until design-content reviews it.
+     Worked example (SPEC / design README): today Mon 26 Oct, A = 1,850, Lunch 420 already spent, hero 1,430.
+       Unusual: Chai typed 2,000 (Chai history: five or more entries of 20, typical 20; 2,000 >= 10 x 20).
+                S_today = 2,420, over by 570.  Undo -> hero back to 1,430.
+       Double:  Lunch 420 saved again within 120 s. S_today = 840, hero 1,010.
+       Quiet:   Dinner 2,400 in Food, typical Food ~400 (6x, under 10x) -> no line (FR-PO-1 as specced), over by 970.
+     Tokens and component sizes copied from mockup 55. Icons are hand-drawn stand-ins for Hugeicons stroke-rounded. */
+
+  @font-face { font-family: 'Anek Latin'; src: url(../../../assets/fonts/AnekLatin-Variable.ttf); font-weight: 100 900; font-stretch: 75% 125%; }
+  @font-face { font-family: 'Mukta'; font-weight: 400; src: url(../../../assets/fonts/Mukta-Regular.ttf); }
+  @font-face { font-family: 'Mukta'; font-weight: 600; src: url(../../../assets/fonts/Mukta-SemiBold.ttf); }
+  :root, .light {
+    --bg: #F1EDE8; --surface: #FFFEFC; --control: #FFFEFC; --sunk: #E7E0D8; --hairline: #D7CFC5;
+    --ink: #161615; --ink2: #5B5650; --signal: #FFB020; --onSignal: #161615;
+    --display: #FFFEFC; --displayInk: #161615; --displayInk2: #5B5650; --blockIdle: #D7CFC5;
+    --displayEdge: #161615; --displayShadow: #1616152E; --inverse: #312E29; --onInverse: #F2F1EC;
+  }
+  :root { --canvas: #DDD5CB; --canvasInk: #161615; --canvasInk2: #5B5650; }
+  .dark {
+    --bg: #131210; --surface: #211F1C; --control: #211F1C; --sunk: #2F2B27; --hairline: #3A3632;
+    --ink: #F2F1EC; --ink2: #A7A199; --signal: #FFB020; --onSignal: #161615;
+    --display: #211F1C; --displayInk: #F2F1EC; --displayInk2: #A7A199; --blockIdle: #413D38;
+    --displayEdge: #00000000; --displayShadow: #00000000; --inverse: #F2F1EC; --onInverse: #161615;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 0 16px 96px; background: var(--canvas); color: var(--canvasInk); font-family: 'Mukta', sans-serif; }
+  h1 { font: 600 28px/32px 'Anek Latin', sans-serif; margin: 32px 0 4px; }
+  h2 { font: 600 22px/28px 'Anek Latin', sans-serif; margin: 48px 0 4px; }
+  p, li { max-width: 82ch; font-size: 15px; line-height: 22px; }
+  .lede { color: var(--canvasInk2); }
+  .lede b, li b, p b, td b { color: var(--canvasInk); font-weight: 600; }
+  .tag { display: inline-block; font: 600 13px/16px 'Mukta', sans-serif; padding: 4px 10px; border-radius: 12px; background: var(--canvasInk); color: var(--canvas); vertical-align: 3px; }
+  .bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; background: var(--canvas); border-bottom: 1px solid #C9C0B5; }
+  .bar button { font: 600 14px/1 'Mukta', sans-serif; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 0; background: #FFFEFC; color: var(--canvasInk); cursor: pointer; }
+  .bar button.on { background: var(--canvasInk); color: var(--canvas); }
+  .tblWrap { overflow-x: auto; max-width: 100%; }
+  table { border-collapse: collapse; margin-top: 12px; max-width: 1000px; font-size: 14px; line-height: 20px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid #C9C0B5; }
+  th { font-weight: 600; }
+  td { color: var(--canvasInk2); }
+  td:first-child { color: var(--canvasInk); font-weight: 600; }
+  .pair { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 16px; align-items: flex-start; }
+  .pair figure { margin: 0; width: 360px; max-width: 100%; }
+  .pair figure.narrow { width: 320px; }
+  .pair figcaption { font-size: 14px; line-height: 20px; color: var(--canvasInk2); margin-top: 8px; }
+  .pair figcaption b { color: var(--canvasInk); font-weight: 600; }
+  .pair figcaption .ttlc { display: block; font: 600 15px/20px 'Mukta', sans-serif; color: var(--canvasInk); margin-bottom: 2px; }
+
+  /* Phone */
+  .phone { position: relative; width: 360px; height: 700px; border-radius: 28px; overflow: hidden; background: var(--bg); color: var(--ink); flex: none; }
+  .phone.narrow { width: 320px; }
+  @media (max-width: 420px) { .phone { zoom: 0.85; } .pair figure { width: 306px; } }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .status { height: 28px; padding: 6px 24px 0; font: 600 13px/16px 'Mukta', sans-serif; display: flex; justify-content: space-between; }
+  .page { position: absolute; inset: 28px 0 0; padding: 4px 20px 0; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+  .topbar { display: flex; align-items: center; height: 48px; gap: 12px; flex: none; }
+  .wm { flex: 1; font: 600 26px/1 'Anek Latin', sans-serif; letter-spacing: -0.01em; }
+  .wm i { display: inline-block; width: 7px; height: 7px; border-radius: 4px; background: var(--ink); margin-left: 2px; }
+  .well40 { width: 40px; height: 40px; border-radius: 12px; background: var(--control); display: grid; place-items: center; flex: none; }
+  .card { background: var(--surface); border-radius: 28px; padding: 6px 0; flex: none; }
+  .row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 7px 20px; }
+  .row + .row::before { content: ''; position: absolute; top: 0; left: 74px; right: 20px; height: 1px; background: var(--hairline); }
+  .row .w { width: 42px; height: 42px; border-radius: 14px; background: var(--sunk); display: grid; place-items: center; flex: none; }
+  .row .t { flex: 1; min-width: 0; font-size: 16px; line-height: 22px; }
+  .row .t span { display: block; font-size: 13px; line-height: 18px; color: var(--ink2); }
+  .row b { font: 600 16px/22px 'Anek Latin', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rs { font-size: 0.42em; line-height: 1; vertical-align: top; position: relative; top: 0.55em; margin-inline-end: 0.04em; }
+
+  /* Home */
+  .hero { background: var(--display); color: var(--displayInk); border-radius: 28px; padding: 20px; box-shadow: 0 10px 28px -12px var(--displayShadow); flex: none; }
+  .dark .hero { box-shadow: inset 0 0 0 1px var(--hairline); }
+  .hero .ttl { font-size: 14px; line-height: 20px; color: var(--displayInk2); }
+  .hero .amt { font: 600 76px/76px 'Anek Latin', sans-serif; font-stretch: 85%; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; margin-top: 8px; }
+  .tbar { display: flex; gap: 3px; height: 40px; margin-top: 16px; }
+  .tbar > * { min-width: 4px; }
+  .tbar .f { background: var(--signal); box-shadow: inset 0 0 0 1.5px var(--displayEdge); border-radius: 14px 6px 6px 14px; }
+  .tbar .bite { background: var(--blockIdle); border-radius: 6px; }
+  .tbar .bite.end { border-radius: 6px 14px 14px 6px; }
+  .tbar .bite.first { border-radius: 14px 6px 6px 14px; }
+  .tbar .over { border-radius: 6px 14px 14px 6px; background: var(--blockIdle); background-image: repeating-linear-gradient(135deg, transparent 0 3px, var(--displayInk) 3px 4.5px); }
+  .capRow { display: flex; justify-content: space-between; font-size: 13px; line-height: 18px; color: var(--displayInk2); margin-top: 6px; }
+  .capRow b { color: var(--displayInk); font: 600 13px/18px 'Anek Latin', sans-serif; font-variant-numeric: tabular-nums; }
+  .listHd { display: flex; align-items: baseline; gap: 8px; padding-inline-start: 4px; margin-bottom: -4px; flex: none; }
+  .listHd .h { flex: 1; font: 600 17px/24px 'Anek Latin', sans-serif; }
+  .listHd b { font: 600 15px/20px 'Anek Latin', sans-serif; font-variant-numeric: tabular-nums; }
+  .dock { position: absolute; left: 16px; right: 16px; bottom: 16px; height: 64px; border-radius: 32px; background: var(--surface); display: flex; align-items: center; justify-content: space-around; font: 600 13px/16px 'Mukta', sans-serif; color: var(--ink2); z-index: 5; }
+  .dark .dock { box-shadow: inset 0 0 0 1px var(--hairline); }
+  .dock .add { width: 56px; height: 48px; border-radius: 16px; background: var(--signal); color: var(--onSignal); display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--displayEdge); }
+  .dock .on { color: var(--ink); }
+
+  /* Snackbar (D105), with the new optional detail line (BR-26 draft) */
+  .snack { position: absolute; left: 16px; right: 16px; bottom: 92px; min-height: 52px; border-radius: 16px; background: var(--inverse); color: var(--onInverse); display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 16px; font-size: 15px; line-height: 20px; z-index: 12; }
+  .snack .m { flex: 1; min-width: 0; padding: 6px 0; }
+  .snack .d { display: block; font-size: 13px; line-height: 18px; margin-top: 1px; }
+  .snack b { font: 600 15px/20px 'Anek Latin', sans-serif; font-variant-numeric: tabular-nums; }
+  .snack .d b { font: 600 13px/18px 'Anek Latin', sans-serif; }
+  .snack i { font: 600 15px/20px 'Mukta', sans-serif; font-style: normal; padding: 0 12px; min-height: 48px; display: grid; place-items: center; }
+  .snack.x2 { font-size: 30px; line-height: 38px; flex-wrap: wrap; padding-inline-end: 8px; }
+  .snack.x2 .m { flex-basis: 100%; }
+  .snack.x2 .d { font-size: 26px; line-height: 34px; }
+  .snack.x2 b { font-size: 30px; line-height: 38px; }
+  .snack.x2 .d b { font-size: 26px; line-height: 34px; }
+  .snack.x2 i { font-size: 30px; line-height: 38px; min-height: 56px; margin-inline-start: auto; }
+  .snack.x2 i + i { margin-inline-start: 0; }
+
+  /* Timeline */
+  .tl { max-width: 560px; margin-top: 12px; font-size: 14px; line-height: 20px; }
+  .tl .r { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+  .tl .r span:first-child { width: 160px; flex: none; }
+  .tl .track { flex: 1; height: 22px; border-radius: 8px; background: #CFC6BB; position: relative; }
+  .tl .fill { position: absolute; inset: 0 auto 0 0; border-radius: 8px; background: var(--canvasInk); color: var(--canvas); font: 600 12px/22px 'Mukta', sans-serif; padding-inline-start: 8px; }
+</style>
+</head>
+<body>
+
+<div class="bar" role="toolbar" aria-label="Theme">
+  <button type="button" data-theme="light" class="on">Light</button>
+  <button type="button" data-theme="dark">Dark</button>
+</div>
+
+<h1>Entry guard <span class="tag">Proposal · approved design, not built</span></h1>
+<p class="lede">Right after a new <b>Spent</b> save, the notice that already offers <b>Split</b> and <b>Undo</b> (FR-PO-1) gains <b>one line</b> when the amount looks like a typo or a double. There's no dialog, no new tap, and nothing moves on the Add path. Everything else about the notice is as M13 specs it. <b>The wording is a draft</b> until the content designer reviews it.</p>
+
+<h2>When the line shows</h2>
+<div class="tblWrap"><table>
+  <tr><th>Case</th><th>Test</th><th>Line</th></tr>
+  <tr><td>Unusual amount</td><td>The amount is at least <b>10×</b> the middle value of the category's 20 most recent typed spends (needs at least 5)</td><td>"Usually about ₹20"</td></tr>
+  <tr><td>Double</td><td>Same amount, same category, saved within <b>120 s</b></td><td>"Same as one a moment ago"</td></tr>
+  <tr><td>Both</td><td>Both true</td><td>The double line</td></tr>
+  <tr><td>Neither</td><td>Including a real big spend under 10×</td><td>No line. The notice is exactly as FR-PO-1 specs it</td></tr>
+</table></div>
+
+<h2>Screens</h2>
+<p class="lede">Today is Mon 26 Oct. Today's share is ₹1,850, and Lunch ₹420 is already logged, so before the save Home shows ₹1,430 left.</p>
+<div class="pair" id="frames"></div>
+
+<h2>How long it stays</h2>
+<div class="tl" aria-label="Notice durations">
+  <div class="r"><span>One line (today)</span><div class="track"><div class="fill" style="width:66.6%">4 s</div></div></div>
+  <div class="r"><span>With a guard line</span><div class="track"><div class="fill" style="width:100%">6 s</div></div></div>
+  <div class="r"><span>TalkBack on</span><div class="track"><div class="fill" style="width:100%">Until dismissed (D105)</div></div></div>
+</div>
+<p class="lede">TalkBack reads it as one message, for example: "Saved two thousand rupees to Chai. Usually about twenty rupees. Split. Undo."</p>
+
+<h2>Not shown on purpose</h2>
+<ul>
+  <li><b>No warning before saving.</b> That would add a tap to the Add path (entry-speed rule, D4).</li>
+  <li><b>No colour, icon or marigold</b> on the line. It's information, not an alarm (one signal colour; no red).</li>
+  <li><b>No "Are you sure?" or "too much"</b> wording. It says what's usual, not what's right (D9).</li>
+  <li><b>Too-low amounts</b> (₹20 for ₹200) get no line. They make the number cautious, not wrong.</li>
+</ul>
+
+<script>
+const P = {
+  food: '<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3"/><path d="M7 11v10"/><path d="M17 21V3c-2 1.5-3 4-3 7v3h3"/>',
+  coffee: '<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3v3M12 3v3"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+};
+const ic = (k, label) => `<svg class="i" viewBox="0 0 24 24" role="img" aria-label="${label}">${P[k]}</svg>`;
+const fmt = (n) => n.toLocaleString('en-IN');
+const R = (n) => `<span class="rs">₹</span>${fmt(n)}`;
+let theme = 'light';
+const A = 1850;
+
+const status = () => `<div class="status"><span>9:40 pm</span><span>Mon 26</span></div>`;
+const dock = () => `<div class="dock"><span class="on">Home</span><span>Spends</span><span class="add">${ic('plus', 'Add')}</span><span>Ask AI</span><span>Settings</span></div>`;
+const topBar = `<div class="topbar"><span class="wm">hisaab<i></i></span><span class="well40">${ic('gear', 'Settings')}</span></div>`;
+
+/* rows: newest first, [icon, title, sub, amount] */
+function hero(rows) {
+  const bites = rows.map(r => r[3]).reverse();
+  const spent = bites.reduce((s, b) => s + b, 0);
+  const over = spent - A;
+  let bar;
+  if (over > 0) {
+    bar = bites.map((b, i) => `<span class="${i === bites.length - 1 ? 'over' : 'bite' + (i === 0 ? ' first' : '')}" style="flex:${b / spent}"></span>`).join('');
+  } else {
+    bar = `<span class="f" style="flex:${(A - spent) / A}"></span>` + bites.map((b, i) => `<span class="bite${i === bites.length - 1 ? ' end' : ''}" style="flex:${b / A}"></span>`).join('');
+  }
+  return `<div class="hero"><div class="ttl">${over > 0 ? 'Over today\'s share' : 'Left for today'}</div><div class="amt">${R(Math.abs(A - spent))}</div>
+    <div class="tbar" aria-hidden="true">${bar}</div>
+    <div class="capRow"><span>Spent <b>₹${fmt(spent)}</b></span><span>Today's share <b>₹${fmt(A)}</b></span></div></div>`;
+}
+const today = (rows) => `<div class="listHd"><span class="h">Today</span><b>₹${fmt(rows.reduce((s, r) => s + r[3], 0))}</b></div>
+  <div class="card">${rows.map(r => `<div class="row"><span class="w">${ic(r[0], r[1])}</span><span class="t">${r[1]}<span>${r[2]}</span></span><b>₹${fmt(r[3])}</b></div>`).join('')}</div>`;
+const snack = (msg, detail, cls = '') => `<div class="snack ${cls}" role="status"><span class="m">${msg}${detail ? `<span class="d">${detail}</span>` : ''}</span><i>Split</i><i>Undo</i></div>`;
+const home = (rows, sn, cls = '') => `<div class="phone ${theme} ${cls}">${status()}<div class="page">${topBar}${hero(rows)}${today(rows)}</div>${sn || ''}${dock()}</div>`;
+
+const LUNCH = ['food', 'Lunch', 'Food · 1:20 pm', 420];
+const LUNCH2 = ['food', 'Lunch', 'Food · 9:40 pm', 420];
+const CHAI = ['coffee', 'Chai', 'Chai · 9:40 pm', 2000];
+const DINNER = ['food', 'Dinner', 'Food · 9:40 pm', 2400];
+
+const frames = [
+  ['G1 · Unusual amount', home([CHAI, LUNCH], snack('Saved <b>₹2,000</b> to Chai', 'Usually about <b>₹20</b>')),
+    'Meant ₹20, typed ₹2,000. The line names the usual amount, and <b>Undo</b> is right beside it. Without it, the hero would quietly read ₹570 over until someone noticed.'],
+  ['G2 · After Undo', home([LUNCH], ''),
+    'One tap on <b>Undo</b> and Home is back to <b>₹1,430</b> left. No dialog and no extra step on the way in.'],
+  ['G3 · Double save', home([LUNCH2, LUNCH], snack('Saved <b>₹420</b> to Food', 'Same as one a moment ago')),
+    'Lunch saved twice within 2 minutes. If it really was two lunches, ignore it and the notice goes in 6 s.'],
+  ['G4 · Real big spend, no line', home([DINNER, LUNCH], snack('Saved <b>₹2,400</b> to Food', '')),
+    'Dinner ₹2,400 is about 6× a usual Food spend, under 10×, so the notice is the plain FR-PO-1 one. <b>Most saves look like this.</b>'],
+  ['G5 · 320 dp, 2× text', home([CHAI, LUNCH], snack('Saved <b>₹2,000</b> to Chai', 'Usually about <b>₹20</b>', 'x2'), 'narrow'),
+    'At large text the two lines wrap above the actions, and <b>Split</b> and <b>Undo</b> keep 48 dp targets. Plan Task 5 tests this.'],
+];
+
+function render() {
+  document.getElementById('frames').innerHTML = frames.map(([t, body, cap], i) =>
+    `<figure class="${i === 4 ? 'narrow' : ''}">${body}<figcaption><span class="ttlc">${t}</span>${cap}</figcaption></figure>`).join('');
+}
+document.querySelectorAll('.bar button').forEach(b => b.addEventListener('click', () => {
+  theme = b.dataset.theme;
+  document.querySelectorAll('.bar button').forEach(x => x.classList.toggle('on', x === b));
+  render();
+}));
+render();
+</script>
+</body>
+</html>
