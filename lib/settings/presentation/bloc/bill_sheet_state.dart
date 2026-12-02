@@ -7,8 +7,9 @@ import '../../../ledger/ledger.dart';
 
 /// The bill's answers, each a row on the bill sheet, in row order.
 ///
-/// [target] is a saving's *Saving up to* (BR-23, AC-T1).
-enum BillAnswer { amount, mode, day, name, icon, target, used }
+/// [target] is a saving's *Saving up to* (BR-23, AC-T1); [cardLimit] and [cardInterest] are a card bill's
+/// *Card limit* and *Interest* (BR-27, AC-C2).
+enum BillAnswer { amount, mode, cardLimit, cardInterest, day, name, icon, target, used }
 
 /// What the bill sheet did, for the screen that opened it to act on (D118).
 sealed class BillSheetOutcome extends Equatable {
@@ -78,7 +79,8 @@ sealed class BillSheetState extends Equatable {
 /// keys so the amount can shake. [setAside] is what a saving still has set aside, once read
 /// (BR-19); it decides whether *Used some of it* shows. [today] comes from the sheet's clock, so a
 /// target's month carries its year only when it is not this year (BR-23). [dayEffect] is read when
-/// the *Saving up to* question opens, so each typed digit can say how today's share moves (AC-T3).
+/// the *Saving up to* question opens, so each typed digit can say how today's share moves (AC-T3). [cardCheck] is how
+/// a card bill is going, once read (BR-27, AC-C1). On the *Interest* question [rupees] holds hundredths of a percent.
 final class BillSheetReady extends BillSheetState {
   const BillSheetReady({
     required this.rule,
@@ -95,6 +97,7 @@ final class BillSheetReady extends BillSheetState {
     this.setAside = const Option<Money>.none(),
     this.today = const Option<CalendarDate>.none(),
     this.dayEffect = const Option<TargetDayEffect>.none(),
+    this.cardCheck = const Option<CardCheck>.none(),
   });
 
   final RecurringRule rule;
@@ -111,6 +114,7 @@ final class BillSheetReady extends BillSheetState {
   final Option<Money> setAside;
   final Option<CalendarDate> today;
   final Option<TargetDayEffect> dayEffect;
+  final Option<CardCheck> cardCheck;
 
   /// True when a saving with a target has at least that much set aside: it has stopped putting in
   /// and offers *I bought it* and *Keep saving* (BR-23, D213).
@@ -153,6 +157,7 @@ final class BillSheetReady extends BillSheetState {
     int? rejections,
     Option<Money>? setAside,
     Option<TargetDayEffect>? dayEffect,
+    Option<CardCheck>? cardCheck,
   }) =>
       BillSheetReady(
         rule: rule ?? this.rule,
@@ -169,11 +174,12 @@ final class BillSheetReady extends BillSheetState {
         setAside: setAside ?? this.setAside,
         today: today,
         dayEffect: dayEffect ?? this.dayEffect,
+        cardCheck: cardCheck ?? this.cardCheck,
       );
 
   @override
   List<Object?> get props =>
-      <Object?>[rule, status, open, rupees, fresh, draftName, justSaved, changed, saving, saveFailed, rejections, setAside, today, dayEffect];
+      <Object?>[rule, status, open, rupees, fresh, draftName, justSaved, changed, saving, saveFailed, rejections, setAside, today, dayEffect, cardCheck];
 }
 
 /// The sheet should close, reporting [outcome].

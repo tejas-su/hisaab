@@ -4541,6 +4541,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Restart'**
   String get updateRestart;
+
+  /// Marigold key on a card bill's amount sheet: the bill was paid in full (FR-HO-8 AC-9, D250). Also the Card check's first meter label.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid it all'**
+  String get billPaidAll;
+
+  /// Outlined key under billPaidAll: the card bill was paid in part (FR-HO-8 AC-9)
+  ///
+  /// In en, this message translates to:
+  /// **'Paid part of it'**
+  String get billPaidPart;
+
+  /// Title asked when a card bill is entered after its due day (FR-HO-8 AC-10). date is d MMM
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by {date}?'**
+  String billPaidByQuestion(String date);
+
+  /// Line on the Paid by question (FR-HO-8 AC-10)
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{It was due yesterday. Your bank counts the day it got the money.} other{It was due {days} days ago. Your bank counts the day it got the money.}}'**
+  String billPaidLateHint(int days);
+
+  /// Answer chip: paid on time (FR-HO-8 AC-10)
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, by {date}'**
+  String billPaidByYes(String date);
+
+  /// Answer chip: paid late (FR-HO-8 AC-10)
+  ///
+  /// In en, this message translates to:
+  /// **'No, after {date}'**
+  String billPaidByNo(String date);
+
+  /// Heading of the Card check block on a card bill's sheet (FR-SE-1 AC-C1, D251)
+  ///
+  /// In en, this message translates to:
+  /// **'How the card is going'**
+  String get cardCheckTitle;
+
+  /// Under cardCheckTitle: how many bills the check reads (BR-27)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Your last bill} other{Your last {count} bills}}'**
+  String cardCheckWindow(int count);
+
+  /// Card check meter label (AC-C1)
+  ///
+  /// In en, this message translates to:
+  /// **'Paid on time'**
+  String get cardCheckOnTime;
+
+  /// A meter's count, e.g. 5 of 6 (AC-C1)
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total}'**
+  String cardCheckCount(int count, int total);
+
+  /// Card check meter label (AC-C1)
+  ///
+  /// In en, this message translates to:
+  /// **'Limit used'**
+  String get cardCheckLimitUsed;
+
+  /// Limit used figure, a whole percent that may pass 100 (BR-27)
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String cardCheckPercent(int percent);
+
+  /// Label of the tick on the Limit used bar (AC-C1)
+  ///
+  /// In en, this message translates to:
+  /// **'30%'**
+  String get cardCheckGoodMark;
+
+  /// Under the Limit used bar (AC-C1)
+  ///
+  /// In en, this message translates to:
+  /// **'Last bill paid in full: {bill} of {limit}'**
+  String cardCheckLimitBill(String bill, String limit);
+
+  /// In place of the Limit used meter when no limit is set (AC-C1)
+  ///
+  /// In en, this message translates to:
+  /// **'Add the card limit to see how much of it you use.'**
+  String get cardCheckNoLimit;
+
+  /// In place of the Limit used meter when a limit is set but no bill in the window was paid in full (AC-C1, E205)
+  ///
+  /// In en, this message translates to:
+  /// **'Shown after a bill paid in full.'**
+  String get cardCheckNoFullBill;
+
+  /// TalkBack sentence for the Card check block; cardCheckSpokenLimit and the tip follow it (AC-C1)
+  ///
+  /// In en, this message translates to:
+  /// **'How the card is going, {window}. Paid it all for {full} of {total}. Paid on time for {onTime} of {total}.'**
+  String cardCheckSpoken(String window, int full, int onTime, int total);
+
+  /// TalkBack part of the Card check sentence (AC-C1)
+  ///
+  /// In en, this message translates to:
+  /// **'Limit used {percent} percent.'**
+  String cardCheckSpokenLimit(int percent);
+
+  /// Card check tip 1: the newest bill was late (BR-27)
+  ///
+  /// In en, this message translates to:
+  /// **'Paying after the due day can add a late fee and lower your credit score.'**
+  String get cardTipLate;
+
+  /// Card check tip 2 with the card's own rate, e.g. 3.75% (BR-27, D252)
+  ///
+  /// In en, this message translates to:
+  /// **'You pay interest on what\'s left, {rate} a month on this card. Paying it all avoids it.'**
+  String cardTipPartRate(String rate);
+
+  /// Card check tip 2 when no rate is set (BR-27)
+  ///
+  /// In en, this message translates to:
+  /// **'You pay interest on what\'s left, often over 3% a month. Paying it all avoids it.'**
+  String get cardTipPart;
+
+  /// Card check tip 3 (BR-27)
+  ///
+  /// In en, this message translates to:
+  /// **'Using under 30% of the limit is better for your credit score.'**
+  String get cardTipHighUse;
+
+  /// Card check tip 4 (BR-27)
+  ///
+  /// In en, this message translates to:
+  /// **'Paid it all, on time. That is what helps a credit score most.'**
+  String get cardTipAllGood;
+
+  /// Row on a card bill's sheet (FR-SE-1 AC-C2)
+  ///
+  /// In en, this message translates to:
+  /// **'Card limit'**
+  String get cardLimitLabel;
+
+  /// Row on a card bill's sheet (FR-SE-1 AC-C2)
+  ///
+  /// In en, this message translates to:
+  /// **'Interest'**
+  String get cardInterestLabel;
+
+  /// Value of the Interest row, e.g. 3.75% a month (AC-C2)
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} a month'**
+  String cardInterestValue(String rate);
+
+  /// Title of the Card limit keypad (AC-C3)
+  ///
+  /// In en, this message translates to:
+  /// **'What is the card\'s limit?'**
+  String get cardLimitQuestion;
+
+  /// Line on the Card limit keypad (AC-C3)
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s on your card statement or in your bank\'s app.'**
+  String get cardLimitHint;
+
+  /// Title of the Interest keypad (AC-C4)
+  ///
+  /// In en, this message translates to:
+  /// **'How much interest a month?'**
+  String get cardInterestQuestion;
+
+  /// Line on the Interest keypad; digits fill from the right in hundredths (AC-C4, D252)
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s on your statement, like 3.75% a month. Type 3, 7, 5.'**
+  String get cardInterestHint;
+
+  /// TalkBack label of the Clear chip on the Card limit keypad (AC-C3)
+  ///
+  /// In en, this message translates to:
+  /// **'Clear card limit'**
+  String get cardLimitClearSpoken;
+
+  /// TalkBack label of the Clear chip on the Interest keypad (AC-C4)
+  ///
+  /// In en, this message translates to:
+  /// **'Clear interest'**
+  String get cardInterestClearSpoken;
 }
 
 class _AppLocalizationsDelegate

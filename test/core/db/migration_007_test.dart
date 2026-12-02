@@ -28,8 +28,8 @@ void main() {
 
   group('migration 007 (BR-23)', () {
     test('the schema is at version 7', () {
-      expect(migrations, hasLength(8));
-      expect(AppDatabase.schemaVersion, 8);
+      expect(migrations, hasLength(10));
+      expect(AppDatabase.schemaVersion, 10);
     });
 
     test('a new database has the three target columns on recurring', () async {

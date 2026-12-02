@@ -1,7 +1,9 @@
 import 'package:equatable/equatable.dart';
+import 'package:fpdart/fpdart.dart';
 
 import '../../../core/money/money.dart';
 import '../../../core/time/calendar_date.dart';
+import 'card_answers.dart';
 import 'entry_draft.dart';
 import 'entry_kind.dart';
 import 'entry_share.dart';
@@ -20,6 +22,7 @@ final class Entry extends Equatable {
     this.savingId,
     this.isNotLogged = false,
     this.shares = const <EntryShare>[],
+    this.card = const Option<CardAnswers>.none(),
   });
 
   final int id;
@@ -50,6 +53,10 @@ final class Entry extends Equatable {
   /// What others owe for this entry, one share per person; empty unless it was split (BR-25).
   final List<EntryShare> shares;
 
+  /// Whether a card bill paid was paid in full and on time; none on every other entry and on card bills paid
+  /// before these were asked (BR-27).
+  final Option<CardAnswers> card;
+
   /// The sum of [shares]: what the user paid for others.
   Money get othersPart => shares.fold(Money(0, currency: amount.currency), (Money total, EntryShare s) => total + s.amount);
 
@@ -76,12 +83,13 @@ final class Entry extends Equatable {
         savingId: savingId,
         isNotLogged: isNotLogged,
         shares: shares,
+        card: card,
       );
 
   /// The editable part of this entry, used to prefill the Add tray (SPEC FR-AD-8). Its amount is
   /// [paid], the figure the user typed.
-  EntryDraft get draft => EntryDraft(amount: paid, kind: kind, categoryId: categoryId, date: date, note: note);
+  EntryDraft get draft => EntryDraft(amount: paid, kind: kind, categoryId: categoryId, date: date, note: note, card: card);
 
   @override
-  List<Object?> get props => <Object?>[id, amount, kind, categoryId, date, createdAt, note, recurringId, savingId, isNotLogged, shares];
+  List<Object?> get props => <Object?>[id, amount, kind, categoryId, date, createdAt, note, recurringId, savingId, isNotLogged, shares, card];
 }

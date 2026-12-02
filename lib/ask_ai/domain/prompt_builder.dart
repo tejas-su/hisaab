@@ -1,3 +1,5 @@
+import 'package:fpdart/fpdart.dart';
+
 import '../../core/money/money.dart';
 import '../../core/money/money_formatter.dart';
 import '../../core/time/calendar_date.dart';
@@ -19,6 +21,13 @@ abstract final class PromptBuilder {
   static const String _savingsCategory = 'savings';
   static const String _cardBillCategory = 'card bill';
   static const String _cardBillKind = 'card_bill_paid';
+
+  /// Follows the explaining lines when any card line carries a check (BR-15, D253).
+  static const String _cardClause =
+      'A credit card line\'s "paid in full" counts bills the user paid completely, not just the minimum, and "on time" counts bills '
+      'paid by their due day. The limit use is the last bill paid in full divided by the card\'s limit. These come from the user\'s '
+      'own answers in the app. Use them for credit card advice, such as interest and credit score habits. Do not count card bill '
+      'payments as spending.';
   static const String _notLoggedCategory = 'not logged';
 
   // why: the AI would otherwise read a fix as a purchase or a habit, but it is the difference found
@@ -70,8 +79,9 @@ abstract final class PromptBuilder {
         ..._targetLines(input),
         if (entries.any((Entry e) => e.isNotLogged)) _notLoggedClause,
         if (entries.any((Entry e) => e.kind == EntryKind.used)) _usedClause,
+        if (_hasCardCheck(input)) _cardClause,
         _summary(entries, names),
-        _bills(input.bills),
+        _bills(input.bills, input.cardChecks),
         '',
       ].join('\n'),
       entries: entries,
@@ -252,7 +262,7 @@ abstract final class PromptBuilder {
 
   static String _limit(Category category) => category.limit.match(() => '', (Money l) => ' (limit ${_money.digits(l)} a pay cycle)');
 
-  static String _bills(List<RecurringRule> bills) {
+  static String _bills(List<RecurringRule> bills, Map<int, CardCheck> checks) {
     final List<String> rows =
         (bills.toList()
               ..sort((RecurringRule a, RecurringRule b) => a.nextDue == b.nextDue ? a.id.compareTo(b.id) : a.nextDue.compareTo(b.nextDue)))
@@ -266,12 +276,27 @@ abstract final class PromptBuilder {
                 AmountMode.varies =>
                   '${bill.label} monthly on day ${bill.schedule.anchor.day} (changes, about ${_money.digits(bill.amount)})',
                 AmountMode.card =>
-                  '${bill.label} ${_money.digits(bill.amount)} monthly on day ${bill.schedule.anchor.day} (credit card; purchases already listed)',
+                  '${bill.label} ${_money.digits(bill.amount)} monthly on day ${bill.schedule.anchor.day} '
+                  '(credit card; purchases already listed${_cardFacts(bill, Option<CardCheck>.fromNullable(checks[bill.id]))})',
               },
             )
             .toList();
     return 'Recurring bills: ${rows.isEmpty ? 'none' : rows.join('; ')}.';
   }
+
+  static bool _hasCardCheck(PromptInput input) =>
+      input.bills.any((RecurringRule bill) => bill.amountMode == AmountMode.card && input.cardChecks.containsKey(bill.id));
+
+  // why: each fact only when present, so a card with none reads exactly as before (D253).
+  static String _cardFacts(RecurringRule card, Option<CardCheck> check) => <String>[
+        card.cardLimit.match(() => '', (Money limit) => '; limit ${_money.digits(limit)}'),
+        card.cardInterest.match(() => '', (CardInterest rate) => '; interest ${rate.percentText} a month'),
+        check.match(() => '', _cardCounts),
+        check.flatMap((CardCheck c) => c.limitUsedPercent).match(() => '', (int p) => '; last full bill used $p% of the limit'),
+      ].join();
+
+  static String _cardCounts(CardCheck check) =>
+      '; ${check.count == 1 ? 'last bill' : 'last ${check.count} bills'}: paid in full ${check.paidInFull}, on time ${check.onTime}';
 
   static String _earlierWeeks(Iterable<PayCycle> weeks, List<Entry> entries) {
     final List<String> rows = weeks.map((PayCycle week) {

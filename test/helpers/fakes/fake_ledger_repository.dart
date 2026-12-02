@@ -142,7 +142,9 @@ final class FakeLedgerRepository implements LedgerRepository {
     return _run(() {
       saved.add(draft);
       // why: like the real mapper, the draft's amount is what was paid and the kept shares come out of it.
-      final Entry entry = _entryFrom(id, draft, recurringId: entries[index].recurringId, savingId: entries[index].savingId, createdAt: entries[index].createdAt)
+      // why: like the real row, an edit without card answers keeps the stored ones (BR-27).
+      final EntryDraft kept = draft.card.isSome() ? draft : EntryDraft(amount: draft.amount, kind: draft.kind, categoryId: draft.categoryId, date: draft.date, note: draft.note, card: entries[index].card);
+      final Entry entry = _entryFrom(id, kept, recurringId: entries[index].recurringId, savingId: entries[index].savingId, createdAt: entries[index].createdAt)
           .withShares(entries[index].shares);
       entries[index] = entry;
       _notify();
@@ -267,5 +269,6 @@ final class FakeLedgerRepository implements LedgerRepository {
         recurringId: recurringId,
         savingId: savingId,
         isNotLogged: notLoggedCategoryIds.contains(draft.categoryId),
+        card: draft.card,
       );
 }

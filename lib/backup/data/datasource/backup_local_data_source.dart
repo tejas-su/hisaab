@@ -21,7 +21,8 @@ abstract interface class BackupLocalDataSource {
   /// The rows of a fresh install.
   Future<TableRows> fresh();
 
-  /// Replaces every row of every table with [tables] plus the [local] settings, in one transaction.
+  /// Replaces every row of every table with [tables] plus the [local] settings, in one transaction, then gives the
+  /// space the old rows took back to the phone.
   Future<void> replace(TableRows tables, Map<String, String> local);
 
   /// The stored value of setting [key], or [None].
@@ -78,7 +79,13 @@ final class SqfliteBackupLocalDataSource implements BackupLocalDataSource {
   Future<TableRows> fresh() => _withScratch(AppDatabase.schemaVersion, _dumpAll);
 
   @override
-  Future<void> replace(TableRows tables, Map<String, String> local) => _database.db.transaction((Transaction txn) async {
+  Future<void> replace(TableRows tables, Map<String, String> local) async {
+    await _replaceWithin(tables, local);
+    // why: a restore or wipe deletes every old row; give their pages back at once rather than at the next open (D249).
+    await _database.giveBackFreeSpace();
+  }
+
+  Future<void> _replaceWithin(TableRows tables, Map<String, String> local) => _database.db.transaction((Transaction txn) async {
         // why: rows go in table by table, so a child may land before its parent; checking the
         // foreign keys at commit still refuses a backup whose rows don't join up.
         await txn.execute('PRAGMA defer_foreign_keys = ON');

@@ -4,6 +4,7 @@ import '../../../core/errors/failure.dart';
 import '../../../core/money/currency_spec.dart';
 import '../../../core/money/money.dart';
 import '../../../core/time/calendar_date.dart';
+import '../../domain/entities/card_answers.dart';
 import '../../domain/entities/category.dart';
 import '../../domain/entities/entry.dart';
 import '../../domain/entities/entry_draft.dart';
@@ -37,12 +38,19 @@ abstract final class EntryMapper {
                       savingId: model.savingId,
                       isNotLogged: _isNotLogged(model.categoryKey),
                       shares: shares,
+                      card: _cardOf(model),
                     ),
                   ),
             ),
           ),
         ),
       );
+
+  // why: the two columns are written together; a row with only one of them is not an answer.
+  static Option<CardAnswers> _cardOf(EntryModel model) => switch ((model.cardPaidFull, model.cardOnTime)) {
+        (final int full, final int onTime) => Option<CardAnswers>.of(CardAnswers(paidInFull: full == 1, onTime: onTime == 1)),
+        _ => const Option<CardAnswers>.none(),
+      };
 
   static int _sum(List<EntryShare> shares) => shares.fold(0, (int total, EntryShare s) => total + s.amount.amountMinor);
 
@@ -71,5 +79,7 @@ abstract final class EntryMapper {
         recurringId: recurringId,
         savingId: savingId,
         createdAt: createdAt.toIso8601String(),
+        cardPaidFull: draft.card.map((CardAnswers a) => a.paidInFull ? 1 : 0).toNullable(),
+        cardOnTime: draft.card.map((CardAnswers a) => a.onTime ? 1 : 0).toNullable(),
       );
 }

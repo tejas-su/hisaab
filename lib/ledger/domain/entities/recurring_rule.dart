@@ -5,6 +5,7 @@ import '../../../core/money/money.dart';
 import '../../../core/time/calendar_date.dart';
 import 'amount_mode.dart';
 import 'bill_icon.dart';
+import 'card_interest.dart';
 import 'entry_kind.dart';
 import 'recurring_draft.dart';
 import 'schedule.dart';
@@ -25,6 +26,8 @@ final class RecurringRule extends Equatable {
     this.target = const Option<Money>.none(),
     this.targetReachedFor = const Option<Money>.none(),
     this.targetReachedOn = const Option<CalendarDate>.none(),
+    this.cardLimit = const Option<Money>.none(),
+    this.cardInterest = const Option<CardInterest>.none(),
   });
 
   final int id;
@@ -58,6 +61,12 @@ final class RecurringRule extends Equatable {
   /// The day [targetReachedFor] was reached (SPEC BR-23).
   final Option<CalendarDate> targetReachedOn;
 
+  /// A card bill's limit; none when not set (BR-27, D252).
+  final Option<Money> cardLimit;
+
+  /// A card bill's interest a month; none when not set (BR-27, D252).
+  final Option<CardInterest> cardInterest;
+
   /// The icon the bill shows: the picked one, or the one its name suggests (SPEC BR-9).
   BillIcon get shownIcon => icon.getOrElse(() => BillIcon.forName(label));
 
@@ -75,6 +84,8 @@ final class RecurringRule extends Equatable {
         target: target,
         targetReachedFor: targetReachedFor,
         targetReachedOn: targetReachedOn,
+        cardLimit: cardLimit,
+        cardInterest: cardInterest,
       );
 
   /// Returns a copy with the given fields replaced.
@@ -89,6 +100,8 @@ final class RecurringRule extends Equatable {
     Option<Money>? target,
     Option<Money>? targetReachedFor,
     Option<CalendarDate>? targetReachedOn,
+    Option<Money>? cardLimit,
+    Option<CardInterest>? cardInterest,
   }) =>
       RecurringRule(
         id: id,
@@ -104,6 +117,8 @@ final class RecurringRule extends Equatable {
         target: target ?? this.target,
         targetReachedFor: targetReachedFor ?? this.targetReachedFor,
         targetReachedOn: targetReachedOn ?? this.targetReachedOn,
+        cardLimit: cardLimit ?? this.cardLimit,
+        cardInterest: cardInterest ?? this.cardInterest,
       );
 
   @override
@@ -121,5 +136,7 @@ final class RecurringRule extends Equatable {
     target,
     targetReachedFor,
     targetReachedOn,
+    cardLimit,
+    cardInterest,
   ];
 }

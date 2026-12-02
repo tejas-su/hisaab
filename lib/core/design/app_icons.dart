@@ -53,6 +53,9 @@ abstract final class AppIcons {
   /// Pay by card, in *Can I afford it?*'s other ways (FR-SP-9 AC-5).
   static const AppIconData card = HugeIcons.strokeRoundedCreditCard;
 
+  /// *Paid part of it* on a card bill's amount sheet (FR-HO-8 AC-9).
+  static const AppIconData cardPartPaid = HugeIcons.strokeRoundedPieChart;
+
   /// A saving such as an RD (D120).
   static const AppIconData saving = HugeIcons.strokeRoundedPiggyBank;
 

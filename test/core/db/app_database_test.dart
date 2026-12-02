@@ -18,6 +18,21 @@ Future<AppDatabase> _openOrFail(String path) async {
   return opened.getOrElse((Failure failure) => fail(failure.message));
 }
 
+/// Each table's columns and each index's columns, by name, ignoring how the SQL was written.
+Future<Map<String, List<String>>> _schemaOf(Database db) async {
+  final List<Map<String, Object?>> objects = await db.rawQuery(
+    "SELECT type, name FROM sqlite_master WHERE type IN ('table', 'index') AND name NOT LIKE 'sqlite_%' ORDER BY name",
+  );
+  return <String, List<String>>{
+    for (final Map<String, Object?> object in objects)
+      '${object['type']} ${object['name']}': (await db.rawQuery(
+        object['type'] == 'table' ? 'PRAGMA table_info(${object['name']})' : 'PRAGMA index_info(${object['name']})',
+      ))
+          .map((Map<String, Object?> column) => '${column['name']} ${column['type'] ?? ''} ${column['notnull'] ?? ''} ${column['pk'] ?? ''}')
+          .toList(),
+  };
+}
+
 void main() {
   sqfliteFfiInit();
 
@@ -62,7 +77,7 @@ void main() {
     test('is at the latest schema version', () async {
       final List<Map<String, Object?>> rows = await db().rawQuery('PRAGMA user_version');
       expect(rows.single.values.single, AppDatabase.schemaVersion);
-      expect(AppDatabase.schemaVersion, 8);
+      expect(AppDatabase.schemaVersion, 10);
     });
 
     test('seeds the fixed category list in order (SPEC BR-11)', () async {
@@ -213,7 +228,7 @@ void main() {
       final AppDatabase upgraded = await _openOrFail(path);
       addTearDown(upgraded.close);
       final Database db = upgraded.db;
-      expect((await db.rawQuery('PRAGMA user_version')).single.values.single, 8);
+      expect((await db.rawQuery('PRAGMA user_version')).single.values.single, 10);
       final List<Map<String, Object?>> entries = await db.query(Tables.transactions, orderBy: TransactionColumns.id);
       expect(entries.map((Map<String, Object?> e) => e[TransactionColumns.id]), <int>[1, 2, 3]);
       expect(entries.map((Map<String, Object?> e) => e[TransactionColumns.recurringId]), <int?>[1, 2, null]);
@@ -385,7 +400,7 @@ void main() {
       final AppDatabase upgraded = await _openOrFail(path);
       addTearDown(upgraded.close);
       final Database db = upgraded.db;
-      expect((await db.rawQuery('PRAGMA user_version')).single.values.single, 8);
+      expect((await db.rawQuery('PRAGMA user_version')).single.values.single, 10);
       final List<Map<String, Object?>> entries = await db.query(Tables.transactions, orderBy: TransactionColumns.id);
       expect(entries.map((Map<String, Object?> e) => e[TransactionColumns.id]), <int>[2, 3]);
       expect(entries.map((Map<String, Object?> e) => e[TransactionColumns.recurringId]), <int?>[2, null]);
@@ -484,6 +499,127 @@ void main() {
       expect(rows.single[RecurringColumns.label], 'Rent');
       expect(rows.single.containsKey(RecurringColumns.icon), isTrue);
       expect(rows.single[RecurringColumns.icon], isNull);
+    });
+
+    test('a database upgraded from v1 has the same tables, columns and indexes as a new one', () async {
+      final Directory dir = await Directory.systemTemp.createTemp('hisaab_db_parity');
+      addTearDown(() => dir.delete(recursive: true));
+      final String path = p.join(dir.path, AppDatabase.fileName);
+      final Database v1 = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(version: 1, onCreate: (Database db, int _) => migration001Initial(db)),
+      );
+      await v1.close();
+      final AppDatabase upgraded = await _openOrFail(path);
+      addTearDown(upgraded.close);
+
+      expect(await _schemaOf(upgraded.db), await _schemaOf(db()));
+    });
+
+    group('free space (D249)', () {
+      const int incremental = 2;
+
+      Future<int?> pragma(Database db, String name) async {
+        final Object? value = (await db.rawQuery('PRAGMA $name')).single.values.single;
+        return value is int ? value : null;
+      }
+
+      Future<String> fileAt(int version) async {
+        final Directory dir = await Directory.systemTemp.createTemp('hisaab_db_space');
+        addTearDown(() => dir.delete(recursive: true));
+        final String path = p.join(dir.path, AppDatabase.fileName);
+        final Database old = await databaseFactoryFfi.openDatabase(
+          path,
+          options: OpenDatabaseOptions(version: version, onCreate: (Database db, int _) => runMigrations(db, from: 0, to: version)),
+        );
+        await old.close();
+        return path;
+      }
+
+      Future<void> addAndDeleteEntries(Database db) async {
+        final Batch batch = db.batch();
+        for (int i = 0; i < 2000; i++) {
+          batch.insert(Tables.transactions, <String, Object?>{
+            TransactionColumns.amountMinor: 5000,
+            TransactionColumns.kind: EntryKindValues.spent,
+            TransactionColumns.categoryId: 1,
+            TransactionColumns.date: '2026-12-02',
+            TransactionColumns.note: 'n' * 80,
+            TransactionColumns.createdAt: '2026-12-02T09:00:00.000',
+          });
+        }
+        await batch.commit(noResult: true);
+        await db.delete(Tables.transactions);
+      }
+
+      test('a new database can give freed pages back', () async {
+        expect(await pragma(db(), 'auto_vacuum'), incremental);
+      });
+
+      test('an existing database is switched over when it opens, keeping its rows', () async {
+        final String path = await fileAt(8);
+
+        final AppDatabase opened = await _openOrFail(path);
+        addTearDown(opened.close);
+
+        expect(await pragma(opened.db, 'auto_vacuum'), incremental);
+        expect(await opened.db.query(Tables.categories), hasLength(14));
+      });
+
+      test('pages freed by deletes go back to the phone when the database next opens', () async {
+        final String path = await fileAt(8);
+        final AppDatabase first = await _openOrFail(path);
+        await addAndDeleteEntries(first.db);
+        expect(await pragma(first.db, 'freelist_count'), greaterThan(0));
+        final int grown = File(path).lengthSync();
+        await first.close();
+
+        final AppDatabase second = await _openOrFail(path);
+        addTearDown(second.close);
+
+        expect(await pragma(second.db, 'freelist_count'), 0);
+        expect(File(path).lengthSync(), lessThan(grown));
+      });
+
+      test('giveBackFreeSpace returns freed pages at once', () async {
+        await addAndDeleteEntries(db());
+
+        await database.giveBackFreeSpace();
+
+        expect(await pragma(db(), 'freelist_count'), 0);
+      });
+
+      test('giveBackFreeSpace completes without throwing when a lock stops it', () async {
+        final String path = await fileAt(AppDatabase.schemaVersion);
+        final AppDatabase opened = await _openOrFail(path);
+        addTearDown(opened.close);
+        await addAndDeleteEntries(opened.db);
+        final Database reader = await databaseFactoryFfi.openDatabase(path, options: OpenDatabaseOptions(singleInstance: false));
+        addTearDown(reader.close);
+        await reader.execute('BEGIN');
+        await reader.rawQuery('SELECT COUNT(*) FROM ${Tables.categories}');
+
+        await expectLater(opened.giveBackFreeSpace(), completes);
+
+        expect(await pragma(opened.db, 'freelist_count'), greaterThan(0));
+        await reader.execute('COMMIT');
+      });
+
+      test('a database that cannot be tidied still opens (a full phone, a lock)', () async {
+        final String path = await fileAt(AppDatabase.schemaVersion);
+        final Database reader = await databaseFactoryFfi.openDatabase(path, options: OpenDatabaseOptions(singleInstance: false));
+        addTearDown(reader.close);
+        // why: a read held open on another connection keeps the lock, so VACUUM fails as it would on a full disk.
+        await reader.execute('BEGIN');
+        await reader.rawQuery('SELECT COUNT(*) FROM ${Tables.categories}');
+
+        final AppDatabase opened = await _openOrFail(path);
+        addTearDown(opened.close);
+
+        expect(await opened.db.query(Tables.categories), hasLength(14));
+        expect(await pragma(opened.db, 'auto_vacuum'), isNot(incremental));
+        await reader.execute('COMMIT');
+      });
     });
 
     test('returns DatabaseFailure instead of throwing when the file cannot be opened', () async {

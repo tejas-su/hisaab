@@ -19,6 +19,8 @@ final class EntryModel extends Equatable {
     this.recurringId,
     this.savingId,
     this.categoryKey,
+    this.cardPaidFull,
+    this.cardOnTime,
   });
 
   /// Reads a `transactions` row.
@@ -39,6 +41,8 @@ final class EntryModel extends Equatable {
           createdAt: row.stringAt(TransactionColumns.createdAt),
           savingId: row.intOrNullAt(TransactionColumns.savingId),
           categoryKey: row.stringOrNullAt(TransactionColumns.categoryKey),
+          cardPaidFull: row.intOrNullAt(TransactionColumns.cardPaidFull),
+          cardOnTime: row.intOrNullAt(TransactionColumns.cardOnTime),
         ),
       );
 
@@ -65,11 +69,18 @@ final class EntryModel extends Equatable {
   /// It is never part of [toRow]; it lets the mapper tell a *Not logged* fix from spending (BR-18).
   final String? categoryKey;
 
+  /// `card_paid_full`: 1 paid in full, 0 in part, null when not answered (BR-27).
+  final int? cardPaidFull;
+
+  /// `card_on_time`: 1 by the due day, 0 after it, null when not answered (BR-27).
+  final int? cardOnTime;
+
   /// ISO timestamp of the insert.
   final String createdAt;
 
   /// The row to insert or update; omits `id` when it is null so SQLite assigns one, and omits
-  /// `saving_id` when it is null, as only a *Used* entry has one.
+  /// `saving_id` when it is null, as only a *Used* entry has one. The card answers are omitted when null too, so
+  /// editing an entry keeps them (BR-27).
   Map<String, Object?> toRow() => <String, Object?>{
         if (id != null) TransactionColumns.id: id,
         TransactionColumns.amountMinor: amountMinor,
@@ -81,8 +92,10 @@ final class EntryModel extends Equatable {
         TransactionColumns.recurringId: recurringId,
         TransactionColumns.createdAt: createdAt,
         if (savingId != null) TransactionColumns.savingId: savingId,
+        if (cardPaidFull != null) TransactionColumns.cardPaidFull: cardPaidFull,
+        if (cardOnTime != null) TransactionColumns.cardOnTime: cardOnTime,
       };
 
   @override
-  List<Object?> get props => <Object?>[id, amountMinor, currency, kind, categoryId, date, note, recurringId, createdAt, savingId, categoryKey];
+  List<Object?> get props => <Object?>[id, amountMinor, currency, kind, categoryId, date, note, recurringId, createdAt, savingId, categoryKey, cardPaidFull, cardOnTime];
 }

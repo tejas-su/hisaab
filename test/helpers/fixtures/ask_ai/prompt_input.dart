@@ -26,6 +26,7 @@ PromptInput workedPromptInput({
   Option<CycleSummary> summary = const Option<CycleSummary>.none(),
   List<RecurringRule> savings = const <RecurringRule>[],
   Map<int, Money> setAsideBySaving = const <int, Money>{},
+  Map<int, CardCheck> cardChecks = const <int, CardCheck>{},
   CalendarDate today = WorkedExample.today,
 }) => PromptInput(
   cycles: workedCycles,
@@ -38,6 +39,7 @@ PromptInput workedPromptInput({
   summary: summary,
   savings: savings,
   setAsideBySaving: setAsideBySaving,
+  cardChecks: cardChecks,
 );
 
 /// Home's summary for the worked example (SPEC BR-4, BR-7): ₹1,430 safe today, about ₹9,300 spare.

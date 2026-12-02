@@ -42,3 +42,29 @@ final class BillAmountSavePressed extends BillAmountEvent {
 final class BillAmountSkipPressed extends BillAmountEvent {
   const BillAmountSkipPressed();
 }
+
+/// *Paid it all* ([paidInFull] true) or *Paid part of it* on a card bill: enter the amount with that answer, or ask
+/// first whether it was paid by its due day when it is entered later (BR-27, FR-HO-8 AC-9, AC-10).
+final class BillAmountPaidPressed extends BillAmountEvent {
+  const BillAmountPaidPressed({required this.paidInFull});
+
+  final bool paidInFull;
+
+  @override
+  List<Object?> get props => <Object?>[paidInFull];
+}
+
+/// *Yes, by {date}* ([onTime] true) or *No, after {date}* on the "Paid by" question: enter the card bill (AC-10).
+final class BillAmountOnTimeAnswered extends BillAmountEvent {
+  const BillAmountOnTimeAnswered({required this.onTime});
+
+  final bool onTime;
+
+  @override
+  List<Object?> get props => <Object?>[onTime];
+}
+
+/// Back on the "Paid by" question: return to the keypad with nothing saved (AC-10, E202).
+final class BillAmountOnTimeBackPressed extends BillAmountEvent {
+  const BillAmountOnTimeBackPressed();
+}

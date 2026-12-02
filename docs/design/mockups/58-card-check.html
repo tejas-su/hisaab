@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hisaab• Card check (proposal)</title>
+<style>
+  /* Card check (proposal, not built). Owner picks 2026-12-02: track "paid it all" with two save keys on the card bill's
+     amount sheet, ask "Paid by {date}?" only when the payment is added after its due day, show the check on the card's
+     bill sheet only, and add the card facts to the Ask AI export. An optional card limit is a new bill-sheet row.
+     Base: mockup 29 (same tokens, slip, keypad, chips; sheets inset by the 20dp gutter, D122).
+     Numbers: today is Mon 26 Oct 2026 and the hero is the worked example (₹1,430, 9 days to payday 4 Nov). A card bill
+     paid changes no number (D123), so the hero never moves in these frames. The card: ₹8,000 bill, due day 26, limit ₹1,00,000.
+     Icons are hand-drawn stand-ins for Hugeicons stroke-rounded. Copy marked draft waits for design-content. */
+  @font-face { font-family: 'Anek Latin'; src: url(../../../assets/fonts/AnekLatin-Variable.ttf); font-weight: 100 900; font-stretch: 75% 125%; }
+  @font-face { font-family: 'Mukta'; font-weight: 400; src: url(../../../assets/fonts/Mukta-Regular.ttf); }
+  @font-face { font-family: 'Mukta'; font-weight: 600; src: url(../../../assets/fonts/Mukta-SemiBold.ttf); }
+  @font-face { font-family: 'Mukta'; font-weight: 700; src: url(../../../assets/fonts/Mukta-Bold.ttf); }
+  :root, .light {
+    --bg: #F1EBE4; --surface: #FFFEFC; --control: #FFFEFC; --sunk: #E7E0D8; --hairline: #D7CFC5;
+    --ink: #161615; --ink2: #5B5650; --signal: #FFB020; --onSignal: #161615;
+    --display: #FFFEFC; --displayInk: #161615; --displayInk2: #65605A; --blockIdle: #D7CFC5;
+    --displayEdge: #161615; --displayShadow: #1616152E; --scrim: #16161552;
+  }
+  :root { --canvas: #DDD5CB; --canvasInk: #161615; --canvasInk2: #5B5650; }
+  .dark {
+    --bg: #131210; --surface: #211F1C; --control: #3A3632; --sunk: #2F2B27; --hairline: #3A3632;
+    --ink: #F2F1EC; --ink2: #A7A199; --signal: #FFB020; --onSignal: #161615;
+    --display: #211F1C; --displayInk: #F2F1EC; --displayInk2: #A7A199; --blockIdle: #413D38;
+    --displayEdge: #00000000; --displayShadow: #00000000; --scrim: #0000008C;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 0 16px 96px; background: var(--canvas); color: var(--canvasInk); font-family: 'Mukta', sans-serif; }
+  h1 { font: 600 28px/32px 'Anek Latin', sans-serif; margin: 32px 0 4px; }
+  h2 { font: 600 22px/28px 'Anek Latin', sans-serif; margin: 48px 0 4px; }
+  p, li { max-width: 82ch; font-size: 15px; line-height: 22px; }
+  .lede { color: var(--canvasInk2); }
+  .lede b, li b, p b { color: var(--canvasInk); font-weight: 600; }
+  code { font-size: .92em; }
+  .tag { display: inline-block; font: 600 13px/16px 'Mukta', sans-serif; padding: 4px 10px; border-radius: 12px; background: var(--canvasInk); color: var(--canvas); vertical-align: 3px; }
+  .draft { font: 600 11px/14px 'Mukta', sans-serif; color: var(--ink2); box-shadow: inset 0 0 0 1px var(--ink2); border-radius: 6px; padding: 1px 5px; margin-inline-start: 6px; vertical-align: 1px; white-space: nowrap; }
+  .controls { position: sticky; top: 0; z-index: 50; display: flex; gap: 20px; align-items: center; padding: 8px 0; background: var(--canvas); border-bottom: 1px solid #C9C0B5; }
+  .controls label { display: flex; align-items: center; gap: 6px; font: 600 14px/20px 'Mukta', sans-serif; min-height: 44px; cursor: pointer; }
+  .controls input { width: 18px; height: 18px; accent-color: var(--canvasInk); }
+  table { border-collapse: collapse; margin-top: 12px; max-width: 980px; font-size: 14px; line-height: 20px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid #C9C0B5; }
+  th { font-weight: 600; }
+  td { color: var(--canvasInk2); }
+  td:first-child { color: var(--canvasInk); font-weight: 600; white-space: nowrap; }
+  .pair { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; align-items: flex-start; }
+  .pair figure { margin: 0; }
+  .pair figcaption { font: 600 13px/18px 'Mukta', sans-serif; color: var(--canvasInk2); margin-top: 8px; }
+  .why { font-size: 14px; line-height: 20px; color: var(--canvasInk2); max-width: 736px; margin: 8px 0 0; }
+  pre.export { max-width: 736px; white-space: pre-wrap; background: #FFFEFC; border-radius: 16px; padding: 16px 20px; font: 13px/20px ui-monospace, Consolas, monospace; color: #161615; }
+  pre.export mark { background: #FFE2A6; color: inherit; border-radius: 3px; padding: 0 2px; }
+
+  /* Phone */
+  .phone { position: relative; width: 360px; height: 760px; border-radius: 28px; overflow: hidden; background: var(--bg); color: var(--ink); flex: none; }
+  .phone.tall { height: 900px; }
+  @media (max-width: 420px) { .phone { zoom: 0.85; } }
+  svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  svg.i.s18 { width: 18px; height: 18px; }
+  .page { position: absolute; inset: 0; padding: 12px 20px 0; display: flex; flex-direction: column; gap: 12px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; height: 48px; gap: 8px; }
+  .topbar .ttl { flex: 1; font: 600 22px/28px 'Anek Latin', sans-serif; }
+  .wm { font: 600 26px/1 'Anek Latin', sans-serif; letter-spacing: -0.01em; }
+  .wm i { display: inline-block; width: 7px; height: 7px; border-radius: 4px; background: var(--ink); margin-left: 2px; }
+  .well40 { width: 40px; height: 40px; border-radius: 12px; background: var(--control); display: grid; place-items: center; flex: none; }
+  .hint { font-size: 15px; line-height: 20px; color: var(--ink2); margin: 0; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 12px; border-radius: 12px; background: var(--control); color: var(--ink); font: 600 15px/20px 'Mukta', sans-serif; }
+  .chip.self { align-self: flex-start; }
+  .chip.wide { display: flex; width: 100%; }
+  .chip.wide span { flex: 1; }
+  .stack { display: flex; flex-direction: column; gap: 8px; }
+  .card { background: var(--surface); border-radius: 28px; padding: 8px 0; }
+  .row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 9px 20px; }
+  .row + .row::before { content: ''; position: absolute; top: 0; left: 74px; right: 20px; height: 1px; background: var(--hairline); }
+  .row .w { width: 42px; height: 42px; border-radius: 14px; background: var(--sunk); display: grid; place-items: center; flex: none; }
+  .row .t { flex: 1; min-width: 0; font-size: 16px; line-height: 24px; }
+  .row .t span { display: block; font-size: 14px; line-height: 18px; color: var(--ink2); }
+  .row b { font: 700 17px/22px 'Mukta', sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* Home (mockup 29) */
+  .hero { background: var(--display); color: var(--displayInk); border-radius: 28px; padding: 20px; box-shadow: 0 10px 28px -12px var(--displayShadow); }
+  .dark .hero { box-shadow: inset 0 0 0 1px var(--hairline); }
+  .hero .ttl { font-size: 14px; line-height: 20px; color: var(--displayInk2); }
+  .hero .amt { font: 600 76px/76px 'Anek Latin', sans-serif; font-stretch: 85%; font-variant-numeric: tabular-nums; margin-top: 8px; }
+  .rs { font-size: 0.42em; line-height: 1; vertical-align: top; position: relative; top: 0.55em; margin-inline-end: 0.04em; }
+  .tbar { display: flex; gap: 3px; height: 48px; margin-top: 20px; }
+  .tbar .f { background: var(--signal); box-shadow: inset 0 0 0 1.5px var(--displayEdge); border-radius: 14px 6px 6px 14px; }
+  .tbar .bite { background: var(--blockIdle); border-radius: 6px; }
+  .tbar .bite.end { border-radius: 6px 14px 14px 6px; }
+  .capRow { display: flex; justify-content: space-between; font-size: 13px; line-height: 18px; color: var(--displayInk2); margin-top: 4px; }
+  .capRow b { color: var(--displayInk); font: 600 13px/18px 'Anek Latin', sans-serif; }
+  .nudge { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border-radius: 18px; background: var(--sunk); }
+  .nudge .w { width: 40px; height: 40px; border-radius: 12px; background: var(--surface); display: grid; place-items: center; flex: none; }
+  .nudge .t { flex: 1; font-size: 15px; line-height: 20px; }
+  .dock { position: absolute; left: 16px; right: 16px; bottom: 16px; height: 64px; border-radius: 32px; background: var(--surface); display: flex; align-items: center; justify-content: space-around; font: 600 13px/16px 'Mukta', sans-serif; color: var(--ink2); }
+  .dock .add { width: 56px; height: 48px; border-radius: 16px; background: var(--signal); color: var(--onSignal); display: grid; place-items: center; }
+  .dock .on { color: var(--ink); }
+
+  /* Sheet */
+  .scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 8; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bg); border-radius: 28px 28px 0 0; padding: 8px 20px 20px; z-index: 9; }
+  .sheet.full { top: 24px; overflow: hidden; }
+  .sheet.full::after { content: 'scrolls'; position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: grid; place-items: end center; padding-bottom: 8px;
+    background: linear-gradient(transparent, var(--bg) 70%); font: 600 12px/16px 'Mukta', sans-serif; color: var(--ink2); }
+  .dark .sheet { box-shadow: inset 0 1px 0 var(--hairline); }
+  .handle { width: 32px; height: 4px; border-radius: 2px; background: var(--hairline); margin: 0 auto 12px; }
+  .sheetTtl { font: 600 22px/28px 'Anek Latin', sans-serif; }
+  .amtRow { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .amtShow { font: 600 60px/60px 'Anek Latin', sans-serif; font-stretch: 85%; font-variant-numeric: tabular-nums; }
+  .amtShow.empty { color: var(--ink2); }
+  .cap { font-size: 15px; line-height: 20px; color: var(--ink2); margin-top: 8px; }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .key { height: 56px; border-radius: 16px; background: var(--sunk); font: 400 27px/1 'Anek Latin', sans-serif; display: grid; place-items: center; }
+  .key.two { font-size: 23px; }
+  .save { display: flex; align-items: center; justify-content: center; height: 58px; margin-top: 12px; border-radius: 18px; background: var(--signal); color: var(--onSignal);
+    box-shadow: inset 0 0 0 1.5px var(--onSignal), 0 2px 0 var(--onSignal); font: 600 21px/28px 'Anek Latin', sans-serif; }
+  /* BillWideKey(outlined): ink 1.5 edge, clear fill, titleMedium, 56dp */
+  .wideKey { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; margin-top: 8px; border-radius: 16px; box-shadow: inset 0 0 0 1.5px var(--ink); font: 600 17px/22px 'Mukta', sans-serif; }
+
+  /* The bill slip (mockup 27) */
+  .slip { position: relative; background: var(--display); color: var(--displayInk); border-radius: 20px 20px 0 0; padding: 18px 20px 14px; margin-bottom: 8px; }
+  .slip::after { content: ''; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px;
+    background: conic-gradient(from -45deg at 50% 100%, var(--display) 0 90deg, transparent 90deg) 0 0 / 14px 100% repeat-x; }
+  .eyebrow { font: 600 12px/16px 'Anek Latin', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--displayInk2); }
+  .who { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .who .w { width: 42px; height: 42px; border-radius: 14px; background: var(--sunk); display: grid; place-items: center; }
+  .who .nm { font: 600 22px/28px 'Anek Latin', sans-serif; }
+  .bigRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+  .big { font: 600 56px/60px 'Anek Latin', sans-serif; font-stretch: 85%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stamp { font: 600 13px/16px 'Anek Latin', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--displayInk2); box-shadow: inset 0 0 0 1.5px var(--displayInk2); border-radius: 8px; padding: 6px 8px; transform: rotate(-4deg); }
+  .every { font-size: 15px; line-height: 22px; color: var(--displayInk2); }
+  .perf { position: relative; height: 20px; margin: 8px -20px; }
+  .perf::before { content: ''; position: absolute; left: 22px; right: 22px; top: 9px; border-top: 2px dashed var(--hairline); }
+  .perf i { position: absolute; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); }
+  .perf i.l { left: -8px; } .perf i.r { right: -8px; }
+  .line { display: flex; align-items: center; margin: 0 -8px; min-height: 56px; padding: 8px; font-size: 16px; line-height: 24px; }
+  .line .l { max-width: 45%; }
+  .line .lead { flex: 1; min-width: 8px; height: 2px; margin: 0 4px; background: radial-gradient(circle, var(--hairline) 1px, transparent 1.2px) 0 0 / 5px 2px repeat-x; }
+  .line .v { display: inline-flex; align-items: center; gap: 6px; max-width: 38%; font: 600 16px/20px 'Mukta', sans-serif; font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+  .line .v.quiet { color: var(--displayInk2); }
+  .line .v svg.i { width: 18px; height: 18px; }
+  .line > svg:last-child { width: 18px; height: 18px; margin-inline-start: 6px; color: var(--displayInk2); }
+  .line.new { box-shadow: inset 3px 0 0 var(--signal); border-radius: 4px; }
+  .stepHd { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-bottom: 8px; }
+  .slip.compact { padding-bottom: 12px; }
+  .slip.compact .big { font-size: 48px; line-height: 52px; }
+
+  /* Card check: one block on the slip, between the schedule line and the rows */
+  .check { display: flex; flex-direction: column; gap: 14px; padding: 4px 0 6px; }
+  .check .hd { font: 600 17px/22px 'Anek Latin', sans-serif; }
+  .check .hd .win { display: block; font: 400 14px/18px 'Mukta', sans-serif; color: var(--displayInk2); }
+  .meter .top { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; line-height: 20px; }
+  .meter .top b { font: 600 16px/20px 'Anek Latin', sans-serif; font-variant-numeric: tabular-nums; }
+  .pips { display: flex; gap: 6px; margin-top: 6px; }
+  .pips i { flex: 1; height: 12px; border-radius: 4px; background: var(--displayInk); }
+  .pips i.no { background: transparent; box-shadow: inset 0 0 0 1.5px var(--displayInk2); }
+  .bar { position: relative; height: 12px; margin-top: 6px; border-radius: 4px; background: var(--blockIdle); }
+  .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--displayInk); }
+  .bar .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--displayInk2); }
+  .bar .tick::after { content: '30%'; position: absolute; top: 18px; left: -10px; font: 600 11px/14px 'Mukta', sans-serif; color: var(--displayInk2); }
+  .meter .sub { font-size: 13px; line-height: 18px; color: var(--displayInk2); margin-top: 4px; }
+  .meter .sub.gap { margin-top: 16px; }
+  .tip { font-size: 15px; line-height: 20px; padding: 10px 12px; border-radius: 12px; background: var(--sunk); color: var(--ink); }
+
+  .guides { display: none; position: absolute; inset: 0; z-index: 20; pointer-events: none; }
+  body.edges .guides { display: block; }
+  .guides i { position: absolute; top: 0; bottom: 0; width: 1px; background: #FFFFFF; mix-blend-mode: difference; }
+</style>
+</head>
+<body>
+
+<h1>Card check <span class="tag">proposal</span></h1>
+<p class="lede">How a credit card bill can show <b>how you're doing</b> without a credit score or a network call. When a card bill is paid, the amount sheet asks one thing it didn't ask before: <b>Paid it all</b> or <b>Paid part of it</b>, as the two save keys, so it adds no tap. If the payment is added <b>after its due day</b>, the sheet then asks <b>"Paid by 24 Oct?"</b>. Adding it on or before the due day counts as on time. The card's bill sheet then shows the last 6 bills: paid in full, paid on time, and how much of the limit was used if a <b>Card limit</b> is set. It gives at most one tip. Paying a card bill still changes no number (D123), so the hero stays <b>₹1,430</b> throughout. Today is <b>Mon 26 Oct 2026</b>. Each frame is shown in light and dark at 360dp.</p>
+
+<div class="controls"><label><input type="checkbox" id="edges"> Show edges (20 and 40dp from each side)</label></div>
+
+<div id="frames"></div>
+
+<h2>6. What Ask AI gets</h2>
+<p class="why">Both additions sit on the card's existing line in <i>Recurring bills</i>, so an export with no card, or a card paid before this feature, stays byte-identical. Only answers that were recorded are counted, the same as on the slip. One fixed explaining line follows the facts only when a card line carries a check.</p>
+<pre class="export">Recurring bills:
+- Rent monthly on day 5: 18,000
+- Credit card monthly on day 26 (credit card; purchases already listed<mark>; limit 1,00,000; last 6 bills: paid in full 5, on time 6; last full bill used 8% of the limit</mark>)
+
+<mark>A credit card line's "paid in full" counts bills the user paid completely, not just the minimum, and "on time" counts bills paid by their due day. The limit use is the last bill paid in full divided by the card's limit. These come from the user's own answers in the app. Use them for credit card advice, such as interest and credit score habits. Do not count card bill payments as spending.</mark></pre>
+
+<h2>What changes, and what doesn't</h2>
+<table>
+  <tr><th>Element</th><th>How it's drawn</th><th>Why</th></tr>
+  <tr><td>Two save keys</td><td>On a <b>card</b> bill's amount sheet only: the marigold <i>Paid it all</i> (the existing <code>SignalKey</code>, 58dp) and under it an outlined <i>Paid part of it</i> (<code>BillWideKey(outlined)</code>, 56dp, ink 1.5 edge). A changing bill keeps its one <i>Save</i></td><td>Every payment gets an answer and nothing new is tapped: the answer <i>is</i> the save. Marigold stays on the common, good answer. A toggle chip left alone would record "paid in full" for everyone</td></tr>
+  <tr><td>"Paid by 24 Oct?"</td><td>Only when today is after the bill's due date. A step inside the same sheet (back well, title, the compact slip saying what was chosen), then two stacked full-width chips. A tap saves, as the <i>Kind of bill</i> question does</td><td>The entry is dated on the due day (BR-9), so when it was paid isn't known. Asking only when it's added late costs no tap in the common case</td></tr>
+  <tr><td>Card check block</td><td>On the card's slip, between the schedule line and the rows, behind its own perforation. A heading and the window ("Your last 6 bills"), then up to three meters and at most one tip in a <code>sunk</code> box</td><td>On the bill it describes, nowhere else (owner pick). Nothing new on Home or Spends</td></tr>
+  <tr><td>Pips</td><td>One pip per bill with an answer, oldest first, newest at the end. Filled <code>displayInk</code> for yes, an outlined <code>displayInk2</code> pip for no</td><td>Fill or outline, never red or green. The count beside them ("5 of 6") says it in words</td></tr>
+  <tr><td>Limit bar</td><td>A <code>blockIdle</code> track, a <code>displayInk</code> fill to the percentage, and a 2dp tick at 30% labelled "30%". Uses the latest bill <b>paid in full</b> in the window</td><td>A part payment isn't the statement amount, so it can't show how much of the limit was used. 30% is the common guide for credit scores, shown as a mark rather than a judgement</td></tr>
+  <tr><td>Card limit row</td><td>A new <code>BillAnswerRow</code> after <i>Kind of bill</i>, on card bills only, reading "Not set" (<code>displayInk2</code>) or "₹1,00,000". It isn't asked while adding a bill, so adding stays three questions</td><td>Optional, one place to set it. Its question copies <i>Saving up to</i> (AC-T2): pinned keypad, <i>Clear</i> chip when set</td></tr>
+</table>
+
+<h2>Rules drawn here (for the spec)</h2>
+<ul>
+  <li><b>Window:</b> the card bill's last 6 payments linked to this bill, newest by date. A payment from before this feature has no answers and isn't counted, so "of N" counts only answered bills. With none answered, the block isn't shown.</li>
+  <li><b>On time:</b> added on or before the due date counts as on time with nothing asked. Added after it, the user is asked. Undo removes the payment and its answers together.</li>
+  <li><b>One tip at most, first match wins:</b> latest late → late-fee line; latest part → interest line; latest full bill used over 30% → limit line; all good → the keep-going line. With no limit set, the limit meter is replaced by "Add the card limit to see how much of it you use."</li>
+  <li><b>Nothing else moves.</b> A card payment is never counted (D123): the hero, Spends, limits and the pace chart ignore these answers.</li>
+</ul>
+
+<h2>For you to decide</h2>
+<ul>
+  <li><b>Interest figure in the tip (settled, D252).</b> An optional <i>Interest</i> row on the card holds the card's own rate a month. With it, the part-payment tip reads "You pay interest on what's left, 3.75% a month on this card. Paying it all avoids it."; without it, "often over 3% a month". Its question fills digits from the right in hundredths (3, 7, 5 shows 3.75%), so the keypad still has no decimal key (D12).</li>
+  <li><b>Editing an answer later.</b> Not drawn. A wrong key is fixed with <i>Undo</i>, or by deleting the payment in <i>Every entry</i> and adding it again. An edit row in <i>Every entry</i> is possible, but it adds UI that may never be used.</li>
+  <li><b>Snackbar.</b> It stays "Credit card ₹8,000 added" whichever key was used, so there are no new words there.</li>
+</ul>
+
+<script>
+const P = {
+  card: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M7 15h3"/>',
+  food: '<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3"/><path d="M7 11v10"/><path d="M17 21V3c-2 1.5-3 4-3 7v3h3"/>',
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  back: '<path d="M15 6l-6 6 6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  half: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+  bs: '<path d="M9 5h11v14H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/>',
+};
+const ic = (k, label, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" role="img" aria-label="${label || k}">${P[k]}</svg>`;
+const draft = '<span class="draft">draft</span>';
+const guides = '<div class="guides"><i style="left:20px"></i><i style="left:40px"></i><i style="left:319px"></i><i style="left:339px"></i></div>';
+const dock = () => `<div class="dock"><span class="on">Home</span><span class="add">${ic('plus', 'Add')}</span><span>Spends</span></div>`;
+const hero = () => `<div class="hero">
+    <div class="ttl">Safe to spend today</div>
+    <div class="amt"><span class="rs">₹</span>1,430</div>
+    <div class="tbar"><span class="f" style="flex:1430"></span><span class="bite" style="flex:380"></span><span class="bite end" style="flex:40;min-width:4px"></span></div>
+    <div class="capRow"><span><b>₹420</b> spent</span><span>of <b>₹1,850</b> for today</span></div>
+    <div class="capRow"><span>Today</span><span>9 days to payday</span></div>
+  </div>`;
+const home = (sentence) => `<div class="page">
+  <div class="topbar"><span class="wm">hisaab<i></i></span><span class="well40">${ic('gear', 'Settings')}</span></div>
+  ${hero()}
+  <div class="nudge"><span class="w">${ic('card', 'Card')}</span><span class="t">${sentence}</span>${ic('chev', 'Opens', 's18')}</div>
+</div>${dock()}`;
+const keys = `<div class="keys">${['1','2','3','4','5','6','7','8','9','00','0'].map(k => `<div class="key${k.length > 1 ? ' two' : ''}">${k}</div>`).join('')}<div class="key">${ic('bs', 'Delete last digit')}</div></div>`;
+
+const amountSheet = (date, sentence) => `${home(sentence)}<div class="scrim"></div><div class="sheet">
+  <div class="handle"></div>
+  <div class="sheetTtl">Credit card · ${date}</div>
+  <div class="amtRow"><span class="amtShow"><span class="rs">₹</span>8,000</span></div>
+  <div class="cap">Last time ₹8,000. Add what you buy on the card on the day you buy it. This bill only reminds you to pay.</div>
+  <div class="chip self" style="margin:12px 0">Didn't go out this month</div>
+  ${keys}
+  <div class="save">Paid it all</div>
+  <div class="wideKey">${ic('half', 'Part')}Paid part of it</div>
+</div>`;
+
+const who = `<div class="who"><span class="w">${ic('card', 'Card')}</span><span class="nm">Credit card</span></div>`;
+const lateQuestion = () => `${home('Credit card bill was due on 24 Oct. How much did you pay?')}<div class="scrim"></div><div class="sheet">
+  <div class="handle"></div>
+  <div class="stepHd"><span class="well40">${ic('back', 'Back')}</span><span class="sheetTtl">Paid by 24 Oct? ${draft}</span></div>
+  <div class="slip compact">${who}
+    <div class="bigRow"><span class="big"><span class="rs">₹</span>8,000</span></div>
+    <div class="every">Paid it all ${draft}</div></div>
+  <p class="hint" style="margin:16px 0 12px">It was due 2 days ago. Your bank counts the day it got the money. ${draft}</p>
+  <div class="stack">
+    <div class="chip wide"><span>Yes, by 24 Oct</span></div>
+    <div class="chip wide"><span>No, after 24 Oct</span></div>
+  </div>
+</div>`;
+
+const perf = '<div class="perf"><i class="l"></i><i class="r"></i></div>';
+const line = (label, v, opts = {}) => `<div class="line${opts.new ? ' new' : ''}"><span class="l">${label}</span><i class="lead"></i><span class="v${opts.quiet ? ' quiet' : ''}">${v}</span>${ic('chev', 'Change', 's18')}</div>`;
+const pips = (arr) => `<div class="pips">${arr.map(y => `<i class="${y ? '' : 'no'}"></i>`).join('')}</div>`;
+const billsList = () => `<div class="page">
+  <div class="topbar"><span class="well40">${ic('back', 'Back')}</span><span class="ttl">Bills</span></div>
+  <div class="card">
+    <div class="row"><span class="w">${ic('home', 'Home')}</span><span class="t">Rent<span>Every month on day 5</span></span><b>₹18,000</b></div>
+    <div class="row"><span class="w">${ic('card', 'Card')}</span><span class="t">Credit card<span>Every month on day 26</span></span><b>about ₹8,000</b></div>
+  </div>
+</div>`;
+const check = (o) => `<div class="check" role="group" aria-label="${o.aria}">
+    <div class="hd">How the card is going ${draft}<span class="win">Your last ${o.n} bills</span></div>
+    <div class="meter"><div class="top"><span>Paid it all</span><b>${o.full.filter(Boolean).length} of ${o.full.length}</b></div>${pips(o.full)}</div>
+    <div class="meter"><div class="top"><span>Paid on time</span><b>${o.time.filter(Boolean).length} of ${o.time.length}</b></div>${pips(o.time)}</div>
+    ${o.limit ? `<div class="meter"><div class="top"><span>Limit used</span><b>${o.limit.pct}%</b></div>
+      <div class="bar"><span class="fill" style="width:${o.limit.pct}%"></span><span class="tick" style="left:30%"></span></div>
+      <div class="sub gap">Last bill paid in full: ₹${o.limit.amt} of ₹1,00,000</div></div>`
+      : `<div class="meter"><div class="sub">Add the card limit to see how much of it you use. ${draft}</div></div>`}
+    <div class="tip">${o.tip} ${draft}</div>
+  </div>`;
+const billSheet = (o) => `${billsList()}<div class="scrim"></div><div class="sheet full">
+  <div class="handle"></div>
+  <div class="slip">
+    <div class="eyebrow">Bill</div>
+    ${who}
+    <div class="bigRow"><span class="big"><span class="rs">₹</span>8,000</span><span class="stamp">${o.stamp}</span></div>
+    <div class="every">Every month on day 26</div>
+    ${perf}
+    ${check(o)}
+    ${perf}
+    ${line('Amount', 'about ₹8,000')}
+    ${line('Kind of bill', 'Credit card')}
+    ${line('Card limit', o.limit ? '₹1,00,000' : 'Not set', { new: true, quiet: !o.limit })}
+    ${line('Interest', o.rate ? '3.75% a month' : 'Not set', { new: true, quiet: !o.rate })}
+    ${line('Day of the month', '26')}
+    ${line('Name', 'Credit card')}
+  </div>
+</div>`;
+const good = () => billSheet({ rate: true, stamp: 'Paid 26 Oct', n: 6, full: [1,1,0,1,1,1], time: [1,1,1,1,1,1], limit: { pct: 8, amt: '8,000' },
+  tip: 'Paid it all, on time, and well under the limit. That is what helps a credit score most.',
+  aria: 'How the card is going, your last 6 bills. Paid it all for 5 of 6. Paid on time for 6 of 6. Limit used 8 percent.' });
+const hard = () => billSheet({ stamp: 'Paid 26 Oct', n: 6, full: [1,1,1,1,1,0], time: [1,1,1,1,1,0], limit: null,
+  tip: 'Paying after the due day can add a late fee and lower your credit score.',
+  aria: 'How the card is going, your last 6 bills. Paid it all for 5 of 6. Paid on time for 5 of 6.' });
+
+const limitQuestion = () => `${billsList()}<div class="scrim"></div><div class="sheet">
+  <div class="handle"></div>
+  <div class="stepHd"><span class="well40">${ic('back', 'Back')}</span><span class="sheetTtl">What is the card's limit? ${draft}</span></div>
+  <div class="amtRow"><span class="amtShow"><span class="rs">₹</span>1,00,000</span><span class="chip">Clear</span></div>
+  <div class="cap">It's on your card statement or in your bank's app. ${draft}</div>
+  <div class="cap">Hisaab only uses it to show how much of it you use. ${draft}</div>
+  <div style="height:16px"></div>
+  ${keys}
+  <div class="save">Save</div>
+</div>`;
+
+const FRAMES = [
+  ['1. Paying on the due day', () => amountSheet('26 Oct', 'Credit card bill is due today. How much did you pay?'),
+    'The card bill\'s amount sheet as built (FR-HO-8), with its one <i>Save</i> split in two. <i>Paid it all</i> (marigold) records the ₹8,000 as paid in full; <i>Paid part of it</i> records it as part. Either way it is added on the due day, so it counts as on time, the sheet closes and Home shows "Credit card ₹8,000 added" with Undo. Nothing else changes: the caption, the skip chip and the keypad stay where they are.', ''],
+  ['2. Paying after the due day', lateQuestion,
+    'The bill was due on 24 Oct and is being added on 26 Oct. After either key, the sheet steps to one more question instead of closing. The compact slip repeats what was chosen. A tap on a chip saves everything at once; Back returns to the keypad with the amount kept. Only late adds get this step.', ''],
+  ['3. The card\'s bill sheet, a good run', good,
+    'Settings › Bills › Credit card. The check sits on the slip, under the schedule, behind its own perforation. Five of six bills paid in full: the hollow pip is the third bill back. All six on time. The latest bill paid in full was ₹8,000 against a ₹1,00,000 limit, so 8%, well left of the 30% tick. The new <i>Card limit</i> row (marked with a marigold edge only in this mockup) sits after <i>Kind of bill</i>. TalkBack reads the block as one sentence.', 'tall'],
+  ['4. A harder month, no limit set', hard,
+    'The latest bill was paid in part and late, so the last pip in both rows is hollow. The tip is about lateness, because that matters most and only one tip is shown. With no limit set, the meter becomes one line that says what the row is for, and the row reads "Not set" in the quiet ink.', 'tall'],
+  ['5. Card limit, opened', limitQuestion,
+    'The <i>Saving up to</i> question (AC-T2) reused: prefilled when set, the first key replaces it, and <i>Clear</i> sits beside the amount only when a limit exists. ₹0 is refused. Saving returns to the slip, flashes the row and the footer reads "Changed."', ''],
+];
+document.getElementById('frames').innerHTML = FRAMES.map(([t, f, why, cls]) => `<h2>${t}</h2>
+  <div class="pair">
+    <figure><div class="phone light ${cls}">${f()}${guides}</div><figcaption>Light</figcaption></figure>
+    <figure><div class="phone dark ${cls}">${f()}${guides}</div><figcaption>Dark</figcaption></figure>
+  </div><p class="why">${why}</p>`).join('');
+document.getElementById('edges').addEventListener('change', e => document.body.classList.toggle('edges', e.target.checked));
+</script>
+</body>
+</html>

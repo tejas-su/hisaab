@@ -37,6 +37,8 @@ final class BillAmountEditing extends BillAmountState {
     this.rejections = 0,
     this.saving = false,
     this.saveFailed = false,
+    this.daysLate = 0,
+    this.askingOnTime = const Option<bool>.none(),
   });
 
   final Occurrence occurrence;
@@ -54,8 +56,24 @@ final class BillAmountEditing extends BillAmountState {
   final bool saving;
   final bool saveFailed;
 
+  /// How many days after the occurrence's date it is being entered; 0 on or before it, or without a clock. A card
+  /// bill asks "Paid by {date}?" only when this is above 0 (BR-27).
+  final int daysLate;
+
+  /// While the "Paid by {date}?" question shows, the key that was pressed (true for *Paid it all*); none on the
+  /// keypad (FR-HO-8 AC-10).
+  final Option<bool> askingOnTime;
+
   /// Returns a copy with the given fields replaced; [saveFailed] resets unless passed.
-  BillAmountEditing copyWith({int? rupees, bool? fresh, int? rejections, bool? saving, bool saveFailed = false}) => BillAmountEditing(
+  BillAmountEditing copyWith({
+    int? rupees,
+    bool? fresh,
+    int? rejections,
+    bool? saving,
+    bool saveFailed = false,
+    Option<bool>? askingOnTime,
+  }) =>
+      BillAmountEditing(
         occurrence: occurrence,
         rupees: rupees ?? this.rupees,
         lastTime: lastTime,
@@ -63,8 +81,10 @@ final class BillAmountEditing extends BillAmountState {
         rejections: rejections ?? this.rejections,
         saving: saving ?? this.saving,
         saveFailed: saveFailed,
+        daysLate: daysLate,
+        askingOnTime: askingOnTime ?? this.askingOnTime,
       );
 
   @override
-  List<Object?> get props => <Object?>[occurrence, rupees, lastTime, fresh, rejections, saving, saveFailed];
+  List<Object?> get props => <Object?>[occurrence, rupees, lastTime, fresh, rejections, saving, saveFailed, daysLate, askingOnTime];
 }

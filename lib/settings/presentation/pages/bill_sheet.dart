@@ -16,6 +16,7 @@ import '../bloc/bill_sheet_event.dart';
 import '../bloc/bill_sheet_state.dart';
 import '../bloc/used_bloc.dart';
 import '../bloc/used_state.dart';
+import '../widgets/bill_sheet/card_value_question.dart';
 import '../widgets/bill_sheet/bill_amount_question.dart';
 import '../widgets/bill_sheet/bill_day_question.dart';
 import '../widgets/bill_sheet/bill_icon_question.dart';
@@ -180,7 +181,8 @@ class _BillSheetState extends State<BillSheet> {
   // why: the amount question pins its keypad and scrolls only its lead (P2), so it brings its own
   // padding and scroll; every other question scrolls whole, clear of the keyboard and the system bar.
   static Widget _body(BuildContext context, BillSheetReady state) {
-    if (<BillAnswer?>[BillAnswer.amount, BillAnswer.target, BillAnswer.used].contains(state.open.toNullable())) {
+    if (<BillAnswer?>[BillAnswer.amount, BillAnswer.target, BillAnswer.used, BillAnswer.cardLimit, BillAnswer.cardInterest]
+        .contains(state.open.toNullable())) {
       return _view(state);
     }
     return SingleChildScrollView(
@@ -203,5 +205,6 @@ class _BillSheetState extends State<BillSheet> {
         BillAnswer.mode => BillModeQuestion(state: state),
         BillAnswer.target => TargetQuestion(state: state),
         BillAnswer.used => UsedQuestion(rule: state.rule),
+        BillAnswer.cardLimit || BillAnswer.cardInterest => CardValueQuestion(state: state),
       };
 }

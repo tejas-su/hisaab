@@ -4,7 +4,8 @@ import 'package:fpdart/fpdart.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/money/money.dart';
 import '../../../core/usecases/use_case.dart';
-import '../entities/amount_mode.dart';
+import '../entities/amount_mode.dart';
+import '../entities/card_answers.dart';
 import '../entities/entry.dart';
 import '../entities/entry_draft.dart';
 import '../entities/entry_kind.dart';
@@ -14,15 +15,19 @@ import '../failures/ledger_failures.dart';
 import '../repository/ledger_repository.dart';
 import '../repository/recurring_repository.dart';
 
-/// How much a waiting changing or card bill [occurrence] came to (D123).
+/// How much a waiting changing or card bill [occurrence] came to (D123), and for a card bill whether it was paid in
+/// full and on time (BR-27).
 final class EnterBillAmountParams extends Equatable {
-  const EnterBillAmountParams({required this.occurrence, required this.amount});
+  const EnterBillAmountParams({required this.occurrence, required this.amount, this.card = const Option<CardAnswers>.none()});
 
   final Occurrence occurrence;
   final Money amount;
 
+  /// The card bill's answers; ignored for a changing bill.
+  final Option<CardAnswers> card;
+
   @override
-  List<Object?> get props => <Object?>[occurrence, amount];
+  List<Object?> get props => <Object?>[occurrence, amount, card];
 }
 
 /// What [EnterBillAmount] wrote, and the rule as it was, so Undo can put both back (E-e).
@@ -71,6 +76,7 @@ final class EnterBillAmount implements UseCase<BillAmountEntered, EnterBillAmoun
       categoryId: rule.categoryId,
       date: params.occurrence.date,
       note: card ? rule.label : null,
+      card: card ? params.card : const Option<CardAnswers>.none(),
     );
   }
 

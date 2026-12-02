@@ -128,7 +128,7 @@ Task: Review my spending. Give: 1) 3 biggest problems 2) 3 concrete savings with
 | `nudge_state` | Per category (or the general nudge, a null category): `armed_for`, `ignored_streak`, `rest_until`. Dates and ids only (schema v6, D200, BR-22) |
 | `settings` | key, value. Ledger-owned keys: `currency`, `month_start`, `pay_switches` (JSON list of earlier pay rules, D140) (`keep_aside_minor` until schema v3). Settings-owned keys: `theme_mode`, `onboarding_done`, `onboarding_draft` (JSON). Backup-owned keys, local to the phone and never written into a backup: `last_backup`, `restore_snapshot` (the replaced data's backup JSON, kept 7 days for *Undo restore*), `restored_at` (D139). The pay rule lives on the income `recurring` row (DECISIONS D20) |
 
-Indexes: `transactions(date)`, `transactions(category_id, date)`, unique `transactions(recurring_id, date)`.
+Indexes: `transactions(date)`, `transactions(category_id, date)`, unique `transactions(recurring_id, date)`, `transactions(saving_id)` (v5), `transactions(kind)`, `transactions(created_at)` and `paybacks(date)` (v9).
 
 Schema v3 (migration 003, D120) also holds the columns changing bills use since D123 (`amount_mode`, `recurring_skips`, the `card` kind), and moves a non-zero `keep_aside_minor` to a *Keep aside* saving rule, then deletes the key.
 
@@ -143,6 +143,8 @@ Schema v5 (migration 005, D172, D175, D188) is for Fix my number, *Used* and the
 
 Schema v6 (migration 006, D200) adds `nudge_state` and changes nothing else. The backup's `schemaVersion` becomes 6; a pre-v6 file restores as before, and migration 006 is tested from v5 and from a v5 backup (NFR-5). BR-16's restore and wipe must cover the table (tested).
 Schema v7 (migration 007, D212 to D214) adds three nullable columns to `recurring` (`target_minor INTEGER` with `CHECK (target_minor IS NULL OR target_minor > 0)`, `target_reached_for INTEGER`, `target_reached_on TEXT`) as three additive `ALTER TABLE ... ADD COLUMN` statements, and changes nothing else. The backup's `schemaVersion` becomes 7; a pre-v7 file restores with no targets, and migration 007 is tested from v6 and from a v6 backup (NFR-5). BR-16's restore must carry the columns (tested).
+Schema v9 (migration 009, D249) adds the indexes `transactions(kind)`, `transactions(created_at)` and `paybacks(date)` and changes no table or row. The backup's `schemaVersion` becomes 9; a v8 file restores unchanged (tested). Each open also tidies the file (incremental auto-vacuum, free pages given back, `PRAGMA optimize`), and a restore or wipe gives the old rows' space back at once (NFR-13).
+Schema v10 (migration 010, D250, D252) adds two nullable columns to `transactions`, `card_paid_full` and `card_on_time` (each `INTEGER`, `CHECK (… IS NULL OR … IN (0, 1))`, written together on a card bill paid from the bill amount sheet), and two to `recurring`, `card_limit_minor` (`CHECK (card_limit_minor IS NULL OR card_limit_minor > 0)`) and `card_interest_bp` (hundredths of a percent a month, `CHECK (card_interest_bp IS NULL OR card_interest_bp BETWEEN 1 AND 999)`). Every existing row reads null: no answers, no limit, no rate. `EntryModel.toRow` leaves the two answer columns out when null, so an edit keeps them. The backup's `schemaVersion` becomes 10; an older file migrates in memory with none of them (BR-27, E210).
 
 ---
 

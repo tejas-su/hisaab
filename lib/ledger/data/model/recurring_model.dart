@@ -24,6 +24,8 @@ final class RecurringModel extends Equatable {
     this.targetMinor,
     this.targetReachedFor,
     this.targetReachedOn,
+    this.cardLimitMinor,
+    this.cardInterestBp,
   });
 
   /// Reads a `recurring` row.
@@ -48,6 +50,8 @@ final class RecurringModel extends Equatable {
           targetMinor: row.intOrNullAt(RecurringColumns.targetMinor),
           targetReachedFor: row.intOrNullAt(RecurringColumns.targetReachedFor),
           targetReachedOn: row.stringOrNullAt(RecurringColumns.targetReachedOn),
+          cardLimitMinor: row.intOrNullAt(RecurringColumns.cardLimitMinor),
+          cardInterestBp: row.intOrNullAt(RecurringColumns.cardInterestBp),
         ),
       );
 
@@ -80,6 +84,12 @@ final class RecurringModel extends Equatable {
   /// The ISO day the target was reached, or null (`target_reached_on`).
   final String? targetReachedOn;
 
+  /// `card_limit_minor`: a card bill's limit in paise, null when not set (BR-27).
+  final int? cardLimitMinor;
+
+  /// `card_interest_bp`: a card bill's interest a month in hundredths of a percent, null when not set (BR-27).
+  final int? cardInterestBp;
+
   /// The row to insert; omits `id` when null. New rules are always active.
   Map<String, Object?> toRow() => <String, Object?>{
         if (id != null) RecurringColumns.id: id,
@@ -99,9 +109,11 @@ final class RecurringModel extends Equatable {
         RecurringColumns.targetMinor: targetMinor,
         RecurringColumns.targetReachedFor: targetReachedFor,
         RecurringColumns.targetReachedOn: targetReachedOn,
+        RecurringColumns.cardLimitMinor: cardLimitMinor,
+        RecurringColumns.cardInterestBp: cardInterestBp,
       };
 
   @override
   List<Object?> get props =>
-      <Object?>[id, label, amountMinor, currency, kind, categoryId, frequency, anchorDate, lastDayOfMonth, nextDue, isIncomeSource, icon, amountMode, targetMinor, targetReachedFor, targetReachedOn];
+      <Object?>[id, label, amountMinor, currency, kind, categoryId, frequency, anchorDate, lastDayOfMonth, nextDue, isIncomeSource, icon, amountMode, targetMinor, targetReachedFor, targetReachedOn, cardLimitMinor, cardInterestBp];
 }

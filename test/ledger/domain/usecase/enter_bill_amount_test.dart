@@ -3,6 +3,7 @@ import 'package:hisaab/core/money/money.dart';
 import 'package:hisaab/core/time/calendar_date.dart';
 import 'package:hisaab/ledger/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
 
 import '../../../helpers/fakes/fake_ledger_repository.dart';
 import '../../../helpers/fakes/fake_recurring_repository.dart';
@@ -59,6 +60,28 @@ void main() {
       expect(done.entry.kind, EntryKind.cardPaid);
       expect(done.entry.note, 'HDFC card');
       expect(done.entry.categoryId, SeedCategoryIds.cardPaid);
+    });
+
+    test('a card bill keeps its answers on the entry (BR-27)', () async {
+      const CardAnswers answers = CardAnswers(paidInFull: false, onTime: true);
+      final EnterBillAmountParams withAnswers = EnterBillAmountParams(
+        occurrence: Occurrence(rule: _rule(AmountMode.card), date: _oct20),
+        amount: Money.fromMajor(3000),
+        card: const Option<CardAnswers>.of(answers),
+      );
+      final BillAmountEntered done = (await enter(withAnswers).run()).getOrElse((Failure f) => fail(f.message));
+      expect(done.entry.card, const Option<CardAnswers>.of(answers));
+      expect(ledger.entries.single.card, const Option<CardAnswers>.of(answers));
+    });
+
+    test('a changing bill never carries card answers, even if given some', () async {
+      final EnterBillAmountParams withAnswers = EnterBillAmountParams(
+        occurrence: Occurrence(rule: _rule(AmountMode.varies), date: _oct20),
+        amount: Money.fromMajor(1460),
+        card: const Option<CardAnswers>.of(CardAnswers(paidInFull: true, onTime: true)),
+      );
+      final BillAmountEntered done = (await enter(withAnswers).run()).getOrElse((Failure f) => fail(f.message));
+      expect(done.entry.card, const Option<CardAnswers>.none());
     });
 
     test('params and result compare by their fields', () {

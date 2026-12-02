@@ -63,7 +63,7 @@ final class GetPromptInput implements UseCase<PromptInput, PayCycle> {
               .entriesBetween(cycles.last.start, to)
               .flatMap(
                 (List<Entry> entries) => _summary(params, today).flatMap(
-                  (Option<CycleSummary> summary) => _setAside().map((SetAsideSummary setAside) => PromptInput(
+                  (Option<CycleSummary> summary) => _setAside().flatMap((SetAsideSummary setAside) => _cardChecks(rules).map((Map<int, CardCheck> cardChecks) => PromptInput(
                     cycles: cycles,
                     today: today,
                     incomeRule: income,
@@ -74,7 +74,8 @@ final class GetPromptInput implements UseCase<PromptInput, PayCycle> {
                     summary: summary,
                     savings: rules.where((RecurringRule r) => r.kind == EntryKind.saved).toList(),
                     setAsideBySaving: setAside.perSaving,
-                  )),
+                    cardChecks: cardChecks,
+                  ))),
                 ),
               ),
         );
@@ -85,6 +86,17 @@ final class GetPromptInput implements UseCase<PromptInput, PayCycle> {
   // why: the Savings list's own use case, so a target sentence's "set aside" can never differ from
   // the list's (BR-15, D79, D215).
   TaskEither<Failure, SetAsideSummary> _setAside() => GetSetAside(recurring: _recurring, ledger: _ledger)(const NoParams());
+
+  // why: the bill sheet's own use case, so the export's card facts can never differ from the sheet's (BR-27, D253).
+  TaskEither<Failure, Map<int, CardCheck>> _cardChecks(List<RecurringRule> rules) => TaskEither.traverseList(
+        rules.where((RecurringRule r) => r.kind == EntryKind.spent && r.amountMode == AmountMode.card).toList(),
+        (RecurringRule card) => GetCardCheck(ledger: _ledger, clock: _clock)(card).map((Option<CardCheck> check) => (card.id, check)),
+      ).map(
+        (List<(int, Option<CardCheck>)> checks) => <int, CardCheck>{
+          for (final (int id, Option<CardCheck> check) in checks)
+            if (check case Some<CardCheck>(:final CardCheck value)) id: value,
+        },
+      );
 
   // why: Home's own use case, so the prompt's numbers can never differ from the hero's. Only
   // the cycle holding today has a "today" to state.

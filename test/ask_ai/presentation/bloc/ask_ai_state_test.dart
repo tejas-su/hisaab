@@ -40,6 +40,7 @@ void main() {
       input.summary,
       input.savings,
       input.setAsideBySaving,
+      input.cardChecks,
     ]);
   });
 }

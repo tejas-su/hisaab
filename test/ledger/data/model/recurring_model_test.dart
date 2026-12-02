@@ -21,6 +21,8 @@ const Map<String, Object?> _row = <String, Object?>{
   RecurringColumns.targetMinor: null,
   RecurringColumns.targetReachedFor: null,
   RecurringColumns.targetReachedOn: null,
+  RecurringColumns.cardLimitMinor: null,
+  RecurringColumns.cardInterestBp: null,
 };
 
 void main() {

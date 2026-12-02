@@ -9,6 +9,7 @@ Start with the spec, then the design, then the plan.
 | [design/](design/README.md) | **Mockups.** Static HTML screens that match the spec's worked example |
 | [PLAN.md](PLAN.md) | **How it gets built.** Scope, zero-config defaults, data model, architecture, milestones M0–M6 |
 | [DECISIONS.md](DECISIONS.md) | **Why things are the way they are.** The decision log |
+| [security/](security/README.md) | **Security hardening checklist.** What's left to harden, what's already done, and what we decided not to do |
 | [features/](features/) | **Per-feature architecture**, one folder each (`01-architecture-overview.md` first). They are marked *planned* until the code lands |
 | [features/tdd-in-flutter/](features/tdd-in-flutter/) | Background for the testing rules in `.claude/rules/tests.md` |
 

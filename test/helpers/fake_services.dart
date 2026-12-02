@@ -188,6 +188,7 @@ final class FakeServices {
     ..registerSingleton<RestoreEntry>(RestoreEntry(ledger: ledger))
     ..registerSingleton<PostDueRecurring>(postDue)
     ..registerSingleton<GetDueSoonBill>(GetDueSoonBill(recurring: recurring, ledger: ledger, clock: clock))
+    ..registerSingleton<GetCardCheck>(GetCardCheck(ledger: ledger, clock: clock))
     ..registerSingleton<GetLastBillAmount>(GetLastBillAmount(ledger: ledger, clock: clock))
     ..registerSingleton<GetBillStatus>(GetBillStatus(ledger: ledger, clock: clock, summary: getCycleSummary))
     ..registerSingleton<GetBills>(GetBills(recurring: recurring))

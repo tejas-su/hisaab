@@ -505,6 +505,7 @@ abstract final class AppRoutes {
         enter: getIt<EnterBillAmount>(),
         skip: getIt<SkipBillOccurrence>(),
         haptics: getIt<Haptics>(),
+        clock: getIt<Clock>(),
       )..add(const BillAmountLoadRequested()),
     ));
     outcome.map((BillAmountOutcome done) => home.add(HomeBillAmountDone(done)));
@@ -811,6 +812,7 @@ abstract final class AppRoutes {
         deleteBill: getIt<DeleteBill>(),
         deleteEntry: getIt<DeleteEntry>(),
         getTargetDayEffect: getIt<GetTargetDayEffect>(),
+        getCardCheck: getIt<GetCardCheck>(),
         clock: getIt<Clock>(),
       ),
       used: rule.kind == EntryKind.saved

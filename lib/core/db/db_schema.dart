@@ -77,6 +77,13 @@ abstract final class RecurringColumns {
 
   /// The day the target was reached, `YYYY-MM-DD` (BR-23, schema v7).
   static const String targetReachedOn = 'target_reached_on';
+
+  /// A card bill's limit in paise; null when not set, above 0 when set (BR-27, schema v10).
+  static const String cardLimitMinor = 'card_limit_minor';
+
+  /// A card bill's interest a month in hundredths of a percent (375 is 3.75%); null when not set, 1 to 999 when set
+  /// (BR-27, schema v10).
+  static const String cardInterestBp = 'card_interest_bp';
 }
 
 /// Columns of [Tables.recurringSkips].
@@ -173,6 +180,13 @@ abstract final class TransactionColumns {
   /// The saving (a `recurring` row) a *Used* entry was paid from; null on every other kind (schema v5, D175).
   /// Kept apart from [recurringId] because `(recurring_id, date)` is unique (BR-9).
   static const String savingId = 'saving_id';
+
+  /// 1 when a card bill was paid in full, 0 when in part; null on every other entry and on card bills paid
+  /// before schema v10. Set together with [cardOnTime] (BR-27).
+  static const String cardPaidFull = 'card_paid_full';
+
+  /// 1 when a card bill was paid by its due day, 0 when after; null like [cardPaidFull] (BR-27).
+  static const String cardOnTime = 'card_on_time';
 
   /// Not a column: the alias of the category's `key`, joined in when entries are read (BR-18).
   static const String categoryKey = 'category_key';

@@ -8,6 +8,8 @@ import 'migration_005_fix_used_and_asked.dart';
 import 'migration_006_nudge_state.dart';
 import 'migration_007_saving_target.dart';
 import 'migration_008_paid_for_others.dart';
+import 'migration_009_query_indexes.dart';
+import 'migration_010_card_check.dart';
 
 /// One schema step; migration `n` upgrades the database from version `n - 1` to `n`.
 typedef Migration = Future<void> Function(DatabaseExecutor db);
@@ -22,6 +24,8 @@ const List<Migration> migrations = <Migration>[
   migration006NudgeState,
   migration007SavingTarget,
   migration008PaidForOthers,
+  migration009QueryIndexes,
+  migration010CardCheck,
 ];
 
 /// Runs the migrations that take a database from version [from] to version [to].

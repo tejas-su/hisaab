@@ -33,6 +33,7 @@ import '../domain/usecase/unskip_bill_occurrence.dart';
 import '../domain/usecase/get_bill_status.dart';
 import '../domain/usecase/get_bills.dart';
 import '../domain/usecase/get_due_soon_bill.dart';
+import '../domain/usecase/get_card_check.dart';
 import '../domain/usecase/get_last_bill_amount.dart';
 import '../domain/usecase/get_suggested_limits.dart';
 import '../domain/usecase/restore_bill.dart';
@@ -119,6 +120,7 @@ void registerLedgerServices(GetIt getIt) {
     ..registerSingleton<GetDueSoonBill>(
       GetDueSoonBill(recurring: recurring, ledger: ledger, clock: clock),
     )
+    ..registerSingleton<GetCardCheck>(GetCardCheck(ledger: ledger, clock: clock))
     ..registerSingleton<GetLastBillAmount>(
       GetLastBillAmount(ledger: ledger, clock: clock),
     )

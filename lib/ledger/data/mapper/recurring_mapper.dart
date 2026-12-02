@@ -7,6 +7,7 @@ import '../../../core/money/money.dart';
 import '../../../core/time/calendar_date.dart';
 import '../../domain/entities/amount_mode.dart';
 import '../../domain/entities/bill_icon.dart';
+import '../../domain/entities/card_interest.dart';
 import '../../domain/entities/entry_kind.dart';
 import '../../domain/entities/frequency.dart';
 import '../../domain/entities/recurring_draft.dart';
@@ -44,6 +45,9 @@ abstract final class RecurringMapper {
                         target: _moneyOf(model.targetMinor, currency),
                         targetReachedFor: _moneyOf(model.targetReachedFor, currency),
                         targetReachedOn: reachedOn,
+                        cardLimit: _moneyOf(model.cardLimitMinor, currency),
+                        // why: a rate outside 1 to 999 can't be stored (CHECK), so none only guards a hand-edited file.
+                        cardInterest: Option<int>.fromNullable(model.cardInterestBp).flatMap(CardInterest.of),
                       ),
                     ),
                 ),
@@ -71,6 +75,8 @@ abstract final class RecurringMapper {
         targetMinor: draft.target.map((Money m) => m.amountMinor).toNullable(),
         targetReachedFor: draft.targetReachedFor.map((Money m) => m.amountMinor).toNullable(),
         targetReachedOn: draft.targetReachedOn.map((CalendarDate d) => d.toIso()).toNullable(),
+        cardLimitMinor: draft.cardLimit.map((Money m) => m.amountMinor).toNullable(),
+        cardInterestBp: draft.cardInterest.map((CardInterest i) => i.hundredths).toNullable(),
         amountMode: switch (draft.amountMode) {
           AmountMode.fixed => AmountModeValues.fixed,
           AmountMode.varies => AmountModeValues.varies,

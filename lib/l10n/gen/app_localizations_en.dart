@@ -3370,6 +3370,146 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateRestart => 'Restart';
+
+  @override
+  String get billPaidAll => 'Paid it all';
+
+  @override
+  String get billPaidPart => 'Paid part of it';
+
+  @override
+  String billPaidByQuestion(String date) {
+    return 'Paid by $date?';
+  }
+
+  @override
+  String billPaidLateHint(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other:
+          'It was due $days days ago. Your bank counts the day it got the money.',
+      one: 'It was due yesterday. Your bank counts the day it got the money.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String billPaidByYes(String date) {
+    return 'Yes, by $date';
+  }
+
+  @override
+  String billPaidByNo(String date) {
+    return 'No, after $date';
+  }
+
+  @override
+  String get cardCheckTitle => 'How the card is going';
+
+  @override
+  String cardCheckWindow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Your last $count bills',
+      one: 'Your last bill',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cardCheckOnTime => 'Paid on time';
+
+  @override
+  String cardCheckCount(int count, int total) {
+    return '$count of $total';
+  }
+
+  @override
+  String get cardCheckLimitUsed => 'Limit used';
+
+  @override
+  String cardCheckPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get cardCheckGoodMark => '30%';
+
+  @override
+  String cardCheckLimitBill(String bill, String limit) {
+    return 'Last bill paid in full: $bill of $limit';
+  }
+
+  @override
+  String get cardCheckNoLimit =>
+      'Add the card limit to see how much of it you use.';
+
+  @override
+  String get cardCheckNoFullBill => 'Shown after a bill paid in full.';
+
+  @override
+  String cardCheckSpoken(String window, int full, int onTime, int total) {
+    return 'How the card is going, $window. Paid it all for $full of $total. Paid on time for $onTime of $total.';
+  }
+
+  @override
+  String cardCheckSpokenLimit(int percent) {
+    return 'Limit used $percent percent.';
+  }
+
+  @override
+  String get cardTipLate =>
+      'Paying after the due day can add a late fee and lower your credit score.';
+
+  @override
+  String cardTipPartRate(String rate) {
+    return 'You pay interest on what\'s left, $rate a month on this card. Paying it all avoids it.';
+  }
+
+  @override
+  String get cardTipPart =>
+      'You pay interest on what\'s left, often over 3% a month. Paying it all avoids it.';
+
+  @override
+  String get cardTipHighUse =>
+      'Using under 30% of the limit is better for your credit score.';
+
+  @override
+  String get cardTipAllGood =>
+      'Paid it all, on time. That is what helps a credit score most.';
+
+  @override
+  String get cardLimitLabel => 'Card limit';
+
+  @override
+  String get cardInterestLabel => 'Interest';
+
+  @override
+  String cardInterestValue(String rate) {
+    return '$rate a month';
+  }
+
+  @override
+  String get cardLimitQuestion => 'What is the card\'s limit?';
+
+  @override
+  String get cardLimitHint =>
+      'It\'s on your card statement or in your bank\'s app.';
+
+  @override
+  String get cardInterestQuestion => 'How much interest a month?';
+
+  @override
+  String get cardInterestHint =>
+      'It\'s on your statement, like 3.75% a month. Type 3, 7, 5.';
+
+  @override
+  String get cardLimitClearSpoken => 'Clear card limit';
+
+  @override
+  String get cardInterestClearSpoken => 'Clear interest';
 }
 
 /// The translations for English, as used in India (`en_IN`).

@@ -34,9 +34,9 @@ void main() {
     test('the schema is at version 8', () async {
       final Database db = (await openTestDatabase()).db;
 
-      expect(migrations, hasLength(8));
-      expect(AppDatabase.schemaVersion, 8);
-      expect((await db.rawQuery('PRAGMA user_version')).single.values.single, 8);
+      expect(migrations, hasLength(10));
+      expect(AppDatabase.schemaVersion, 10);
+      expect((await db.rawQuery('PRAGMA user_version')).single.values.single, 10);
     });
 
     group('constraints', () {

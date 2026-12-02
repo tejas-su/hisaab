@@ -130,3 +130,13 @@ final class BillSheetBoughtRequested extends BillSheetEvent {
 final class BillSheetKeepSavingRequested extends BillSheetEvent {
   const BillSheetKeepSavingRequested();
 }
+
+/// The user tapped Save on the *Card limit* or *Interest* question, whichever is open (AC-C3, AC-C4).
+final class BillSheetCardValueSaved extends BillSheetEvent {
+  const BillSheetCardValueSaved();
+}
+
+/// The user tapped *Clear* on the *Card limit* or *Interest* question: that value goes at once (AC-C3, AC-C4).
+final class BillSheetCardValueCleared extends BillSheetEvent {
+  const BillSheetCardValueCleared();
+}

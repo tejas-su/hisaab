@@ -5,6 +5,7 @@ import '../../../core/money/money.dart';
 import '../../../core/time/calendar_date.dart';
 import 'amount_mode.dart';
 import 'bill_icon.dart';
+import 'card_interest.dart';
 import 'entry_kind.dart';
 import 'schedule.dart';
 
@@ -23,6 +24,8 @@ final class RecurringDraft extends Equatable {
     this.target = const Option<Money>.none(),
     this.targetReachedFor = const Option<Money>.none(),
     this.targetReachedOn = const Option<CalendarDate>.none(),
+    this.cardLimit = const Option<Money>.none(),
+    this.cardInterest = const Option<CardInterest>.none(),
   });
 
   final String label;
@@ -50,6 +53,12 @@ final class RecurringDraft extends Equatable {
   /// The day [targetReachedFor] was reached (SPEC BR-23).
   final Option<CalendarDate> targetReachedOn;
 
+  /// A card bill's limit; none when not set (BR-27, D252).
+  final Option<Money> cardLimit;
+
+  /// A card bill's interest a month; none when not set (BR-27, D252).
+  final Option<CardInterest> cardInterest;
+
   @override
-  List<Object?> get props => <Object?>[label, amount, kind, categoryId, schedule, nextDue, isIncomeSource, icon, amountMode, target, targetReachedFor, targetReachedOn];
+  List<Object?> get props => <Object?>[label, amount, kind, categoryId, schedule, nextDue, isIncomeSource, icon, amountMode, target, targetReachedFor, targetReachedOn, cardLimit, cardInterest];
 }

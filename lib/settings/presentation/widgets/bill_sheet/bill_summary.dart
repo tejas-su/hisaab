@@ -25,12 +25,14 @@ import 'bill_used_section.dart';
 import '../saving_target_copy.dart';
 import 'bill_stamp_badge.dart';
 import 'bill_wide_key.dart';
+import 'card_check_block.dart';
 
 /// The whole bill on its slip: head, amount and stamp, the answer rows (with *Kind of bill*, D123), the next date,
 /// then *Delete bill* (SPEC FR-SE-1 AC-2, AC-6). A saving has no Icon row and says "goes in"
 /// and "put in" (D120); it ends its rows with *Saving up to* (AC-T1), and its set-aside line
 /// reads as its Savings row does (AC-T6). A saving that reached its target has stopped putting
-/// in, so it draws no stamp and no next date (D213).
+/// in, so it draws no stamp and no next date (D213). A card bill shows *How the card is going* under its schedule and
+/// has *Card limit* and *Interest* rows after *Kind of bill* (BR-27, AC-C1, AC-C2).
 class BillSummary extends StatelessWidget {
   const BillSummary({super.key, required this.state});
 
@@ -83,6 +85,8 @@ class BillSummary extends StatelessWidget {
                   ],
                 ),
               ),
+              if (_isCard)
+                ...state.cardCheck.match(() => const <Widget>[], (CardCheck check) => <Widget>[CardCheckBlock(check: check, card: rule)]),
               const BillPerforation(),
               ..._rows(context),
               BillReachedSection(state: state),
@@ -106,6 +110,8 @@ class BillSummary extends StatelessWidget {
   static int _day(RecurringRule rule) => rule.schedule.anchor.day;
 
   bool get _isSaving => state.rule.kind == EntryKind.saved;
+
+  bool get _isCard => state.rule.amountMode == AmountMode.card;
 
   // why: "set aside" shows only above ₹0, so a saving that never had a put-in reads as before (AC-Y5).
   Money? get _shownSetAside {
@@ -149,6 +155,7 @@ class BillSummary extends StatelessWidget {
       _row(context, BillAnswer.amount, strings.billAnswerAmount, amount, spoken: context.spokenMoney(rule)),
       // why: a saving always goes in by itself, so only a bill asks whether its amount changes (D123).
       if (!_isSaving) _row(context, BillAnswer.mode, strings.billModeRow, strings.amountModeName(rule.amountMode)),
+      if (_isCard) ..._cardRows(context, strings),
       _row(context, BillAnswer.day, strings.billAnswerDay, '${_day(rule)}'),
       _row(context, BillAnswer.name, strings.billAnswerName, rule.label),
       // why: a saving always shows the piggy bank, so it has no icon to change (D120).
@@ -156,6 +163,23 @@ class BillSummary extends StatelessWidget {
       if (_isSaving) _targetRow(context, strings),
     ];
   }
+
+  // why: "Not set" is the same word a saving's target row uses (AC-C2).
+  List<Widget> _cardRows(BuildContext context, AppLocalizations strings) => <Widget>[
+        _row(
+          context,
+          BillAnswer.cardLimit,
+          strings.cardLimitLabel,
+          state.rule.cardLimit.match(() => strings.savingTargetNotSet, context.money.format),
+          spoken: state.rule.cardLimit.match(() => strings.savingTargetNotSet, (Money limit) => strings.spokenAmount(context.money.digits(limit))),
+        ),
+        _row(
+          context,
+          BillAnswer.cardInterest,
+          strings.cardInterestLabel,
+          state.rule.cardInterest.match(() => strings.savingTargetNotSet, (CardInterest rate) => strings.cardInterestValue(rate.percentText)),
+        ),
+      ];
 
   Widget _targetRow(BuildContext context, AppLocalizations strings) => state.rule.target.match(
         () => _row(context, BillAnswer.target, strings.savingTargetLabel, strings.savingTargetNotSet, semanticLabel: strings.savingTargetRowNotSet),

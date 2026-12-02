@@ -133,6 +133,8 @@ final class RecurringRepositoryImpl implements RecurringRepository {
         target: draft.target,
         targetReachedFor: draft.targetReachedFor,
         targetReachedOn: draft.targetReachedOn,
+        cardLimit: draft.cardLimit,
+        cardInterest: draft.cardInterest,
       );
 
   Either<Failure, EntryModel> _validatedModel(Occurrence occurrence) {

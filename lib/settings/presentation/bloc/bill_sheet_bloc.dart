@@ -33,6 +33,7 @@ class BillSheetBloc extends Bloc<BillSheetEvent, BillSheetState> {
     this._deleteBill,
     this._deleteEntry,
     this._getTargetDayEffect,
+    this._getCardCheck,
     Clock? clock,
   }) : super(BillSheetReady(rule: rule, today: Option<CalendarDate>.fromNullable(clock?.today()))) {
     on<BillSheetStatusRequested>(_onStatusRequested, transformer: restartable());
@@ -62,6 +63,8 @@ class BillSheetBloc extends Bloc<BillSheetEvent, BillSheetState> {
     on<BillSheetTargetCleared>(_onTargetCleared, transformer: droppable());
     on<BillSheetBoughtRequested>(_onBoughtRequested, transformer: droppable());
     on<BillSheetKeepSavingRequested>(_onKeepSavingRequested, transformer: droppable());
+    on<BillSheetCardValueSaved>(_onCardValueSaved, transformer: droppable());
+    on<BillSheetCardValueCleared>(_onCardValueCleared, transformer: droppable());
     add(const BillSheetStatusRequested());
   }
 
@@ -84,6 +87,9 @@ class BillSheetBloc extends Bloc<BillSheetEvent, BillSheetState> {
   /// Reads what a typed target does to today's share; null for a sheet that doesn't say it.
   final GetTargetDayEffect? _getTargetDayEffect;
 
+  /// Reads how a card bill is going; null for a sheet that doesn't show it (BR-27).
+  final GetCardCheck? _getCardCheck;
+
   Future<void> _onStatusRequested(BillSheetStatusRequested event, Emitter<BillSheetState> emit) => _loadStatus(emit);
 
   Future<void> _loadStatus(Emitter<BillSheetState> emit) async {
@@ -93,10 +99,20 @@ class BillSheetBloc extends Bloc<BillSheetEvent, BillSheetState> {
     }
     final Either<Failure, BillStatus> status = await _getStatus(current.rule).run();
     final Option<Money> setAside = await _readSetAside(current.rule);
+    final Option<CardCheck> cardCheck = await _readCardCheck(current.rule);
     final BillSheetState latest = state;
     if (latest is BillSheetReady) {
-      emit(latest.copyWith(status: status.toOption(), saving: latest.saving, setAside: setAside));
+      emit(latest.copyWith(status: status.toOption(), saving: latest.saving, setAside: setAside, cardCheck: cardCheck));
     }
+  }
+
+  // why: a failed read just leaves the check off; the sheet stays usable without it.
+  Future<Option<CardCheck>> _readCardCheck(RecurringRule rule) async {
+    final GetCardCheck? read = _getCardCheck;
+    if (read == null || rule.amountMode != AmountMode.card) {
+      return const Option<CardCheck>.none();
+    }
+    return (await read(rule).run()).toOption().flatMap((Option<CardCheck> check) => check);
   }
 
   // why: a failed read just leaves the key off; the sheet stays usable without it.
@@ -116,9 +132,7 @@ class BillSheetBloc extends Bloc<BillSheetEvent, BillSheetState> {
     }
     emit(current.copyWith(
       open: Option<BillAnswer>.of(event.answer),
-      rupees: event.answer == BillAnswer.target
-          ? current.rule.target.map((Money target) => target.floorMajor).getOrElse(() => 0)
-          : current.rule.amount.floorMajor,
+      rupees: _prefill(current.rule, event.answer),
       fresh: true,
       draftName: current.rule.label,
       justSaved: const Option<BillAnswer>.none(),
@@ -128,6 +142,13 @@ class BillSheetBloc extends Bloc<BillSheetEvent, BillSheetState> {
       await _loadDayEffect(emit, current.rule);
     }
   }
+
+  static int _prefill(RecurringRule rule, BillAnswer answer) => switch (answer) {
+        BillAnswer.target => rule.target.map((Money target) => target.floorMajor).getOrElse(() => 0),
+        BillAnswer.cardLimit => rule.cardLimit.map((Money limit) => limit.floorMajor).getOrElse(() => 0),
+        BillAnswer.cardInterest => rule.cardInterest.map((CardInterest rate) => rate.hundredths).getOrElse(() => 0),
+        _ => rule.amount.floorMajor,
+      };
 
   // why: read once as the question opens, so each digit is a pure recompute; a failed read just
   // leaves line 2 saying the daily number doesn't change.
@@ -306,6 +327,38 @@ class BillSheetBloc extends Bloc<BillSheetEvent, BillSheetState> {
     );
   }
 
+  Future<void> _onCardValueSaved(BillSheetCardValueSaved event, Emitter<BillSheetState> emit) => _whenOnCardValue(
+        (BillSheetReady form, BillAnswer answer) {
+          if (form.rupees == 0) {
+            return Future<void>.value();
+          }
+          final RecurringRule rule = answer == BillAnswer.cardLimit
+              ? form.rule.copyWith(cardLimit: Option<Money>.of(Money.fromMajor(form.rupees)))
+              : form.rule.copyWith(cardInterest: CardInterest.of(form.rupees));
+          return rule == form.rule ? _save(emit, form, none()) : _saveRule(emit, form, rule, answer: answer);
+        },
+      );
+
+  Future<void> _onCardValueCleared(BillSheetCardValueCleared event, Emitter<BillSheetState> emit) => _whenOnCardValue(
+        (BillSheetReady form, BillAnswer answer) {
+          final RecurringRule rule = answer == BillAnswer.cardLimit
+              ? form.rule.copyWith(cardLimit: const Option<Money>.none())
+              : form.rule.copyWith(cardInterest: const Option<CardInterest>.none());
+          return rule == form.rule ? Future<void>.value() : _saveRule(emit, form, rule, answer: answer);
+        },
+      );
+
+  Future<void> _whenOnCardValue(Future<void> Function(BillSheetReady form, BillAnswer answer) action) {
+    final BillSheetState current = state;
+    if (current is! BillSheetReady) {
+      return Future<void>.value();
+    }
+    return switch (current.open.toNullable()) {
+      final BillAnswer open when open == BillAnswer.cardLimit || open == BillAnswer.cardInterest => action(current, open),
+      _ => Future<void>.value(),
+    };
+  }
+
   static RecurringRule _withoutTarget(RecurringRule rule) => rule.copyWith(
         target: const Option<Money>.none(),
         targetReachedFor: const Option<Money>.none(),
@@ -328,10 +381,11 @@ class BillSheetBloc extends Bloc<BillSheetEvent, BillSheetState> {
     emit(form.copyWith(open: const Option<BillAnswer>.none()));
   }
 
-  /// Saves [rule]'s target columns, which a [BillInput] does not carry, as the *Saving up to* answer.
+  /// Saves [rule]'s columns that a [BillInput] does not carry (a saving's target, a card's limit and interest) as
+  /// [answer], the *Saving up to* answer unless named.
   // why: EditBill keeps every field of the rule it is given that the input doesn't name.
-  Future<void> _saveRule(Emitter<BillSheetState> emit, BillSheetReady form, RecurringRule rule) =>
-      _write(emit, form, EditBillParams(rule: rule, input: _inputOf(form.rule)), answer: BillAnswer.target);
+  Future<void> _saveRule(Emitter<BillSheetState> emit, BillSheetReady form, RecurringRule rule, {BillAnswer answer = BillAnswer.target}) =>
+      _write(emit, form, EditBillParams(rule: rule, input: _inputOf(form.rule)), answer: answer);
 
   Future<void> _write(Emitter<BillSheetState> emit, BillSheetReady form, EditBillParams params, {BillAnswer? answer}) async {
     final BillAnswer saved = answer ?? form.open.getOrElse(() => BillAnswer.amount);
@@ -359,10 +413,12 @@ class BillSheetBloc extends Bloc<BillSheetEvent, BillSheetState> {
   void _editAmount(Emitter<BillSheetState> emit, Option<int> Function(int rupees, bool fresh) edit) {
     final BillSheetState current = state;
     final BillAnswer? open = current is BillSheetReady ? current.open.toNullable() : null;
-    if (current is! BillSheetReady || (open != BillAnswer.amount && open != BillAnswer.target)) {
+    if (current is! BillSheetReady || !_typedAnswers.contains(open)) {
       return;
     }
-    edit(current.rupees, current.fresh).match(
+    edit(current.rupees, current.fresh)
+        .flatMap((int value) => open == BillAnswer.cardInterest && value > CardInterest.maxHundredths ? const Option<int>.none() : Option<int>.of(value))
+        .match(
       () {
         unawaited(_haptics.reject());
         emit(current.copyWith(rejections: current.rejections + 1));
@@ -373,6 +429,9 @@ class BillSheetBloc extends Bloc<BillSheetEvent, BillSheetState> {
       },
     );
   }
+
+  /// The questions the keypad types into; the *Interest* one types hundredths of a percent, at most three digits.
+  static const List<BillAnswer> _typedAnswers = <BillAnswer>[BillAnswer.amount, BillAnswer.target, BillAnswer.cardLimit, BillAnswer.cardInterest];
 
   Future<void> _whenAt(BillAnswer answer, Future<void> Function(BillSheetReady form) action) {
     final BillSheetState current = state;

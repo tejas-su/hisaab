@@ -9,6 +9,17 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../../../helpers/fixtures/backup/backup_rows.dart';
 import '../../../helpers/test_database.dart';
 
+/// [rows] of [table] as schema v10 shows them: the card check's columns are added, null (BR-27).
+List<Map<String, Object?>> _withCardColumns(String table, List<Map<String, Object?>> rows) => switch (table) {
+      Tables.transactions => rows
+          .map((Map<String, Object?> row) => <String, Object?>{...row, TransactionColumns.cardPaidFull: null, TransactionColumns.cardOnTime: null})
+          .toList(),
+      Tables.recurring => rows
+          .map((Map<String, Object?> row) => <String, Object?>{...row, RecurringColumns.cardLimitMinor: null, RecurringColumns.cardInterestBp: null})
+          .toList(),
+      _ => rows,
+    };
+
 void main() {
   late AppDatabase database;
   late SqfliteBackupLocalDataSource source;
@@ -51,6 +62,18 @@ void main() {
         await source.replace(before, const <String, String>{});
 
         expect(await source.dump(), before);
+      });
+
+      test('gives the space the old rows took back to the phone (restore, Delete everything; D249)', () async {
+        final Batch batch = database.db.batch();
+        for (int i = 0; i < 2000; i++) {
+          batch.insert(Tables.settings, <String, Object?>{SettingsColumns.key: 'filler_$i', SettingsColumns.value: 'x' * 200});
+        }
+        await batch.commit(noResult: true);
+
+        await source.replace(await source.fresh(), const <String, String>{});
+
+        expect((await database.db.rawQuery('PRAGMA freelist_count')).single.values.single, 0);
       });
 
       test('writes the local settings alongside', () async {
@@ -139,8 +162,23 @@ void main() {
         expect(upgraded[Tables.entryShares], isEmpty);
         expect(upgraded[Tables.paybacks], isEmpty);
         for (final MapEntry<String, List<Map<String, Object?>>> table in old.entries) {
-          expect(upgraded[table.key], table.value, reason: table.key);
+          expect(upgraded[table.key], _withCardColumns(table.key, table.value), reason: table.key);
         }
+      });
+
+      test('a v8 backup comes back with every row unchanged (indexes only in v9, D249)', () async {
+        final Database v8 = await databaseFactoryFfi.openDatabase(
+          inMemoryDatabasePath,
+          options: OpenDatabaseOptions(singleInstance: false, version: 8, onCreate: (Database db, int _) => runMigrations(db, from: 0, to: 8)),
+        );
+        addTearDown(v8.close);
+        await seedMoney(v8);
+        final TableRows old = await source.dumpOf(v8);
+
+        expect(
+          await source.upgrade(8, old),
+          old.map((String table, List<Map<String, Object?>> rows) => MapEntry<String, List<Map<String, Object?>>>(table, _withCardColumns(table, rows))),
+        );
       });
 
       test('a column the schema does not have throws', () async {

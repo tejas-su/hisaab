@@ -148,5 +148,42 @@ void main() {
       ledger.failure = DatabaseFailure('disk');
       expect((await useCase()(_october).run()).isLeft(), isTrue);
     });
+
+    test('carries each card check, read a year back as the bill sheet does (BR-27, D253)', () async {
+      final RecurringRule card = RecurringRule(
+        id: 40,
+        label: 'Credit card',
+        amount: Money.fromMajor(8000),
+        kind: EntryKind.spent,
+        categoryId: SeedCategoryIds.cardPaid,
+        schedule: const Schedule(frequency: Frequency.monthly, anchor: CalendarDate(2026, 10, 20)),
+        nextDue: const CalendarDate(2026, 11, 20),
+        amountMode: AmountMode.card,
+      );
+      final RecurringRule unpaidCard = RecurringRule(
+        id: 41,
+        label: 'Other card',
+        amount: Money.fromMajor(500),
+        kind: EntryKind.spent,
+        categoryId: SeedCategoryIds.cardPaid,
+        schedule: const Schedule(frequency: Frequency.monthly, anchor: CalendarDate(2026, 10, 12)),
+        nextDue: const CalendarDate(2026, 11, 12),
+        amountMode: AmountMode.card,
+      );
+      recurring.rules = <RecurringRule>[...recurring.rules, card, unpaidCard];
+      ledger.entries.add(Entry(
+        id: 900,
+        amount: Money.fromMajor(8000),
+        kind: EntryKind.cardPaid,
+        categoryId: SeedCategoryIds.cardPaid,
+        date: const CalendarDate(2026, 5, 20),
+        createdAt: DateTime(2026, 5, 20, 9),
+        recurringId: 40,
+        card: const Option<CardAnswers>.of(CardAnswers(paidInFull: true, onTime: false)),
+      ));
+      final PromptInput input = await load(_october);
+      expect(input.cardChecks.keys, <int>[40]);
+      expect(input.cardChecks[40]?.tip, CardTip.late);
+    });
   });
 }
