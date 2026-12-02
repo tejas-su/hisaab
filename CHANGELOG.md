@@ -4,6 +4,28 @@ All notable changes to **hisaab•** are recorded here. The format follows [Keep
 
 The app is Android-only and built for Indian users (INR). Dates are `YYYY-MM-DD`. Versions are `pubspec.yaml` versions (`name+build`).
 
+## [0.1.3+5] - 2026-12-02
+
+Database schema **v10**; backups are v10 too. Older backups restore as before.
+
+This is the first build that can receive the in-app update prompt from 0.1.2+4 (D248).
+
+### Added
+- **Card check** (BR-27, D250 to D253, mockup 58). See how you are doing with a credit card, on the card's own bill sheet.
+  - A card bill's amount sheet has *Paid it all* and *Paid part of it* in place of *Save*. A payment entered on or before the due date counts as on time without asking. One entered later asks "Paid by {date}?" once (D250).
+  - The card's bill sheet shows the last 6 answered payments as "k of n" for *Paid it all* and *Paid on time*, *Limit used* from the newest full payment against a 30% mark, and one tip. Nothing is added to Home or Spends (D251).
+  - *Card limit* and *Interest* (a rate a month, typed as 3, 7, 5 for 3.75%) are optional rows on a card bill. *Add a bill* still asks only three questions (D252).
+  - Ask AI adds the limit, interest and card check to the card's own line. An export with no card answers is unchanged (D253).
+  - New columns `transactions.card_paid_full`, `card_on_time`, `recurring.card_limit_minor` and `card_interest_bp` (migration 010).
+- **A damaged database is set aside, not a dead end** (FR-ON-1, BR-16, D249). If the app finds its database damaged, it keeps the file aside as `hisaab.db.damaged`, starts fresh, and onboarding says so above *Restore a backup*. *Delete everything* also deletes the damaged copy.
+
+### Changed
+- **Got it back** opens with the whole amount owed already typed, so a full payback is one tap on *Save*. The first key replaces it for a partial payback (FR-PO-6, D255).
+- **The database stays quick as it grows** (NFR-13, D249). Three new indexes (migration 009) make Home's totals about ten times faster on years of entries. Space freed by deletes is given back to the phone, and a restore, *Undo restore* or *Delete everything* gives it back at once. The first open after updating tidies the file once.
+
+### Security
+- No database encryption, backup password or in-app lock, on purpose. The app's sandbox and Android's own encryption protect the data, and a lost key or password would lose it. See [docs/security/README.md](docs/security/README.md) (D254).
+
 ## [0.1.2+4] - 2026-12-01
 
 Database schema **v8**; backups are v8 too. Older backups restore as before.
