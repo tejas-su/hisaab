@@ -27,12 +27,36 @@ void main() {
   }
 
   group('GotBackBloc', () {
-    test('starts at ₹0 with all of it still to come back', () {
+    test('opens prefilled with all ₹1,500 owed, ready to save (FR-PO-6)', () {
       final GotBackState state = build().state;
-      expect(state.typed, Money.zero);
-      expect(state.left, Money.fromMajor(1500));
-      expect(state.canSave, isFalse);
-      expect(state.allSelected, isFalse);
+      expect(state.typed, Money.fromMajor(1500));
+      expect(state.left, Money.zero);
+      expect(state.canSave, isTrue);
+      expect(state.allSelected, isTrue);
+      expect(state.replaceNext, isTrue);
+    });
+
+    test('the first digit replaces the prefilled amount (FR-AD-8)', () async {
+      final GotBackBloc bloc = await typed(<String>['5']);
+      expect(bloc.state.typed, Money.fromMajor(5));
+      expect(bloc.state.replaceNext, isFalse);
+      expect(haptics.events, <String>['tick']);
+    });
+
+    test('⌫ on the prefilled amount drops its last digit', () async {
+      final GotBackBloc bloc = build();
+      await bloc.dispatch(const GotBackBackspacePressed());
+      expect(bloc.state.rupees, 150);
+      expect(bloc.state.replaceNext, isFalse);
+    });
+
+    test('a refused first digit keeps the prefilled amount, still replaced by the next key', () async {
+      final GotBackBloc bloc = await typed(<String>['9'], owed: 5);
+      expect(bloc.state.rupees, 5);
+      expect(bloc.state.rejections, 1);
+      expect(bloc.state.replaceNext, isTrue);
+      await bloc.dispatch(const GotBackKeyPressed('3'));
+      expect(bloc.state.rupees, 3);
     });
 
     test('digits type ₹1,000 with a tick each, ₹500 left', () async {
@@ -79,6 +103,13 @@ void main() {
       await bloc.dispatch(const GotBackAllPressed());
       expect(bloc.state.rupees, 0);
       expect(haptics.events, <String>['tick', 'tick', 'tick']);
+    });
+
+    test('a digit after All of it replaces the filled amount (FR-AD-8)', () async {
+      final GotBackBloc bloc = await typed(<String>['5']);
+      await bloc.dispatch(const GotBackAllPressed());
+      await bloc.dispatch(const GotBackKeyPressed('7'));
+      expect(bloc.state.rupees, 7);
     });
   });
 }

@@ -33,12 +33,21 @@ void main() {
   setUp(() => harness = ComingBackHarness());
 
   group('GotBackSheet (FR-PO-6)', () {
-    testWidgets('asks how much Rahul gave, from ₹0 with all ₹1,500 still to come back', (WidgetTester tester) async {
+    testWidgets('asks how much Rahul gave, prefilled with all ₹1,500 and "All back"', (WidgetTester tester) async {
       await harness.pump(tester);
       await ComingBackHarness.openGotBack(tester, ComingBackPeople.rahul);
       expect(find.text('How much did Rahul give?'), findsOneWidget);
-      expect(_inSheet('₹0'), findsOneWidget);
-      expect(_slotText(tester), '₹1,500 still to come back');
+      expect(_inSheet('₹1,500'), findsOneWidget);
+      expect(_slotText(tester), 'All back');
+    });
+
+    testWidgets('Save straight away records all ₹1,500 in one tap', (WidgetTester tester) async {
+      await harness.pump(tester);
+      await ComingBackHarness.openGotBack(tester, ComingBackPeople.rahul);
+      await ComingBackHarness.tap(tester, find.byKey(_save));
+      expect(find.byType(GotBackSheet), findsNothing);
+      expect(harness.shares.paybackRows.single.amount, Money.fromMajor(1500));
+      expect(find.text('Got ₹1,500 from Rahul'), findsOneWidget);
     });
 
     testWidgets('typing 1,000 leaves "₹500 still to come back"', (WidgetTester tester) async {
@@ -52,6 +61,7 @@ void main() {
     testWidgets('All of it fills the ₹1,500 owed and reads "All back"', (WidgetTester tester) async {
       await harness.pump(tester);
       await ComingBackHarness.openGotBack(tester, ComingBackPeople.rahul);
+      await ComingBackHarness.type(tester, <String>['5']);
       await ComingBackHarness.tap(tester, find.byKey(_all));
       expect(_inSheet('₹1,500'), findsOneWidget);
       expect(_slotText(tester), 'All back');
@@ -80,6 +90,8 @@ void main() {
     testWidgets('Save is off at ₹0', (WidgetTester tester) async {
       await harness.pump(tester);
       await ComingBackHarness.openGotBack(tester, ComingBackPeople.rahul);
+      await ComingBackHarness.tap(tester, find.byKey(_all));
+      expect(_inSheet('₹0'), findsOneWidget);
       await ComingBackHarness.tap(tester, find.byKey(_save));
       expect(harness.shares.paybackRows, isEmpty);
       expect(find.byType(GotBackSheet), findsOneWidget);
@@ -133,7 +145,7 @@ void main() {
         await harness.pump(tester, size: window.size, textScale: window.textScale, features: window.features);
         await ComingBackHarness.openGotBack(tester, ComingBackPeople.rahul);
         expect(tester.takeException(), isNull);
-        expectPinnedOnScreen(tester, window: window, amount: _inSheet('₹0'), action: find.byKey(_save));
+        expectPinnedOnScreen(tester, window: window, amount: _inSheet('₹1,500'), action: find.byKey(_save));
       });
     }
   });
