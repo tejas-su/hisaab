@@ -622,6 +622,112 @@ void main() {
       });
     });
 
+    group('a damaged file (D249)', () {
+      Future<String> currentFile({int entries = 0}) async {
+        final Directory dir = await Directory.systemTemp.createTemp('hisaab_db_damaged');
+        addTearDown(() => dir.delete(recursive: true));
+        final String path = p.join(dir.path, AppDatabase.fileName);
+        final AppDatabase made = await _openOrFail(path);
+        final Batch batch = made.db.batch();
+        for (int i = 0; i < entries; i++) {
+          batch.insert(Tables.transactions, <String, Object?>{
+            TransactionColumns.amountMinor: 5000,
+            TransactionColumns.kind: EntryKindValues.spent,
+            TransactionColumns.categoryId: 1,
+            TransactionColumns.date: '2026-12-02',
+            TransactionColumns.note: 'n' * 80,
+            TransactionColumns.createdAt: '2026-12-02T09:00:00.000',
+          });
+        }
+        await batch.commit(noResult: true);
+        await made.close();
+        return path;
+      }
+
+      Future<Option<String>> startedFreshKey(AppDatabase database) async => Option<String>.fromNullable(
+            (await database.db.query(Tables.settings, where: '${SettingsColumns.key} = ?', whereArgs: <Object?>[SettingKeys.startedFresh]))
+                .map((Map<String, Object?> row) => row[SettingsColumns.value])
+                .whereType<String>()
+                .firstOrNull,
+          );
+
+      test('a file that is not a database is set aside and a fresh one opens', () async {
+        final String path = await currentFile();
+        File(path).writeAsStringSync('not a database at all ' * 400);
+
+        final AppDatabase opened = await _openOrFail(path);
+        addTearDown(opened.close);
+
+        expect(await opened.db.query(Tables.transactions), isEmpty);
+        expect(await opened.db.query(Tables.categories), hasLength(14));
+        expect(await startedFreshKey(opened), const Option<String>.of('1'));
+        expect(File('$path.damaged').readAsStringSync(), startsWith('not a database at all'));
+      });
+
+      test('a file whose pages fail the integrity check is set aside', () async {
+        final String path = await currentFile(entries: 500);
+        final List<int> bytes = File(path).readAsBytesSync();
+        // why: page 1 holds the header and schema, so the file still opens; a ruined page further in fails quick_check.
+        File(path).writeAsBytesSync(<int>[
+          ...bytes.take(bytes.length - 8192),
+          ...List<int>.filled(4096, 0xFF),
+          ...bytes.skip(bytes.length - 4096),
+        ]);
+
+        final AppDatabase opened = await _openOrFail(path);
+        addTearDown(opened.close);
+
+        expect(await opened.db.query(Tables.transactions), isEmpty);
+        expect(await startedFreshKey(opened), const Option<String>.of('1'));
+        expect(File('$path.damaged').existsSync(), isTrue);
+      });
+
+      test('a second damaged file replaces the first copy set aside', () async {
+        final String path = await currentFile();
+        File('$path.damaged').writeAsStringSync('older damaged copy');
+        File(path).writeAsStringSync('newer damaged copy ' * 400);
+
+        final AppDatabase opened = await _openOrFail(path);
+        addTearDown(opened.close);
+
+        expect(File('$path.damaged').readAsStringSync(), startsWith('newer damaged copy'));
+      });
+
+      test('also works with the single shared connection the app uses', () async {
+        final String path = await currentFile();
+        File(path).writeAsStringSync('not a database at all ' * 400);
+
+        final Either<Failure, AppDatabase> opened = await AppDatabase.open(factory: databaseFactoryFfi, path: path).run();
+        final AppDatabase database = opened.getOrElse((Failure failure) => fail(failure.message));
+        addTearDown(database.close);
+
+        expect(await database.db.query(Tables.categories), hasLength(14));
+      });
+
+      test('a healthy file is not marked as started fresh', () async {
+        final String path = await currentFile(entries: 10);
+
+        final AppDatabase opened = await _openOrFail(path);
+        addTearDown(opened.close);
+
+        expect(await opened.db.query(Tables.transactions), hasLength(10));
+        expect(await startedFreshKey(opened), const Option<String>.none());
+        expect(File('$path.damaged').existsSync(), isFalse);
+      });
+
+      test('deleteDamagedCopy removes the copy, and does nothing when there is none', () async {
+        final String path = await currentFile();
+        File('$path.damaged').writeAsStringSync('damaged');
+        final AppDatabase opened = await _openOrFail(path);
+        addTearDown(opened.close);
+
+        await opened.deleteDamagedCopy();
+        await opened.deleteDamagedCopy();
+
+        expect(File('$path.damaged').existsSync(), isFalse);
+      });
+    });
+
     test('returns DatabaseFailure instead of throwing when the file cannot be opened', () async {
       final Directory dir = await Directory.systemTemp.createTemp('hisaab_db_bad');
       addTearDown(() => dir.delete(recursive: true));

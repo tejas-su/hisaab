@@ -2251,6 +2251,12 @@ abstract class AppLocalizations {
   /// **'Restore a backup from another phone'**
   String get restoreLinkSpoken;
 
+  /// Onboarding step 1, above the Restore a backup chip, only after the database was found damaged and set aside at start-up (D249)
+  ///
+  /// In en, this message translates to:
+  /// **'hisaab couldn\'t read the data saved on this phone, so it has started fresh. Have a backup? Restore it to get everything back.'**
+  String get startedFreshNote;
+
   /// Settings row that opens the Delete everything page
   ///
   /// In en, this message translates to:

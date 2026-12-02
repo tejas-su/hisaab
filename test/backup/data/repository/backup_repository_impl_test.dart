@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:hisaab/backup/data/datasource/backup_local_data_source.dart';
@@ -14,6 +15,7 @@ import 'package:hisaab/core/errors/failure.dart';
 import 'package:hisaab/core/time/calendar_date.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../../helpers/fakes/fake_backup_files.dart';
@@ -333,6 +335,34 @@ void main() {
       expect(await source.readSetting(SettingKeys.onboardingDone), const Option<String>.none());
     });
   });
+  group('BackupRepositoryImpl after a damaged database was set aside (D249)', () {
+    test('wipe deletes the damaged copy too, so Delete everything keeps none (FR-SE-4)', () async {
+      final Directory dir = await Directory.systemTemp.createTemp('hisaab_wipe_damaged');
+      addTearDown(() => dir.delete(recursive: true));
+      final String path = p.join(dir.path, AppDatabase.fileName);
+      File('$path.damaged').writeAsStringSync('damaged');
+      final AppDatabase onDisk = (await AppDatabase.open(factory: databaseFactoryFfi, path: path, singleInstance: false).run())
+          .getOrElse((Failure failure) => fail(failure.message));
+      addTearDown(onDisk.close);
+      final BackupRepositoryImpl onDiskRepository =
+          BackupRepositoryImpl(source: SqfliteBackupLocalDataSource(database: onDisk, scratch: databaseFactoryFfi), files: FakeBackupFiles());
+
+      final Either<Failure, Unit> wiped = await onDiskRepository.wipe().run();
+
+      expect(wiped.isRight(), isTrue);
+      expect(File('$path.damaged').existsSync(), isFalse);
+    });
+
+    test('a restore clears the started-fresh mark', () async {
+      await source.writeSetting(SettingKeys.startedFresh, '1');
+      files.picked = Option<Uint8List>.of(await otherPhoneBackup());
+
+      await repository.restore(await pickOk(), at: _restoreAt, keepUndo: false).run();
+
+      expect(await source.readSetting(SettingKeys.startedFresh), const Option<String>.none());
+    });
+  });
+
   group('BackupRepositoryImpl with a Used entry (BR-16, BR-19, E101, NFR-5)', () {
     Future<void> insertSavingAndUse(AppDatabase target) async {
       await target.db.insert(Tables.recurring, <String, Object?>{

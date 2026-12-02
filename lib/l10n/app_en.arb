@@ -2068,6 +2068,10 @@
   "@restoreLinkSpoken": {
     "description": "TalkBack label for the onboarding Restore a backup chip"
   },
+  "startedFreshNote": "hisaab couldn't read the data saved on this phone, so it has started fresh. Have a backup? Restore it to get everything back.",
+  "@startedFreshNote": {
+    "description": "Onboarding step 1, above the Restore a backup chip, only after the database was found damaged and set aside at start-up (D249)"
+  },
   "deleteAllRow": "Delete everything",
   "@deleteAllRow": {
     "description": "Settings row that opens the Delete everything page"

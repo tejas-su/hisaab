@@ -25,6 +25,9 @@ abstract interface class BackupLocalDataSource {
   /// space the old rows took back to the phone.
   Future<void> replace(TableRows tables, Map<String, String> local);
 
+  /// Deletes the damaged database file set aside at start-up, if there is one (D249).
+  Future<void> deleteDamagedCopy();
+
   /// The stored value of setting [key], or [None].
   Future<Option<String>> readSetting(String key);
 
@@ -55,7 +58,11 @@ final class SqfliteBackupLocalDataSource implements BackupLocalDataSource {
     SettingKeys.restoreSnapshot,
     SettingKeys.restoredAt,
     SettingKeys.updateDeclined,
+    SettingKeys.startedFresh,
   };
+
+  @override
+  Future<void> deleteDamagedCopy() => _database.deleteDamagedCopy();
 
   @override
   Future<TableRows> dump() async {

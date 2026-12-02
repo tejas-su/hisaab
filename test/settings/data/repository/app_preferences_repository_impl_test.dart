@@ -97,6 +97,15 @@ void main() {
       expect(SqfliteBackupLocalDataSource.localSettings, contains(SettingKeys.updateDeclined));
     });
 
+    test('a healthy database did not start fresh (D249)', () async {
+      expect(await repository.startedFresh().run(), Either<Failure, bool>.right(false));
+    });
+
+    test('a database set aside as damaged started fresh (D249)', () async {
+      await SqflitePreferencesLocalDataSource(database).write(SettingKeys.startedFresh, '1');
+      expect(await repository.startedFresh().run(), Either<Failure, bool>.right(true));
+    });
+
     test('an unreadable stored value becomes InvalidDataFailure', () async {
       await database.db.execute(
         "INSERT INTO ${Tables.settings} (${SettingsColumns.key}, ${SettingsColumns.value}) VALUES (?, X'01')",

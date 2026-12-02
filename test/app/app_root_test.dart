@@ -53,6 +53,45 @@ void main() {
       expect(find.byType(OnboardingPage), findsOneWidget);
     });
 
+    testWidgets('a plain fresh install shows no started-fresh note', (WidgetTester tester) async {
+      await boot(tester, FakeServices(onboardingDone: false, entries: <Entry>[], rules: <RecurringRule>[]));
+      expect(find.byKey(const ValueKey<String>('started-fresh-note')), findsNothing);
+    });
+
+    testWidgets('after a damaged database was set aside, step 1 says so above Restore a backup (D249)', (WidgetTester tester) async {
+      final FakeServices fakes = FakeServices(onboardingDone: false, entries: <Entry>[], rules: <RecurringRule>[]);
+      fakes.preferences.startedFreshMark = true;
+
+      await boot(tester, fakes);
+
+      expect(
+        find.text("hisaab couldn't read the data saved on this phone, so it has started fresh. Have a backup? Restore it to get everything back."),
+        findsOneWidget,
+      );
+      final Rect note = tester.getRect(find.byKey(const ValueKey<String>('started-fresh-note')));
+      expect(tester.getRect(find.byKey(const ValueKey<String>('restore-a-backup'))).top, greaterThan(note.bottom));
+    });
+
+    testWidgets('the started-fresh note keeps Next on screen at 320x568 and 1.5x text (D249, NFR-8)', (WidgetTester tester) async {
+      final FakeServices fakes = FakeServices(onboardingDone: false, entries: <Entry>[], rules: <RecurringRule>[]);
+      fakes.preferences.startedFreshMark = true;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      services = fakes;
+      await tester.runAsync(loadAppFonts);
+      tester.view
+        ..physicalSize = TestWindows.smallPhone
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(HisaabApp(getIt: fakes.register(GetIt.asNewInstance())));
+      await settle(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey<String>('started-fresh-note')), findsOneWidget);
+      expect(find.text('Next').hitTestable(), findsOneWidget);
+    });
+
     testWidgets('restoring a backup from onboarding reloads into Home (FR-ON-1, D139)', (WidgetTester tester) async {
       final FakeServices services = FakeServices(onboardingDone: false, entries: <Entry>[], rules: <RecurringRule>[]);
       await boot(tester, services);

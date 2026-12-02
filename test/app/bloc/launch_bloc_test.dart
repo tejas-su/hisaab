@@ -22,6 +22,13 @@ void main() {
       expect(bloc.state, const LaunchNeedsOnboarding());
     });
 
+    test('a database set aside as damaged opens onboarding offering a restore (D249)', () async {
+      final LaunchBloc bloc = LaunchBloc(preferences: FakeAppPreferencesRepository()..startedFreshMark = true);
+      addTearDown(bloc.close);
+      await bloc.dispatch(const LaunchStarted());
+      expect(bloc.state, const LaunchNeedsOnboarding(startedFresh: true));
+    });
+
     test('a finished onboarding goes straight to the app without the entrance', () async {
       final LaunchBloc bloc = LaunchBloc(preferences: FakeAppPreferencesRepository(done: true));
       addTearDown(bloc.close);

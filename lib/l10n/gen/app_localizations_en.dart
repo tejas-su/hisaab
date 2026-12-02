@@ -1585,6 +1585,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreLinkSpoken => 'Restore a backup from another phone';
 
   @override
+  String get startedFreshNote =>
+      'hisaab couldn\'t read the data saved on this phone, so it has started fresh. Have a backup? Restore it to get everything back.';
+
+  @override
   String get deleteAllRow => 'Delete everything';
 
   @override

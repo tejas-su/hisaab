@@ -92,6 +92,7 @@ final class BackupRepositoryImpl implements BackupRepository {
   @override
   TaskEither<Failure, Unit> wipe() => dbTask(() async {
         await _source.replace(await _source.fresh(), const <String, String>{});
+        await _source.deleteDamagedCopy();
         return unit;
       });
 

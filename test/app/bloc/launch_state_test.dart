@@ -10,4 +10,9 @@ void main() {
     expect(LaunchFailed(failure).props, <Object?>[failure]);
     expect(LaunchFailed(failure), LaunchFailed(failure));
   });
+
+  test('onboarding after a damaged database differs from a plain fresh start (D249)', () {
+    expect(const LaunchNeedsOnboarding(startedFresh: true).props, <Object?>[true]);
+    expect(const LaunchNeedsOnboarding(), isNot(const LaunchNeedsOnboarding(startedFresh: true)));
+  });
 }

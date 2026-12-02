@@ -74,8 +74,9 @@ class AppRoot extends StatelessWidget {
   Widget _screen() => BlocBuilder<LaunchBloc, LaunchState>(
         builder: (BuildContext context, LaunchState state) => switch (state) {
           LaunchLoading() => ColoredBox(color: context.colors.background, child: const SizedBox.expand()),
-          LaunchNeedsOnboarding() => AppRoutes.onboarding(
+          LaunchNeedsOnboarding(:final bool startedFresh) => AppRoutes.onboarding(
               getIt,
+              startedFresh: startedFresh,
               onFinished: () => context.read<LaunchBloc>().add(const LaunchOnboardingFinished()),
               onRestored: () => _reload(context),
             ),

@@ -235,6 +235,10 @@ abstract final class SettingKeys {
   /// Play's update dialog shows once per build (D248).
   static const String updateDeclined = 'update_declined';
 
+  /// Core-owned, and local to this phone: '1' when the database couldn't be read and was set aside for a fresh one,
+  /// so onboarding can offer a restore (D249). A restore or *Delete everything* clears it.
+  static const String startedFresh = 'started_fresh';
+
   /// Whether the one-time install line was shown: '1' once seen. Carried by a backup (schema v5).
   static const String installLineSeen = 'install_line_seen';
 }

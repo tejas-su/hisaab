@@ -60,6 +60,12 @@ abstract interface class AppPreferencesRepository {
   /// Returns [Right] with [unit], or [Left] with `DatabaseFailure`.
   TaskEither<Failure, Unit> saveThemeChoice(ThemeChoice choice);
 
+  /// Whether the database was found damaged at start-up, set aside, and a fresh one began (D249).
+  ///
+  /// Returns [Right] with true until a restore or *Delete everything* clears it, false otherwise;
+  /// or [Left] with `DatabaseFailure`.
+  TaskEither<Failure, bool> startedFresh();
+
   /// The Play build whose update the user declined (D248).
   ///
   /// Returns [Right] with [Some] version code, or [None] when no update was ever declined; or

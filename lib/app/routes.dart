@@ -36,6 +36,7 @@ import 'main_screen.dart';
 import 'shell_destination.dart';
 import 'widgets/shell_destination_host.dart';
 import 'widgets/shortcut_launch_listener.dart';
+import 'widgets/started_fresh_note.dart';
 import 'widgets/midnight_listener.dart';
 import 'widgets/resume_listener.dart';
 import 'widgets/update_ready_listener.dart';
@@ -43,8 +44,9 @@ import 'widgets/update_ready_listener.dart';
 /// Builds every screen with its Bloc and dependencies: the app's composition root for UI.
 abstract final class AppRoutes {
   /// Onboarding; [onFinished] runs once everything is saved, and [onRestored] once a backup from
-  /// another phone is brought back instead (FR-ON-1, D139).
-  static Widget onboarding(GetIt getIt, {required VoidCallback onFinished, required VoidCallback onRestored}) =>
+  /// another phone is brought back instead (FR-ON-1, D139). [startedFresh] adds the note that the
+  /// damaged data was set aside, above *Restore a backup* (D249).
+  static Widget onboarding(GetIt getIt, {required VoidCallback onFinished, required VoidCallback onRestored, bool startedFresh = false}) =>
       MultiBlocProvider(
         providers: <BlocProvider<Object?>>[
           BlocProvider<OnboardingBloc>(
@@ -67,10 +69,15 @@ abstract final class AppRoutes {
         child: ShortcutLaunchListener(
           onLaunch: (LaunchAction _) {},
           child: HisaabSnackbarHost(
-            child: OnboardingPage(onFinished: onFinished, restore: RestoreBackupChip(onRestored: onRestored)),
+            child: OnboardingPage(onFinished: onFinished, restore: _restoreOffer(onRestored, startedFresh: startedFresh)),
           ),
         ),
       );
+
+  static Widget _restoreOffer(VoidCallback onRestored, {required bool startedFresh}) {
+    final Widget chip = RestoreBackupChip(onRestored: onRestored);
+    return startedFresh ? StartedFreshNote(restore: chip) : chip;
+  }
 
   /// Home and Spends; [assemble] plays the blocks entrance once. [onDataReplaced] reloads the app
   /// after a restore, an undo or *Delete everything* in Settings (D139).

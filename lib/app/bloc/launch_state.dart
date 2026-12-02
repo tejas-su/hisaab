@@ -16,8 +16,15 @@ final class LaunchLoading extends LaunchState {
 }
 
 /// First run, or onboarding was left midway (SPEC FR-ON-1, FR-ON-6).
+///
+/// [startedFresh] when the database was found damaged and set aside, so step 1 says so and offers a restore (D249).
 final class LaunchNeedsOnboarding extends LaunchState {
-  const LaunchNeedsOnboarding();
+  const LaunchNeedsOnboarding({this.startedFresh = false});
+
+  final bool startedFresh;
+
+  @override
+  List<Object?> get props => <Object?>[startedFresh];
 }
 
 /// Home and Spends. [assemble] plays the "blocks assemble" entrance once, after onboarding (FR-ON-5).

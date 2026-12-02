@@ -1,9 +1,13 @@
+import 'dart:io';
+
 import 'package:hisaab/backup/data/datasource/backup_local_data_source.dart';
 import 'package:hisaab/core/db/app_database.dart';
 import 'package:hisaab/core/db/db_schema.dart';
 import 'package:hisaab/core/db/migrations/migrations.dart';
+import 'package:hisaab/core/errors/failure.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../../helpers/fixtures/backup/backup_rows.dart';
@@ -52,6 +56,28 @@ void main() {
         expect(rows[Tables.settings]!.map((Map<String, Object?> r) => r[SettingsColumns.key]), contains(SettingKeys.onboardingDone));
         expect(rows[Tables.settings]!.length, 3);
       });
+    });
+
+    test('a dump leaves out the started-fresh mark, which belongs to this phone (D249)', () async {
+      await source.writeSetting(SettingKeys.startedFresh, '1');
+
+      final TableRows rows = await source.dump();
+
+      expect(rows[Tables.settings]!.map((Map<String, Object?> r) => r[SettingsColumns.key]), isNot(contains(SettingKeys.startedFresh)));
+    });
+
+    test('deleteDamagedCopy removes the database file set aside as damaged (D249)', () async {
+      final Directory dir = await Directory.systemTemp.createTemp('hisaab_backup_damaged');
+      addTearDown(() => dir.delete(recursive: true));
+      final String path = p.join(dir.path, AppDatabase.fileName);
+      File('$path.damaged').writeAsStringSync('damaged');
+      final AppDatabase onDisk = (await AppDatabase.open(factory: databaseFactoryFfi, path: path, singleInstance: false).run())
+          .getOrElse((Failure failure) => fail(failure.message));
+      addTearDown(onDisk.close);
+
+      await SqfliteBackupLocalDataSource(database: onDisk, scratch: databaseFactoryFfi).deleteDamagedCopy();
+
+      expect(File('$path.damaged').existsSync(), isFalse);
     });
 
     group('replace', () {

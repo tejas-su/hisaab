@@ -29,6 +29,7 @@ abstract interface class BackupRepository {
   /// Puts back the data from before the last restore and forgets it.
   TaskEither<Failure, Unit> undoRestore();
 
-  /// Clears everything back to a fresh install in one transaction, keeping no copy.
+  /// Clears everything back to a fresh install in one transaction, keeping no copy, not even a damaged database set
+  /// aside at start-up (D249).
   TaskEither<Failure, Unit> wipe();
 }

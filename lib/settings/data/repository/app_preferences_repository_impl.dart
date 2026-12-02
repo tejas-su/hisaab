@@ -65,6 +65,10 @@ final class AppPreferencesRepositoryImpl implements AppPreferencesRepository {
       });
 
   @override
+  TaskEither<Failure, bool> startedFresh() =>
+      dbTask(() => _preferences.read(SettingKeys.startedFresh)).map((String? value) => value == _yes);
+
+  @override
   TaskEither<Failure, Option<int>> declinedUpdate() => dbTask(() => _preferences.read(SettingKeys.updateDeclined))
       .map((String? stored) => Option<String>.fromNullable(stored).flatMap((String value) => Option<int>.fromNullable(int.tryParse(value))));
 

@@ -93,6 +93,12 @@ final class FakeAppPreferencesRepository implements AppPreferencesRepository {
   /// The Play build whose update was declined; [None] when none was (D248).
   Option<int> declined = const Option<int>.none();
 
+  /// Whether the database was set aside as damaged and a fresh one began (D249).
+  bool startedFreshMark = false;
+
+  @override
+  TaskEither<Failure, bool> startedFresh() => _run(() => startedFreshMark);
+
   @override
   TaskEither<Failure, Option<int>> declinedUpdate() => _run(() => declined);
 

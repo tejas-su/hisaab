@@ -32,17 +32,18 @@ class LaunchBloc extends Bloc<LaunchEvent, LaunchState> {
   }
 
   Future<void> _read(Emitter<LaunchState> emit) async {
-    final Either<Failure, bool> done = await _preferences.onboardingDone().run();
+    final Either<Failure, LaunchState> screen = await _preferences.onboardingDone().flatMap(_screenFor).run();
     emit(
-      done.match(
-        (Failure failure) {
-          AppLogger.log(tag: 'launch.preferences_failed', data: <String, Object?>{'type': failure.runtimeType.toString()});
-          return LaunchFailed(failure);
-        },
-        (bool done) => done ? LaunchReady(generation: _generation) : const LaunchNeedsOnboarding(),
-      ),
+      screen.match((Failure failure) {
+        AppLogger.log(tag: 'launch.preferences_failed', data: <String, Object?>{'type': failure.runtimeType.toString()});
+        return LaunchFailed(failure);
+      }, (LaunchState state) => state),
     );
   }
+
+  TaskEither<Failure, LaunchState> _screenFor(bool done) => done
+      ? TaskEither<Failure, LaunchState>.right(LaunchReady(generation: _generation))
+      : _preferences.startedFresh().map((bool startedFresh) => LaunchNeedsOnboarding(startedFresh: startedFresh));
 
   // why: the blocks-assemble entrance plays only on the way in from onboarding (FR-ON-5).
   void _onOnboardingFinished(LaunchOnboardingFinished event, Emitter<LaunchState> emit) =>
